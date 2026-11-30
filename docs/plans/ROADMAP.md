@@ -1,0 +1,24 @@
+# Roadmap
+
+The product: shared Markdown memory for people and teams. Claude, ChatGPT and other agents read and write it through one MCP server per account, and people use it through the web app. Memory stays accurate without anyone curating it by hand.
+
+This file says what is being built now, what comes next, and what was decided. Each plan in this folder is one stage of the product. A plan has a tech plan (the design) and build tasks (milestones with "Done when").
+
+## Now
+
+- **v1: core memory.** `memory-v1-tech-plan.md`, `memory-v1-build-tasks.md`. This covers accounts and members, memory pages with typed links and versions, keyword plus semantic search, the automated write pipeline, nightly maintenance, in-app chat and the MCP server.
+
+## Next (not planned in detail yet)
+
+- **v2: connectors.** One Gmail, Calendar, Drive and similar connection per account. They search the person's own data on demand, and only what the person chooses to share becomes memory.
+- Pilot feedback decides the rest. Add items here only after real usage shows they are needed.
+
+## How a new stage starts
+
+1. A planning thread writes `memory-vN-tech-plan.md` and `memory-vN-build-tasks.md` in the v1 format. It updates this file and opens a pull request.
+2. The owner reviews and merges that pull request by hand. Plans and this roadmap are protected paths.
+3. Builder and reviewer threads then work through the new build tasks the same way as v1.
+
+## Decisions
+
+Record lasting product and architecture decisions here as one dated line each, with a link to the pull request.
