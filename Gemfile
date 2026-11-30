@@ -73,7 +73,7 @@ gem "letter_opener", "~> 1.10", group: :development
 
 gem "webmock", "~> 3.34", group: :test, require: "webmock/minitest"
 
-gem "aws-sdk-s3", "~> 1.235", require: false
+gem "aws-sdk-s3", "~> 1.245", require: false
 
 gem "vite_rails", "~> 3.11"
 
