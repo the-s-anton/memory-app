@@ -1,0 +1,14 @@
+ada_personal:
+  account: ada_personal
+  user: ada
+  role: owner
+
+grace_personal:
+  account: grace_personal
+  user: grace
+  role: owner
+
+ada_analytical_engine:
+  account: analytical_engine
+  user: ada
+  role: owner

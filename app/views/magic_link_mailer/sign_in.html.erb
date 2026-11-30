@@ -1,0 +1,5 @@
+<p>Sign in to <%= Rails.configuration.x.product_name %> with this link:</p>
+
+<p><%= link_to "Sign in to #{Rails.configuration.x.product_name}", magic_link_url(@magic_link.token) %></p>
+
+<p>It works once and expires in <%= distance_of_time_in_words(MagicLink::EXPIRES_IN) %>. If you didn't ask for it, you can ignore this email.</p>

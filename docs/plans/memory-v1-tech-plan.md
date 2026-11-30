@@ -41,7 +41,7 @@ Build on the rails-starter as it is: Rails 8.1.4, Ruby 4.0.6, PostgreSQL, Solid 
 
 | Add | How | Why |
 | --- | --- | --- |
-| Authentication | `bin/rails generate authentication` | Rails 8's own sessions and passwords |
+| Authentication | `bin/rails generate authentication`, then passwords replaced by magic links (decision 2026-11-30) | Rails 8's own sessions; a one-time emailed link signs people in and signs new people up |
 | Keyword search | `bundle add pg_search`; migrations enabling `pg_trgm` and `unaccent` | Weighted Postgres full-text plus trigram similarity for names, slugs and typos; both extensions are supported on Fly Managed Postgres ([Fly docs](https://docs.fly.io/postgres/extensions.md)) |
 | Semantic search | `bundle add neighbor`; migration enabling `vector`; `t.vector :embedding, limit: 1536` with an HNSW index | RubyLLM doesn't wrap vector stores; its memory guide uses exactly this |
 | MCP endpoint | `bundle add mcp` (official Ruby SDK) | Stateless server called from a Rails controller |
@@ -63,6 +63,7 @@ ParadeDB's `pg_search` Postgres extension (BM25 ranking) is a different product 
 
 A person has one `User` and many accounts through `Membership`. Every person gets a personal account at sign-up and can create or join others. This keeps personal and work memory apart without any filtering logic: each account is its own world.
 
+- **Sign-in and sign-up are one magic-link flow.** A person enters an email address and gets a one-time link; opening it shows a confirm button (so mail scanners that prefetch links can't use it up), and confirming signs them in, creating the user on first use.
 - **Sign-up** creates the `User`, a personal `Account` (`personal: true`) and an owner `Membership` in one transaction. Personal accounts can't take invitations.
 - **URL-scoped accounts**, as in 37signals' Fizzy: account pages live under `/accounts/:account_id/...`, a controller concern sets `Current.account` and `Current.membership` from the URL through the signed-in user's memberships, and a missing membership is a 404.
 - **Account switcher:** a menu of the user's memberships in the header. No session-stored "current account", so two browser tabs on two accounts can't interfere.
@@ -76,7 +77,8 @@ Nine application tables, plus what the generators add (sessions, chats, messages
 
 | Model (table) | Key columns | Notes |
 | --- | --- | --- |
-| `User` (`users`) | `email_address`, `password_digest` | From the authentication generator, with `Session` |
+| `User` (`users`) | `email_address` | From the authentication generator, with `Session`; no password |
+| `MagicLink` (`magic_links`) | `email_address`, `token` (`has_secure_token`), `expires_at` | One-time sign-in link, valid 15 minutes; consuming it finds or creates the user |
 | `Account` (`accounts`) | `name`, `personal` (boolean, default false) | Personal accounts have exactly one member and no invitations |
 | `Membership` (`memberships`) | `account_id`, `user_id`, `role` (`owner`, `member`) | Unique on account and user |
 | `Account::Invitation` (`account_invitations`) | `account_id`, `inviter_id` (membership), `email_address`, `token` (`has_secure_token`), `accepted_at` | One-time link; accepting creates a `member` membership |

@@ -1,7 +1,7 @@
 class CreateMessages < ActiveRecord::Migration[8.1]
   def change
-    create_table :messages, id: :bigint do |t|
-      t.references :chat, null: false, foreign_key: { to_table: :chats }, type: :bigint
+    create_table :messages, id: :uuid do |t|
+      t.references :chat, null: false, foreign_key: { to_table: :chats }, type: :uuid
       t.string :role, null: false
       t.text :content
       t.boolean :cache_until_here, null: false, default: false

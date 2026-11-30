@@ -1,0 +1,9 @@
+ada:
+  email_address: ada@example.com
+  token: ada-sign-in-token-000000
+  expires_at: <%= 10.minutes.from_now %>
+
+expired:
+  email_address: ada@example.com
+  token: expired-sign-in-token-00
+  expires_at: <%= 1.minute.ago %>

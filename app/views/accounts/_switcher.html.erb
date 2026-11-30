@@ -1,0 +1,26 @@
+<div class="relative" data-controller="disclosure" data-action="keydown.esc->disclosure#close click@window->disclosure#closeOnOutsideClick">
+  <button type="button" aria-expanded="false" aria-controls="account-switcher" data-disclosure-target="trigger" data-action="disclosure#toggle"
+    class="group inline-flex max-w-xs cursor-pointer items-center gap-2 rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-900 hover:bg-slate-50 <%= ComponentsHelper::FOCUS_RING_CLASSES %>">
+    <span class="truncate"><%= Current.account&.name || "Accounts" %></span>
+    <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" class="size-4 text-slate-500 group-aria-expanded:rotate-180"><path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"/></svg>
+  </button>
+  <div id="account-switcher" hidden data-disclosure-target="content"
+    class="absolute left-0 z-10 mt-2 w-64 rounded-md border border-slate-200 bg-white py-1 shadow-lg">
+    <p class="px-3 py-2 text-xs font-medium uppercase tracking-wide text-slate-500">Switch account</p>
+    <ul>
+      <% memberships.each do |membership| %>
+        <li>
+          <%= link_to account_root_path(membership.account),
+                aria: { current: (membership == Current.membership ? "page" : nil) },
+                class: "flex items-center justify-between gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 aria-[current=page]:font-semibold aria-[current=page]:text-slate-900 #{ComponentsHelper::FOCUS_RING_CLASSES}" do %>
+            <span class="truncate"><%= membership.account.name %></span>
+            <span class="text-xs text-slate-500"><%= membership.owner? ? "Owner" : "Member" %></span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+    <div class="mt-1 border-t border-slate-200 pt-1">
+      <%= link_to "New account", new_account_path, class: "block px-3 py-2 text-sm font-medium text-slate-900 hover:bg-slate-50 #{ComponentsHelper::FOCUS_RING_CLASSES}" %>
+    </div>
+  </div>
+</div>

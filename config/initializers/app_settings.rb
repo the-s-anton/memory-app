@@ -6,3 +6,5 @@ Rails.application.config.action_mailer.default_url_options = {
   port: Rails.env.production? ? nil : ENV.fetch("PORT", "3000"),
   protocol: Rails.env.production? ? "https" : "http"
 }
+
+Rails.application.config.x.product_name = "Memory"

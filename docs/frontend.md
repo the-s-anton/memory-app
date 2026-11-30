@@ -49,8 +49,9 @@ behavior before adopting a plugin. Add teardown for widgets that retain listener
 or state. Do not expose secrets using VITE_ variables; those are browser-visible.
 
 Use semantic HTML, labels, visible focus, validation recovery and reduced-motion
-behavior. Verify keyboard operation and actual desktop/mobile widths. The setup
-commands disclosure provides a working TypeScript/Stimulus example and system test.
+behavior. Verify keyboard operation and actual desktop/mobile widths. The header's
+account switcher (`disclosure_controller.ts`) is the working TypeScript/Stimulus example,
+covered by `test/system/accounts_test.rb`.
 
 ## Progressive collection loading
 

@@ -1,6 +1,6 @@
 class CreateRubyLlmRecords < ActiveRecord::Migration[8.1]
   def change
-    create_table :ruby_llm_models, id: :bigint do |t|
+    create_table :ruby_llm_models, id: :uuid do |t|
       t.string :model_id, null: false
       t.string :name, null: false
       t.string :provider, null: false
@@ -25,9 +25,9 @@ class CreateRubyLlmRecords < ActiveRecord::Migration[8.1]
       t.index :modalities, using: :gin
     end
 
-    create_table :ruby_llm_tool_calls, id: :bigint do |t|
-      t.references :message, polymorphic: true, null: false, type: :bigint, index: false
-      t.references :result, polymorphic: true, type: :bigint, index: false
+    create_table :ruby_llm_tool_calls, id: :uuid do |t|
+      t.references :message, polymorphic: true, null: false, type: :uuid, index: false
+      t.references :result, polymorphic: true, type: :uuid, index: false
       t.string :tool_call_id, null: false
       t.string :provider_call_id
       t.string :namespace
@@ -49,8 +49,8 @@ class CreateRubyLlmRecords < ActiveRecord::Migration[8.1]
       t.index :name
     end
 
-    create_table :ruby_llm_mcp_credentials, id: :bigint do |t|
-      t.references :owner, polymorphic: true, type: :bigint
+    create_table :ruby_llm_mcp_credentials, id: :uuid do |t|
+      t.references :owner, polymorphic: true, type: :uuid
       t.string :key, null: false
       t.text :data
       t.timestamps
@@ -58,10 +58,10 @@ class CreateRubyLlmRecords < ActiveRecord::Migration[8.1]
       t.index :key, unique: true
     end
 
-    create_table :ruby_llm_usages, id: :bigint do |t|
-      t.references :chat, polymorphic: true, type: :bigint, index: false
-      t.references :message, polymorphic: true, type: :bigint, index: false
-      t.references :owner, polymorphic: true, type: :bigint, index: false
+    create_table :ruby_llm_usages, id: :uuid do |t|
+      t.references :chat, polymorphic: true, type: :uuid, index: false
+      t.references :message, polymorphic: true, type: :uuid, index: false
+      t.references :owner, polymorphic: true, type: :uuid, index: false
       t.string :operation, null: false
       t.string :provider, null: false
       t.string :model, null: false
@@ -103,9 +103,9 @@ class CreateRubyLlmRecords < ActiveRecord::Migration[8.1]
       t.check_constraint "status::text IN ('pending', 'succeeded', 'failed', 'cancelled')"
     end
 
-    create_table :ruby_llm_queued_messages, id: :bigint do |t|
-      t.references :chat, polymorphic: true, null: false, type: :bigint, index: false
-      t.references :sender, polymorphic: true, type: :bigint, index: false
+    create_table :ruby_llm_queued_messages, id: :uuid do |t|
+      t.references :chat, polymorphic: true, null: false, type: :uuid, index: false
+      t.references :sender, polymorphic: true, type: :uuid, index: false
       t.text :content
       t.boolean :steer, default: true, null: false
       t.timestamps
@@ -114,9 +114,9 @@ class CreateRubyLlmRecords < ActiveRecord::Migration[8.1]
       t.index [ :sender_type, :sender_id ]
     end
 
-    create_table :ruby_llm_chat_files, id: :bigint do |t|
-      t.references :chat, polymorphic: true, null: false, type: :bigint, index: false
-      t.references :owner, polymorphic: true, type: :bigint, index: false
+    create_table :ruby_llm_chat_files, id: :uuid do |t|
+      t.references :chat, polymorphic: true, null: false, type: :uuid, index: false
+      t.references :owner, polymorphic: true, type: :uuid, index: false
       t.string :path, null: false
       t.string :content_type
       t.bigint :byte_size
@@ -129,7 +129,7 @@ class CreateRubyLlmRecords < ActiveRecord::Migration[8.1]
       t.index [ :owner_type, :owner_id ]
     end
 
-    create_table :ruby_llm_batches, id: :bigint do |t|
+    create_table :ruby_llm_batches, id: :uuid do |t|
       t.string :provider_batch_id, null: false
       t.string :provider, null: false
       t.string :status, null: false
@@ -148,7 +148,7 @@ class CreateRubyLlmRecords < ActiveRecord::Migration[8.1]
       t.index :status
     end
 
-    create_table :ruby_llm_provider_files, id: :bigint do |t|
+    create_table :ruby_llm_provider_files, id: :uuid do |t|
       t.string :blob_key, null: false
       t.string :provider, null: false
       t.string :account, null: false

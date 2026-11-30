@@ -14,15 +14,15 @@ Build v1 in eight milestones, in order. Each milestone ends with a working, test
 ## Milestone 0: Accounts and sign-in
 
 - [x] Decide the primary-key type (UUID or bigint): UUIDv7, see ROADMAP Decisions before the first application migration. Switching the starter's unreleased RubyLLM migrations to UUID needs explicit approval (docs/code-style.md).
-- [ ] Run `bin/rename` with the product name.
-- [ ] `bin/rails generate authentication`.
-- [ ] Generate `Account` (`name`, `personal` boolean) and `Membership` (`account`, `user`, `role` string enum `owner`/`member`, unique on account and user).
-- [ ] Sign-up creates the user, a personal account and an owner membership in one transaction.
-- [ ] URL-scoped accounts: routes under `/accounts/:account_id`, and an `AccountScoped` controller concern that sets `Current.account` and `Current.membership` through the signed-in user's memberships (404 otherwise).
-- [ ] Create an additional account (the creator becomes owner); account switcher in the header listing the user's memberships.
-- [ ] One migration enabling `vector`, `pg_trgm` and `unaccent` (the Fly database toggles themselves need approval).
+- [x] Run `bin/rename` with the product name (`memory_app`: a `Memory` application module would clash with the `Memory` model).
+- [x] `bin/rails generate authentication`, then passwords replaced by magic links (Anton, 2026-11-30): `MagicLink` emails a one-time link, a confirm page posts it to `SessionsController#create`, which finds or creates the user.
+- [x] Generate `Account` (`name`, `personal` boolean) and `Membership` (`account`, `user`, `role` string enum `owner`/`member`, unique on account and user).
+- [x] Sign-up creates the user, a personal account and an owner membership in one transaction.
+- [x] URL-scoped accounts: routes under `/accounts/:account_id`, and an `AccountScoped` controller concern that sets `Current.account` and `Current.membership` through the signed-in user's memberships (404 otherwise).
+- [x] Create an additional account (the creator becomes owner); account switcher in the header listing the user's memberships.
+- [x] One migration enabling `vector`, `pg_trgm` and `unaccent` (the Fly database toggles themselves need approval).
 
-Done when: sign-up, sign-in, creating a second account and switching work in a system test; a member of one account gets a 404 on another account's pages (integration test); `bin/ci` passes.
+Done when: sign-up, sign-in (both by magic link), creating a second account and switching work in a system test; a member of one account gets a 404 on another account's pages (integration test); `bin/ci` passes.
 
 ## Milestone 1: Memory pages and links
 

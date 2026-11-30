@@ -1,13 +1,15 @@
 # Architecture and ownership
 
 Read this once on first orientation, then inspect only the relevant owner and callers.
-This starter has no business domain, authentication or account schema yet.
 
 | Entry point or responsibility | Owner | Verification |
 | --- | --- | --- |
-| Homepage and health | `config/routes.rb`, `app/controllers/home_controller.rb`, `app/views/home/` | test/system/frontends_test.rb; browser QA |
-| Persisted business behavior | `app/models/`; no product domain yet | `test/models/`; no speculative domain models |
-| HTTP translation and authorization | `app/controllers/` | Controller/integration tests; define ownership when auth is introduced |
+| Homepage and health | `config/routes.rb`, `app/controllers/home_controller.rb`, `app/views/home/` | `test/integration/account_access_test.rb`; browser QA |
+| Persisted business behavior | `app/models/` | `test/models/`; no speculative domain models |
+| Sign-in and sign-up | `MagicLink`, `MagicLinksController`, `SessionsController`, `Authentication` concern, `MagicLinkMailer` | `test/models/magic_link_test.rb`, controller tests, `test/system/accounts_test.rb` |
+| Accounts and membership | `Account`, `Membership`, `User#build_owned_account`; `AccountScoped` sets `Current.membership` from `/accounts/:account_id` through the signed-in user's memberships (404 otherwise) | `test/integration/account_access_test.rb` |
+| Primary keys | UUIDv7 assigned on create by `config/initializers/uuid_primary_keys.rb`; generators default to uuid | `test/models/user_test.rb` |
+| HTTP translation and authorization | `app/controllers/`; account pages include `AccountScoped` | Controller/integration tests |
 | Browser behavior and presentation | `app/views/`, `app/javascript/controllers/`, `app/assets/tailwind/` | Browser/system tests, desktop and mobile review |
 | Retryable asynchronous work | `app/jobs/`, `config/queue.yml`, `bin/jobs` | Job tests; separate production worker rehearsal |
 | AI conversations and attempts | `Chat`, `Message`, `ApplicationAgent`, `Chats::ReplyJob`, RubyLLM support tables | Persisted tool round trip and retry tests; [AI guide](ai-applications.md) |

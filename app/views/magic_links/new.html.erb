@@ -1,0 +1,14 @@
+<% content_for :title, "Sign in" %>
+
+<%= render layout: "auth_card", locals: { title: "Sign in to #{Rails.configuration.x.product_name}" } do %>
+  <%= render "form_errors", record: @magic_link %>
+
+  <%= form_with model: @magic_link, class: "space-y-5" do |form| %>
+    <div>
+      <%= form.label :email_address, class: ComponentsHelper::LABEL_CLASSES %>
+      <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "email", aria: { describedby: "email-help" }, class: ComponentsHelper::FIELD_CLASSES %>
+      <p id="email-help" class="mt-1 text-sm text-slate-500">We'll email you a link that signs you in. New here? The same link creates your account.</p>
+    </div>
+    <%= form.submit "Email me a sign-in link", class: "#{ComponentsHelper::PRIMARY_BUTTON_CLASSES} w-full" %>
+  <% end %>
+<% end %>

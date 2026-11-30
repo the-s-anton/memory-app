@@ -1,12 +1,8 @@
-<section class="mx-auto min-w-0 w-full max-w-2xl px-6 py-24">
-  <p class="text-sm font-medium text-slate-500">RAILS STARTER</p>
-  <h1 class="mt-4 text-4xl font-semibold tracking-tight">Ready for your next app.</h1>
-  <p class="mt-6 text-lg text-slate-600">Rails, PostgreSQL, Hotwire and Tailwind. Start with a real user workflow.</p>
-  <p class="mt-6 text-slate-600">Run <code class="rounded bg-slate-100 px-2 py-1">bin/rails dev:email</code> to open a development email in your browser.</p>
-  <div class="mt-8 rounded-lg border border-slate-200 p-5" data-controller="disclosure">
-    <button type="button" class="cursor-pointer font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4" aria-expanded="false" aria-controls="setup-commands" data-disclosure-target="trigger" data-action="disclosure#toggle">Show setup commands</button>
-    <pre id="setup-commands" class="mt-4 overflow-x-auto text-sm" data-disclosure-target="content" hidden><code>mise install
-mise exec -- bin/setup --skip-server
-mise exec -- bin/dev</code></pre>
+<section class="mx-auto w-full max-w-2xl py-24">
+  <p class="text-sm font-medium uppercase tracking-wide text-slate-500"><%= Rails.configuration.x.product_name %></p>
+  <h1 class="mt-4 text-4xl font-semibold tracking-tight text-slate-900">Shared memory for you, your team and your assistants.</h1>
+  <p class="mt-6 text-lg text-slate-600">Markdown pages that Claude, ChatGPT and your team read and write, kept accurate without manual curation.</p>
+  <div class="mt-8">
+    <%= link_to "Get started", new_magic_link_path, class: ComponentsHelper::PRIMARY_BUTTON_CLASSES %>
   </div>
 </section>

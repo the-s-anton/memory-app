@@ -10,21 +10,31 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_13_170608) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_210139) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+  enable_extension "pg_trgm"
+  enable_extension "unaccent"
+  enable_extension "vector"
 
-  create_table "active_storage_attachments", force: :cascade do |t|
+  create_table "accounts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "name", null: false
+    t.boolean "personal", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
+  create_table "active_storage_attachments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
-    t.bigint "record_id", null: false
-    t.bigint "blob_id", null: false
+    t.uuid "record_id", null: false
+    t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
     t.index ["blob_id"], name: "index_active_storage_attachments_on_blob_id"
     t.index ["record_type", "record_id", "name", "blob_id"], name: "index_active_storage_attachments_uniqueness", unique: true
   end
 
-  create_table "active_storage_blobs", force: :cascade do |t|
+  create_table "active_storage_blobs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "key", null: false
     t.string "filename", null: false
     t.string "content_type"
@@ -36,14 +46,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_170608) do
     t.index ["key"], name: "index_active_storage_blobs_on_key", unique: true
   end
 
-  create_table "active_storage_variant_records", force: :cascade do |t|
-    t.bigint "blob_id", null: false
+  create_table "active_storage_variant_records", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
-  create_table "chats", force: :cascade do |t|
-    t.bigint "ruby_llm_model_id", null: false
+  create_table "chats", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "ruby_llm_model_id", null: false
     t.boolean "cancelled", default: false, null: false
     t.string "claim_token"
     t.datetime "claimed_until"
@@ -53,8 +63,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_170608) do
     t.index ["ruby_llm_model_id"], name: "index_chats_on_ruby_llm_model_id"
   end
 
-  create_table "messages", force: :cascade do |t|
-    t.bigint "chat_id", null: false
+  create_table "magic_links", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "email_address", null: false
+    t.string "token", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["expires_at"], name: "index_magic_links_on_expires_at"
+    t.index ["token"], name: "index_magic_links_on_token", unique: true
+  end
+
+  create_table "memberships", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "account_id", null: false
+    t.uuid "user_id", null: false
+    t.string "role", default: "member", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "user_id"], name: "index_memberships_on_account_id_and_user_id", unique: true
+    t.index ["user_id"], name: "index_memberships_on_user_id"
+  end
+
+  create_table "messages", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "chat_id", null: false
     t.string "role", null: false
     t.text "content"
     t.boolean "cache_until_here", default: false, null: false
@@ -73,7 +103,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_170608) do
     t.index ["chat_id"], name: "index_messages_on_chat_id"
   end
 
-  create_table "ruby_llm_batches", force: :cascade do |t|
+  create_table "ruby_llm_batches", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "provider_batch_id", null: false
     t.string "provider", null: false
     t.string "status", null: false
@@ -90,11 +120,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_170608) do
     t.index ["status"], name: "index_ruby_llm_batches_on_status"
   end
 
-  create_table "ruby_llm_chat_files", force: :cascade do |t|
+  create_table "ruby_llm_chat_files", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "chat_type", null: false
-    t.bigint "chat_id", null: false
+    t.uuid "chat_id", null: false
     t.string "owner_type"
-    t.bigint "owner_id"
+    t.uuid "owner_id"
     t.string "path", null: false
     t.string "content_type"
     t.bigint "byte_size"
@@ -107,9 +137,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_170608) do
     t.index ["owner_type", "owner_id"], name: "index_ruby_llm_chat_files_on_owner_type_and_owner_id"
   end
 
-  create_table "ruby_llm_mcp_credentials", force: :cascade do |t|
+  create_table "ruby_llm_mcp_credentials", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "owner_type"
-    t.bigint "owner_id"
+    t.uuid "owner_id"
     t.string "key", null: false
     t.text "data"
     t.datetime "created_at", null: false
@@ -118,7 +148,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_170608) do
     t.index ["owner_type", "owner_id"], name: "index_ruby_llm_mcp_credentials_on_owner"
   end
 
-  create_table "ruby_llm_models", force: :cascade do |t|
+  create_table "ruby_llm_models", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "model_id", null: false
     t.string "name", null: false
     t.string "provider", null: false
@@ -141,7 +171,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_170608) do
     t.index ["provider"], name: "index_ruby_llm_models_on_provider"
   end
 
-  create_table "ruby_llm_provider_files", force: :cascade do |t|
+  create_table "ruby_llm_provider_files", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "blob_key", null: false
     t.string "provider", null: false
     t.string "account", null: false
@@ -152,11 +182,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_170608) do
     t.index ["blob_key", "provider", "account"], name: "index_ruby_llm_provider_files_uniqueness", unique: true
   end
 
-  create_table "ruby_llm_queued_messages", force: :cascade do |t|
+  create_table "ruby_llm_queued_messages", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "chat_type", null: false
-    t.bigint "chat_id", null: false
+    t.uuid "chat_id", null: false
     t.string "sender_type"
-    t.bigint "sender_id"
+    t.uuid "sender_id"
     t.text "content"
     t.boolean "steer", default: true, null: false
     t.datetime "created_at", null: false
@@ -165,11 +195,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_170608) do
     t.index ["sender_type", "sender_id"], name: "index_ruby_llm_queued_messages_on_sender_type_and_sender_id"
   end
 
-  create_table "ruby_llm_tool_calls", force: :cascade do |t|
+  create_table "ruby_llm_tool_calls", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "message_type", null: false
-    t.bigint "message_id", null: false
+    t.uuid "message_id", null: false
     t.string "result_type"
-    t.bigint "result_id"
+    t.uuid "result_id"
     t.string "tool_call_id", null: false
     t.string "provider_call_id"
     t.string "namespace"
@@ -189,13 +219,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_170608) do
     t.index ["tool_call_id"], name: "index_ruby_llm_tool_calls_on_tool_call_id", unique: true
   end
 
-  create_table "ruby_llm_usages", force: :cascade do |t|
+  create_table "ruby_llm_usages", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "chat_type"
-    t.bigint "chat_id"
+    t.uuid "chat_id"
     t.string "message_type"
-    t.bigint "message_id"
+    t.uuid "message_id"
     t.string "owner_type"
-    t.bigint "owner_id"
+    t.uuid "owner_id"
     t.string "operation", null: false
     t.string "provider", null: false
     t.string "model", null: false
@@ -231,6 +261,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_170608) do
     t.index ["workflow_id"], name: "index_ruby_llm_usages_on_workflow_id"
     t.check_constraint "operation::text = ANY (ARRAY['chat'::text, 'embedding'::text, 'moderation'::text, 'image'::text, 'speech'::text, 'transcription'::text, 'ocr'::text, 'rerank'::text, 'judgment'::text, 'video'::text, 'research'::text, 'code_execution'::text])"
     t.check_constraint "status::text = ANY (ARRAY['pending'::text, 'succeeded'::text, 'failed'::text, 'cancelled'::text])"
+  end
+
+  create_table "sessions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "user_id", null: false
+    t.string "ip_address"
+    t.string "user_agent"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_sessions_on_user_id"
   end
 
   create_table "solid_cable_messages", force: :cascade do |t|
@@ -403,10 +442,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_170608) do
     t.index ["key"], name: "index_solid_queue_semaphores_on_key", unique: true
   end
 
+  create_table "users", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "email_address", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email_address"], name: "index_users_on_email_address", unique: true
+  end
+
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "chats", "ruby_llm_models"
+  add_foreign_key "memberships", "accounts"
+  add_foreign_key "memberships", "users"
   add_foreign_key "messages", "chats"
+  add_foreign_key "sessions", "users"
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade
   add_foreign_key "solid_queue_batch_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade

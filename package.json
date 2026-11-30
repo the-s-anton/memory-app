@@ -16,7 +16,7 @@
     "@hotwired/turbo-rails": "^8.0.23",
     "@rails/activestorage": "^8.1.400"
   },
-  "name": "rails_starter",
+  "name": "memory_app",
   "engines": {
     "node": "24.20.0"
   },

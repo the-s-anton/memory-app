@@ -17,6 +17,10 @@ create databases, apply migrations, validate production or contact external prov
 
 bin/setup installs dependencies and prepares databases idempotently. It does not
 reset existing data. Use explicit disposable database names if testing resets.
+
+The unreleased baseline migrations were rewritten on 2026-11-30 (UUIDv7 keys, magic-link
+users). A local database created before that needs a disposable reset:
+`bin/rails db:drop db:create db:schema:load`. Never do this to retained or deployed data.
 bin/dev starts Rails, Vite (including Tailwind) and bin/jobs. A Rails server alone
 does not start the frontend watcher or job worker. Setup builds initial development
 assets; npm ci installs exactly the committed dependency lock.

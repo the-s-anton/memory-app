@@ -5,7 +5,7 @@
 violations = []
 
 SUFFIXES = {
-  "app/channels" => /_channel\.rb\z/,
+  "app/channels" => %r{(_channel|application_cable/connection)\.rb\z},
   "app/controllers" => /_controller\.rb\z/,
   "app/jobs" => /_job\.rb\z/,
   "app/mailers" => /_mailer\.rb\z/,

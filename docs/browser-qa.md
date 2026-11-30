@@ -1,8 +1,8 @@
 # Browser QA
 
 Use for user-facing changes. Build success and HTTP 200 are not evidence of a
-working interaction. The starter includes a TypeScript disclosure integration test; add meaningful
-domain-flow system tests as the product grows. Avoid tests of placeholder copy.
+working interaction. `test/system/accounts_test.rb` covers sign-in, accounts and the
+switcher; add domain-flow system tests as the product grows. Avoid tests of placeholder copy.
 
 ## Prepare
 

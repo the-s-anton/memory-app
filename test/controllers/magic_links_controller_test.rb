@@ -1,0 +1,46 @@
+require "test_helper"
+
+class MagicLinksControllerTest < ActionDispatch::IntegrationTest
+  test "requesting a link emails it and gives the same answer for any address" do
+    [ users(:ada).email_address, "nobody@example.com" ].each do |email_address|
+      assert_enqueued_emails 1 do
+        post magic_links_path, params: { magic_link: { email_address: } }
+      end
+      assert_redirected_to new_magic_link_path
+      follow_redirect!
+      assert_select "[role=status]", /Check your email/
+    end
+  end
+
+  test "an invalid address shows the error" do
+    assert_no_enqueued_emails do
+      post magic_links_path, params: { magic_link: { email_address: "not an email" } }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select "[role=alert]", /is invalid/
+  end
+
+  test "opening a link asks to confirm instead of signing in, so mail scanners can't use it up" do
+    get magic_link_path(magic_links(:ada).token)
+
+    assert_response :success
+    assert_select "form[action=?] input[name=token][value=?]", session_path, magic_links(:ada).token
+    assert MagicLink.exists?(magic_links(:ada).id)
+    assert_nil cookies[:session_id]
+  end
+
+  test "an expired link asks for a new one" do
+    get magic_link_path(magic_links(:expired).token)
+
+    assert_redirected_to new_magic_link_path
+  end
+
+  test "a signed-in user is sent home" do
+    sign_in_as users(:ada)
+
+    get new_magic_link_path
+
+    assert_redirected_to root_path
+  end
+end

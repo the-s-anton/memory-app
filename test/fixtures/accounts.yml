@@ -1,0 +1,10 @@
+ada_personal:
+  name: Personal
+  personal: true
+
+grace_personal:
+  name: Personal
+  personal: true
+
+analytical_engine:
+  name: Analytical Engine

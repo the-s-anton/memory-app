@@ -6,11 +6,11 @@ default: &default
 
 development:
   <<: *default
-  database: rails_starter_development
+  database: memory_app_development
 
 test:
   <<: *default
-  database: rails_starter_test
+  database: memory_app_test
 
 production:
   <<: *default
