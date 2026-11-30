@@ -35,6 +35,16 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
     assert_select "#memories", count: 0
   end
 
+  test "a search snippet highlights only the matched words, not the page's own bold Markdown" do
+    create_memory("Plans", "Our **bold** plan sets the budget.")
+    stub_embedding_outage
+
+    get account_root_path(@account, q: "budget")
+
+    assert_select "#search-results li mark", count: 1, text: "budget"
+    assert_select "#search-results li p", /bold\*\* plan sets the budget/
+  end
+
   test "search says so when only keywords could be searched" do
     stub_embedding_outage
 

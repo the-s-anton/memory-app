@@ -5,7 +5,7 @@ module MemoriesHelper
     "keyword" => "Keyword",
     "semantic" => "Meaning"
   }.freeze
-  HIGHLIGHT = /#{Regexp.escape(Memory::HIGHLIGHT_MARK)}(.+?)#{Regexp.escape(Memory::HIGHLIGHT_MARK)}/
+  HIGHLIGHT = /#{Memory::HIGHLIGHT_START}(.+?)#{Memory::HIGHLIGHT_STOP}/
 
   # Renders a page's Markdown with its [[references]] linked to resolved pages; raw HTML
   # in the page is dropped by Commonmarker and the output is sanitized again.

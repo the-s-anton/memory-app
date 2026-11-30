@@ -79,13 +79,15 @@ class Memory::Search
 
     binds = {
       ids: pages.map(&:id),
-      contents: pages.map(&:content),
+      contents: pages.map do |page|
+        page.content.delete(Memory::HIGHLIGHT_START + Memory::HIGHLIGHT_STOP)
+      end,
       query: highlight_query,
       dictionary: Memory::SEARCH_DICTIONARY,
       options: Memory::HIGHLIGHT_OPTIONS
     }
     rows = Memory.connection.select_rows(Memory.sanitize_sql_array([ HIGHLIGHT_SQL, binds ]))
-    rows.to_h { |id, headline| [ id, headline.gsub(Memory::HIGHLIGHT_MARK * 2, "").squish ] }
+    rows.to_h { |id, headline| [ id, headline.gsub(Memory::HIGHLIGHT_STOP + Memory::HIGHLIGHT_START, "").squish ] }
   end
 
   # Any of the query's words as a prefix, quoted the way pg_search quotes them.

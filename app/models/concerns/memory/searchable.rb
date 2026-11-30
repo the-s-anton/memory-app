@@ -11,8 +11,11 @@ module Memory::Searchable
   SEMANTIC_MAX_DISTANCE = 0.75
   SNIPPET_LENGTH = 300
   SEARCH_DICTIONARY = "english"
-  HIGHLIGHT_MARK = "**"
-  HIGHLIGHT_OPTIONS = "StartSel=#{HIGHLIGHT_MARK}, StopSel=#{HIGHLIGHT_MARK}, " \
+  # Private-use characters around highlighted words, so a page's own Markdown (`**bold**`)
+  # is never mistaken for a highlight. They are stripped from page text before highlighting.
+  HIGHLIGHT_START = "\u{E000}"
+  HIGHLIGHT_STOP = "\u{E001}"
+  HIGHLIGHT_OPTIONS = "StartSel=#{HIGHLIGHT_START}, StopSel=#{HIGHLIGHT_STOP}, " \
     "MaxFragments=1, MaxWords=35, MinWords=15"
   INDEX_LIMIT = 300
   INDEX_SEPARATOR = " · "

@@ -17,7 +17,10 @@ class Memory::SearchableTest < ActiveSupport::TestCase
     assert_equal [ invoice ], search.results.map(&:memory)
     result = search.results.first
     assert_equal "keyword", result.match
-    assert_match(/\A\*\*Invoice\*\* \*\*INV-2026-0042\*\* was paid on time\./, result.snippet)
+    start, stop = Memory::HIGHLIGHT_START, Memory::HIGHLIGHT_STOP
+    assert_match(/\A#{start}Invoice#{stop} #{start}INV-2026-0042#{stop} was paid on time\./,
+      result.snippet
+    )
     assert_equal [ [ "part_of", memories(:acme), :outgoing ] ],
       result.neighbours.map { |neighbour|
         [ neighbour.relation, neighbour.memory, neighbour.direction ]
