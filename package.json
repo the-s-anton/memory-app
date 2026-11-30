@@ -3,7 +3,7 @@
   "type": "module",
   "devDependencies": {
     "@biomejs/biome": "2.6.2",
-    "@tailwindcss/vite": "4.3.3",
+    "@tailwindcss/vite": "4.3.5",
     "@types/node": "24.19.2",
     "@types/rails__activestorage": "8.0.2",
     "tailwindcss": "4.3.3",
