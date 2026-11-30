@@ -26,19 +26,24 @@ class ApplicationTool < MCP::Tool
       ) do
         server_context.require_scopes!(required_scope)
         answer(membership: server_context[:membership],
-          url_options: server_context[:url_options], **arguments
+          url_options: server_context[:url_options], arguments:
         )
       end
     end
 
     # The tool's answer for a membership, without MCP's scope check or recording. The in-app
     # chat's tools (MemoryAgent::MemoryTool) answer through it with `origin: :chat`, so both
-    # see the same text. Our keywords come last, so arguments can't replace them.
-    def answer(membership:, url_options:, origin: :mcp, **arguments)
-      respond(**arguments, membership:, url_options:, origin:)
+    # see the same text. Only the schema's declared arguments reach `respond`, so a caller can't
+    # set the membership, URL options or origin.
+    def answer(membership:, url_options:, arguments:, origin: :mcp)
+      respond(**declared(arguments), membership:, url_options:, origin:)
     end
 
     private
+    def declared(arguments)
+      arguments.to_h.symbolize_keys.slice(*input_schema_value.to_h.fetch(:properties).keys)
+    end
+
     def respond(**)
       raise NotImplementedError
     end

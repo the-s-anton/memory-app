@@ -57,10 +57,36 @@ addEventListener("turbo:before-morph-element", (event) => {
   }
 });
 
+// A sent message leaves the composer. A refresh can cancel the submission's own visit on the
+// page, so the composer is cleared when the next visit ends, unless the server refused it.
+let sentDraft = false;
+
+function isDraftForm(target: EventTarget | null): boolean {
+  return target instanceof HTMLFormElement && target.hasAttribute("data-chat-draft");
+}
+
+addEventListener("turbo:submit-start", (event) => {
+  if (isDraftForm(event.target)) sentDraft = true;
+});
+
+addEventListener("turbo:submit-end", (event) => {
+  const { success } = (event as CustomEvent<{ success?: boolean }>).detail;
+  if (isDraftForm(event.target) && success === false) sentDraft = false;
+});
+
+addEventListener("turbo:load", () => {
+  if (!sentDraft) return;
+
+  sentDraft = false;
+  for (const form of document.querySelectorAll<HTMLFormElement>("form[data-chat-draft]")) {
+    form.reset();
+  }
+});
+
 function changedDraftField(element: Element): boolean {
   if (!(element instanceof HTMLTextAreaElement || element instanceof HTMLInputElement))
     return false;
-  if (!element.form?.hasAttribute("data-chat-draft")) return false;
+  if (sentDraft || !element.form?.hasAttribute("data-chat-draft")) return false;
 
   return element.value !== element.defaultValue;
 }

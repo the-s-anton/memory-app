@@ -1,9 +1,23 @@
 module MessagesHelper
   # What a memories_create result says (see Memories::CreateTool), for the transcript.
-  SaveOutcome = Data.define(:applied, :detail, :memory)
+  SaveOutcome = Data.define(:status, :detail, :memory)
   APPLIED_SLUG = /\AApplied: \w+ (\S+)/
+  PENDING = /\APending: /
   OUTCOME_LABEL = /\A(Applied|Rejected|Pending): /
+  SAVE_OUTCOME_LABELS = {
+    applied: "Memory updated",
+    pending: "Still checking",
+    rejected: "Not saved"
+  }.freeze
+  SAVE_OUTCOME_CLASSES = {
+    applied: "border-emerald-200 bg-emerald-50 text-emerald-900",
+    pending: "border-slate-200 bg-slate-50 text-slate-700",
+    rejected: "border-amber-200 bg-amber-50 text-amber-900"
+  }.freeze
   OUTCOME_DETAIL_LENGTH = 300
+  # A reply can carry text injected through memory, and an image the browser loads by itself
+  # could send memory to another site in its URL, so replies show no images.
+  REPLY_TAGS = Rails::HTML5::SafeListSanitizer.allowed_tags - %w[ img ]
 
   # An assistant reply's Markdown as sanitized HTML, with its [[slug]] citations linked to the
   # account's pages. Citations of pages that don't exist stay as written.
@@ -16,7 +30,7 @@ module MessagesHelper
       page ? "[#{$1}](#{account_memory_path(account, page)})" : reference
     end
 
-    sanitize Commonmarker.to_html(markdown)
+    sanitize Commonmarker.to_html(markdown), tags: REPLY_TAGS
   end
 
   def memory_save_outcome(tool)
@@ -25,9 +39,9 @@ module MessagesHelper
     memory = tool.chat.account.memories.find_by(slug: slug) if slug
 
     if memory
-      SaveOutcome.new(applied: true, detail: nil, memory: memory)
+      SaveOutcome.new(status: :applied, detail: nil, memory: memory)
     else
-      SaveOutcome.new(applied: false, memory: nil,
+      SaveOutcome.new(status: text.match?(PENDING) ? :pending : :rejected, memory: nil,
         detail: text.sub(OUTCOME_LABEL, "").truncate(OUTCOME_DETAIL_LENGTH)
       )
     end

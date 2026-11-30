@@ -10,6 +10,14 @@ class Chat < ApplicationRecord
   belongs_to :account, default: -> { membership.account }
 
   scope :recent_first, -> { order(updated_at: :desc) }
+  # Loads each chat's #title with the chats, for lists.
+  scope :with_title, -> { select(arel_table[Arel.star], first_prompt.arel.as("title")) }
+
+  # Each chat's first prompt, as a subquery correlated with the chats being loaded.
+  def self.first_prompt
+    Message.where(Message.arel_table[:chat_id].eq(arel_table[:id])).prompts.limit(1)
+      .select(:content)
+  end
 
   # Every message in order, with what the page needs to show tool calls and their results.
   def transcript
@@ -22,6 +30,7 @@ class Chat < ApplicationRecord
 
   # The first thing the person asked, as the chat's name in lists.
   def title
-    messages.where(role: "user").order(:created_at).pick(:content).to_s.squish
+    prompt = has_attribute?(:title) ? self[:title] : messages.prompts.pick(:content)
+    prompt.to_s.squish
   end
 end

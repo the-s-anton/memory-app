@@ -26,11 +26,9 @@ class MemoryAgent::MemoryTool < RubyLLM::Tool
     @membership = membership
   end
 
-  # Only the declared arguments reach the MCP tool.
   def execute(**arguments)
-    arguments = arguments.symbolize_keys.slice(*self.class.input_schema[:properties].keys)
     response = self.class.mcp_tool.answer(membership: @membership, url_options:, origin: :chat,
-      **arguments
+      arguments:
     )
     text = response.content.pluck(:text).join("\n\n")
     response.error? ? { error: text } : text

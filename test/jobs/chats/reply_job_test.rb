@@ -14,12 +14,22 @@ class Chats::ReplyJobTest < ActiveJob::TestCase
     stub_replies RubyLLM::ServiceUnavailableError.new("Unavailable"), "Hello"
 
     assert_enqueued_with(job: Chats::ReplyJob) { Chats::ReplyJob.perform_now(@chat.id) }
-    assert_equal "The reply failed. Send your message again.", @chat.reload.reply_error
+    assert_equal Chats::ReplyJob::RETRYING, @chat.reload.reply_error
     perform_enqueued_jobs
 
     assert_equal "Hello", @chat.reload.messages.order(:created_at).last.content
     assert_equal 1, @chat.messages.where(role: "user").count
     assert_nil @chat.reply_error
+  end
+
+  test "a reply that keeps failing asks the person to send again" do
+    stub_replies(*Array.new(3) { RubyLLM::ServiceUnavailableError.new("Unavailable") })
+
+    Chats::ReplyJob.perform_now(@chat.id)
+    perform_enqueued_jobs
+    assert_raises(RubyLLM::ServiceUnavailableError) { perform_enqueued_jobs }
+
+    assert_equal "The reply failed. Send your message again.", @chat.reload.reply_error
   end
 
   test "a bad request is discarded and leaves the reply error on the chat" do

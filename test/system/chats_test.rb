@@ -32,6 +32,7 @@ class ChatsTest < ApplicationSystemTestCase
     fill_in "Message", with: "Anything else?"
     click_on "Send"
     assert_text "Still engines.", wait: 10
+    assert_field "Message", with: ""
   end
 
   test "a failed reply says so" do

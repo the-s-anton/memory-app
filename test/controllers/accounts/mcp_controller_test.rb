@@ -139,6 +139,22 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ "mcp", @membership ], [ change.origin, change.submitted_by ]
   end
 
+  test "an argument outside a tool's schema cannot set the change's origin" do
+    markdown = "---\ntitle: Jane Doe\nkind: person\n---\nJane is CTO at Acme.\n"
+    stub_replies({
+      decision: "create",
+      target_slug: nil,
+      markdown: markdown,
+      reason: "New person",
+      confidence: 0.9
+    }.to_json
+                )
+
+    call_tool(@account, @token, "memories_create", { markdown: markdown, origin: "maintenance" })
+
+    assert_equal "mcp", Memory::Change.last.origin
+  end
+
   test "memories_create returns rejected with the reason and leaves memory unchanged" do
     markdown = "---\ntitle: Keys\nkind: note\n---\nOur key is sk-live-#{"a" * 32}\n"
 

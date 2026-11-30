@@ -7,7 +7,7 @@ class ChatsController < ApplicationController
   rate_limit to: Chat::MESSAGES_PER_MINUTE, within: 1.minute, only: :create, by: -> { Current.user.id }
 
   def index
-    @chats = Current.membership.chats.recent_first.limit(LIST_LIMIT)
+    @chats = Current.membership.chats.with_title.recent_first.limit(LIST_LIMIT)
   end
 
   def create
@@ -18,7 +18,7 @@ class ChatsController < ApplicationController
 
       redirect_to account_chat_path(Current.account, chat)
     else
-      @chats = Current.membership.chats.recent_first.limit(LIST_LIMIT)
+      @chats = Current.membership.chats.with_title.recent_first.limit(LIST_LIMIT)
       @prompt_error = "Write a message to start a chat."
       render :index, status: :unprocessable_entity
     end
