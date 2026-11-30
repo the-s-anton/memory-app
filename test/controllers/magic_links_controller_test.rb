@@ -22,7 +22,7 @@ class MagicLinksControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "opening a link asks to confirm instead of signing in, so mail scanners can't use it up" do
-    get magic_link_path(magic_links(:ada).token)
+    get magic_link_path(token: magic_links(:ada).token)
 
     assert_response :success
     assert_select "form[action=?] input[name=token][value=?]", session_path, magic_links(:ada).token
@@ -30,8 +30,17 @@ class MagicLinksControllerTest < ActionDispatch::IntegrationTest
     assert_nil cookies[:session_id]
   end
 
+  test "the sign-in token stays out of the request log" do
+    token = magic_links(:ada).token
+
+    get magic_link_path(token:)
+
+    assert_response :success
+    assert_not_includes request.filtered_path, token
+  end
+
   test "an expired link asks for a new one" do
-    get magic_link_path(magic_links(:expired).token)
+    get magic_link_path(token: magic_links(:expired).token)
 
     assert_redirected_to new_magic_link_path
   end

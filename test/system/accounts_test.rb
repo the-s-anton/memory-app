@@ -58,7 +58,7 @@ class AccountsTest < ApplicationSystemTestCase
     click_on "Email me a sign-in link"
     assert_text "Check your email"
 
-    visit magic_link_path(MagicLink.where(email_address:).last.token)
+    visit magic_link_path(token: MagicLink.where(email_address:).last.token)
     assert_text "Continue as #{email_address}"
     click_on "Sign in"
     assert_selector "h1", text: "Personal"

@@ -35,6 +35,12 @@ class UserTest < ActiveSupport::TestCase
     assert_match(/-7\h{3}-/, first.personal_account.id)
   end
 
+  test "records created within the same millisecond still sort by id in creation order" do
+    accounts = 200.times.map { Account.create!(name: "Account") }
+
+    assert_equal accounts.map(&:id), Account.where(id: accounts).order(:id).ids
+  end
+
   test "an owned account is created with the user as its owner" do
     account = users(:grace).build_owned_account(name: "Compilers")
     account.save!

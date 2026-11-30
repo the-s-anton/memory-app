@@ -5,7 +5,7 @@ class MagicLinkMailerTest < ActionMailer::TestCase
     mail = MagicLinkMailer.sign_in(magic_links(:ada))
 
     assert_equal [ "ada@example.com" ], mail.to
-    link = Rails.application.routes.url_helpers.magic_link_path(magic_links(:ada).token)
+    link = Rails.application.routes.url_helpers.magic_link_path(token: magic_links(:ada).token)
     assert_includes mail.text_part.body.to_s, link
     assert_includes mail.html_part.body.to_s, link
   end

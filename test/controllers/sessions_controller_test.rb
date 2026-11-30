@@ -17,6 +17,15 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_nil cookies[:session_id]
   end
 
+  test "a sign-in after a signed-out form submission goes home, not back to that form's action" do
+    delete session_path
+    assert_redirected_to new_magic_link_path
+
+    post session_path, params: { token: magic_links(:ada).token }
+
+    assert_redirected_to root_path
+  end
+
   test "signing out" do
     sign_in_as users(:ada)
 
