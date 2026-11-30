@@ -70,6 +70,7 @@ class Memory::Change < ApplicationRecord
     return unless pending?
 
     if (violation = self.class.violation_in(markdown))
+      self.markdown = self.class.without_secrets(markdown) if violation.rule == "secret"
       reject(violation.rule, violation.message)
     else
       write(decide(budget))
@@ -150,10 +151,18 @@ class Memory::Change < ApplicationRecord
     page
   end
 
-  # A decision that supersedes an older decision note retires it; nothing is deleted.
+  # A decision note that supersedes an older one retires it, recorded as its own change;
+  # nothing is deleted.
   def archive_superseded_notes(page)
+    return unless page.note?
+
     superseded = page.links.supersedes.resolved.select(:target_id)
-    account.memories.active.note.where(id: superseded).find_each(&:archived!)
+    account.memories.active.note.where(id: superseded).find_each do |note|
+      note.archived!
+      account.memory_changes.create!(origin:, submitted_by:, memory: note, kind: :archive,
+        status: :applied, markdown: note.body, decision_reason: "Superseded by [[#{page.slug}]]"
+      )
+    end
   end
 
   def monotonic_now

@@ -13,6 +13,9 @@ module Memory::Change::Validatable
       /\b(?:sk|rk|pk)[-_](?:live[-_]|test[-_]|proj[-_])?[A-Za-z0-9_-]{20,}/,
       /\bAKIA[0-9A-Z]{16}\b/,
       /\bgh[pousr]_[A-Za-z0-9]{30,}/,
+      /\bgithub_pat_[A-Za-z0-9_]{22,}/,
+      /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/,
+      /\bBearer[ \t]+[A-Za-z0-9._~+\/-]{20,}=*/,
       /\bxox[abposr]-[A-Za-z0-9-]{10,}/,
       /\bAIza[0-9A-Za-z_-]{35}/,
       /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
@@ -21,6 +24,7 @@ module Memory::Change::Validatable
     "a password" => /\b(?:password|passwd|passcode|pwd)\b\s*[:=]\s*\S+/i
   }.freeze
   CARD_NUMBER = /(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)/
+  REDACTED = "[REDACTED]"
 
   class_methods do
     # The first write rule the Markdown breaks, or nil when it passes them all.
@@ -33,6 +37,14 @@ module Memory::Change::Validatable
 
       secret_violation(markdown) || frontmatter_violation(markdown) ||
         relation_violation(markdown) || source_violation(markdown)
+    end
+
+    # The Markdown with every secret-looking match replaced, so a rejected secret isn't kept.
+    def without_secrets(markdown)
+      redacted = SECRET_PATTERNS.values.reduce(markdown) do |text, pattern|
+        text.gsub(pattern, REDACTED)
+      end
+      redacted.gsub(CARD_NUMBER) { |number| luhn_valid?(number) ? REDACTED : number }
     end
 
     private

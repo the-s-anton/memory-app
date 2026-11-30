@@ -55,6 +55,14 @@ class Memory::Change::ValidatableTest < ActiveSupport::TestCase
     assert_nil violation(page("Call +1 415 555 0100 about invoice 1234567890123."))
   end
 
+  test "fine-grained GitHub tokens, JWTs and bearer tokens are secrets too" do
+    assert_rule "secret", page("CI uses github_pat_11ABCDEFG0123456789_abcdefghijklmnopqrstuvwxyz.")
+    assert_rule "secret",
+      page("JWT eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I")
+    assert_rule "secret",
+      page("Call it with Authorization: Bearer 0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d")
+  end
+
   private
   def page(text, kind: "person")
     "---\ntitle: Jane Doe\nkind: #{kind}\n---\n#{text}\n"

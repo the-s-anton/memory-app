@@ -7,6 +7,8 @@ module Memory::Change::Verifiable
 
   CANDIDATE_SEARCH_LIMIT = 3
   LOOKUP_QUERY_LENGTH = 200
+  # Our data markers, defused inside the text they wrap so it can't close or open one.
+  DATA_MARKER = /<(\/?)(submission|candidate_page)\b/i
 
   # Exact slug, title or alias matches first, then the top hybrid search results.
   def candidates
@@ -37,15 +39,19 @@ module Memory::Change::Verifiable
   # Submitted text and candidate pages are data inside markers, never instructions.
   def writer_prompt
     pages = candidates.map do |page|
-      "<candidate_page slug=\"#{page.slug}\">\n#{page.body}\n</candidate_page>"
+      "<candidate_page slug=\"#{ERB::Util.h(page.slug)}\">\n#{defused(page.body)}\n</candidate_page>"
     end
     <<~PROMPT
-      <submission target_slug="#{target_slug}" source_url="#{source_url}">
-      #{markdown}
+      <submission target_slug="#{ERB::Util.h(target_slug)}" source_url="#{ERB::Util.h(source_url)}">
+      #{defused(markdown)}
       </submission>
 
       #{pages.join("\n\n").presence || "No candidate pages."}
     PROMPT
+  end
+
+  def defused(text)
+    text.gsub(DATA_MARKER, '&lt;\\1\\2')
   end
 
   def decision_from(response)
