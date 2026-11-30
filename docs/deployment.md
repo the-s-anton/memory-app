@@ -1,0 +1,95 @@
+# Fly production runbook
+
+This repository has a production Dockerfile and fly.toml template. It does not
+create paid resources or deploy automatically. Before first deployment, select the
+app name/region and obtain explicit authorization to provision and deploy.
+
+## Database and processes
+
+Use Fly Managed Postgres in the same region. Create/attach using the current
+`fly mpg create` and `fly mpg attach` prompts (verify `--help` on the installed CLI).
+Attach the app to set DATABASE_URL as a secret. Retain the provider's supplied TLS
+and connection options. Use a direct database endpoint for migrations when a
+transaction-pooling endpoint cannot support required session/DDL behavior.
+
+The starter uses one PostgreSQL database, with native Solid tables in public and
+ordinary committed migrations. This avoids requiring CREATE DATABASE privileges
+on a managed runtime role. Queue/Cache/Cable can move to separate databases later
+when isolation or measured load justifies it. Follow each adapter's migration guide.
+
+Fly runs `bin/rails db:prepare` once as release_command before rollout. The Docker
+entrypoint does not independently run migrations on every web/worker boot.
+The web process uses Thruster on port 8080 in front of Puma; worker runs bin/jobs.
+Keep at least one worker running; HTTP auto-start does not wake a stopped worker.
+After creation confirm `fly scale count web=1 worker=1 -a YOUR_APP` and inspect status.
+One web and worker process are a starting size, not a high availability guarantee.
+
+Budget database connections across web processes, job processes, scheduler and
+console/release operations. Default pool is 5 per process; worker threads are 3.
+Do not raise concurrency without checking the database's connection cap.
+
+## Runtime secrets
+
+Set via Fly secrets or an approved secret manager; do not paste values into logs:
+
+- DATABASE_URL: attached PostgreSQL URL.
+- SECRET_KEY_BASE: generate a unique value per app with `bin/rails secret`.
+- APP_HOST: hostname only, such as app-name.fly.dev.
+- MAILER_FROM: sender verified with your mail provider.
+- SMTP_ADDRESS, SMTP_USERNAME, SMTP_PASSWORD; SMTP_PORT defaults to 587.
+
+Production boot fails if these are missing or APP_HOST is malformed. Asset builds
+use SECRET_KEY_BASE_DUMMY and do not require runtime secrets. This flag must never
+be set on a deployed service. No RAILS_MASTER_KEY is required by the template.
+
+Before enabling Active Storage uploads configure S3_BUCKET, AWS_REGION,
+AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY (or replace the adapter with your
+provider's supported configuration). Production never stores uploads on ephemeral
+machine disk. Set bucket policies, CORS and lifecycle rules for the actual product.
+
+## Authorized deploy and acceptance
+
+```sh
+fly deploy --remote-only -a YOUR_APP
+fly status -a YOUR_APP
+fly checks list -a YOUR_APP
+fly logs -a YOUR_APP
+```
+
+Request https://YOUR_APP/up, then exercise a real page, database write, queued job
+and SMTP message to an authorized test recipient. /up is process liveness, not
+database or worker readiness. Inspect failed jobs in SolidQueue::FailedExecution
+and configure alerts for job failures, queue delay and application exceptions.
+
+Verify managed backups/PITR retention and perform a restore rehearsal into a
+separate disposable database before relying on production. Never restore over the
+live database as a test. Define recovery objectives and repeat the drill regularly.
+App rollback does not reverse schema/data migrations; prefer compatible migrations.
+
+Fly resources, live SMTP acceptance, backups, load capacity and hosted operation
+are deployment acceptance tasks. Local checks cannot prove them.
+
+## Repository publication
+
+For explicitly authorized maintainer work, push the verified candidate directly to
+main; do not create a PR unless requested. Administrators can publish directly.
+Non-administrator changes retain required verify/image checks. Force pushes and
+branch deletion remain disabled. Run local gates before pushing and inspect the
+remote revision and hosted results afterward. Direct publication does not establish
+hosted CI or Linux image success when Actions cannot run.
+
+Change repository protection only with explicit user authorization. Do not treat a
+release skill as permission to change access controls. Deployment remains a separate
+authorized action. This repository does not deploy automatically on push.
+
+GitHub templates copy files, not repository settings. Each cloned app needs its own
+publication policy and working Actions billing/capacity. Dependency update bots may
+propose updates; agents must not silently merge them or disable dependency upkeep.
+
+## Frontend image build
+
+Docker copies pinned Node into the temporary build stage, runs npm ci and Rails
+assets:precompile, then removes node_modules. The final image runs Ruby, Thruster
+and compiled Vite assets without a Node server. Run the production image check
+when Docker or hosted Actions is available; local asset compilation is narrower
+evidence. See [frontend](frontend.md) for the single build pipeline.

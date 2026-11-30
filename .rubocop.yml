@@ -1,0 +1,247 @@
+# Rails Omakase is the baseline. These additions optimize diffs and source for fast review by humans
+# and coding agents. `bin/format` applies them; CI runs `bin/rubocop` in check-only mode.
+inherit_gem: { rubocop-rails-omakase: rubocop.yml }
+inherit_mode:
+  merge:
+    - Include
+
+AllCops:
+  TargetRubyVersion: 4.0
+  Include:
+    - bin/doctor
+    - bin/check-docs
+    - bin/rename
+    - bin/setup
+    - bin/ci
+    - bin/format
+    - bin/architecture
+  Exclude:
+    - node_modules/**/*
+    - tmp/**/*
+    - vendor/**/*
+    - .git/**/*
+    - app/assets/**/*
+    - log/**/*
+    - public/**/*
+    - storage/**/*
+    - data/**/*
+    - db/*schema.rb
+    # Preserve committed framework installation snapshots; format new app migrations normally.
+    - db/migrate/20261023141719_install_solid_queue.rb
+    - db/migrate/20261023141720_install_solid_cache.rb
+    - db/migrate/20261023141721_install_solid_cable.rb
+    - db/migrate/20261023142653_create_active_storage_tables.active_storage.rb
+
+Layout/LineLength:
+  Enabled: true
+  Max: 100
+  AllowURI: true
+  AllowQualifiedName: true
+
+Layout/ArgumentAlignment:
+  Enabled: true
+  EnforcedStyle: with_fixed_indentation
+
+Layout/ArrayAlignment:
+  Enabled: true
+  EnforcedStyle: with_fixed_indentation
+
+Layout/BlockAlignment:
+  Enabled: true
+
+Layout/BlockEndNewline:
+  Enabled: true
+
+Layout/ClosingParenthesisIndentation:
+  Enabled: true
+
+Layout/FirstArrayElementLineBreak:
+  Enabled: true
+
+Layout/FirstArrayElementIndentation:
+  Enabled: true
+  EnforcedStyle: consistent
+
+Layout/FirstHashElementLineBreak:
+  Enabled: true
+
+Layout/FirstHashElementIndentation:
+  Enabled: true
+  EnforcedStyle: consistent
+
+Layout/FirstArgumentIndentation:
+  Enabled: true
+  EnforcedStyle: consistent
+
+Layout/FirstMethodParameterLineBreak:
+  Enabled: true
+
+Layout/FirstParameterIndentation:
+  Enabled: true
+  EnforcedStyle: consistent
+
+Layout/HashAlignment:
+  Enabled: true
+  EnforcedColonStyle: key
+  EnforcedHashRocketStyle: key
+
+Layout/IndentationConsistency:
+  Enabled: true
+  EnforcedStyle: normal
+
+Layout/IndentationWidth:
+  Enabled: true
+
+Layout/MultilineArrayLineBreaks:
+  Enabled: true
+
+Layout/MultilineArrayBraceLayout:
+  Enabled: true
+  EnforcedStyle: new_line
+
+Layout/MultilineHashBraceLayout:
+  Enabled: true
+  EnforcedStyle: new_line
+
+Layout/MultilineHashKeyLineBreaks:
+  Enabled: true
+
+Layout/MultilineMethodParameterLineBreaks:
+  Enabled: true
+
+Layout/MultilineMethodCallBraceLayout:
+  Enabled: true
+  EnforcedStyle: new_line
+
+Layout/MultilineMethodCallIndentation:
+  Enabled: true
+  EnforcedStyle: indented
+
+Layout/MultilineMethodDefinitionBraceLayout:
+  Enabled: true
+  EnforcedStyle: new_line
+
+Layout/MultilineOperationIndentation:
+  Enabled: true
+  EnforcedStyle: indented
+
+Layout/ParameterAlignment:
+  Enabled: true
+  EnforcedStyle: with_fixed_indentation
+
+Rails/EnumHash:
+  Enabled: true
+
+Style/BlockDelimiters:
+  Enabled: true
+  EnforcedStyle: line_count_based
+
+Style/MultilineIfModifier:
+  Enabled: true
+
+Style/StringLiterals:
+  Enabled: true
+  EnforcedStyle: double_quotes
+
+# Syntax can be checked mechanically; semantic names and ownership still need review.
+Naming/ClassAndModuleCamelCase:
+  Enabled: true
+Naming/ConstantName:
+  Enabled: true
+Naming/MethodName:
+  Enabled: true
+Naming/VariableName:
+  Enabled: true
+Naming/AccessorMethodName:
+  Enabled: true
+Naming/PredicatePrefix:
+  Enabled: true
+
+# One reading order for every class (docs/code-style.md#declaration-order). Concern `included`
+# blocks follow the same order by review; the cop inspects class bodies.
+Layout/ClassStructure:
+  Enabled: true
+  Include:
+    - app/**/*.rb
+  ExpectedOrder:
+    - module_inclusion
+    - constants
+    - enums
+    - attributes
+    - belongs_to
+    - has_one
+    - has_many
+    - validations
+    - scopes
+    - callbacks
+    - job_macros
+    - request_macros
+    - rescue_handlers
+    - public_delegate
+    - public_class_methods
+    - initializer
+    - public_methods
+    - protected_methods
+    - private_delegate
+    - private_methods
+  Categories:
+    module_inclusion: [include, extend, prepend]
+    enums: [enum]
+    attributes:
+      - attribute
+      - attr_readonly
+      - encrypts
+      - normalizes
+      - serialize
+      - store_accessor
+      - has_secure_password
+      - has_secure_token
+      - generates_token_for
+      - has_one_attached
+      - has_many_attached
+    belongs_to: [belongs_to]
+    has_one: [has_one]
+    has_many: [has_many, has_and_belongs_to_many]
+    validations: [validates, validate, validates_associated, validates_with]
+    scopes: [scope]
+    callbacks:
+      - after_initialize
+      - before_validation
+      - after_validation
+      - before_save
+      - around_save
+      - after_save
+      - before_create
+      - around_create
+      - after_create
+      - before_update
+      - around_update
+      - after_update
+      - before_destroy
+      - around_destroy
+      - after_destroy
+      - after_commit
+      - after_create_commit
+      - after_update_commit
+      - after_save_commit
+      - after_destroy_commit
+      - after_rollback
+    job_macros: [queue_as, queue_as_stage_of, retry_on, discard_on, limits_concurrency]
+    request_macros:
+      - allow_unauthenticated_access
+      - rate_limit
+      - layout
+      - protect_from_forgery
+      - before_action
+      - around_action
+      - after_action
+      - skip_before_action
+      - skip_after_action
+      - helper_method
+    rescue_handlers: [rescue_from]
+
+Layout/EmptyLines:
+  Enabled: true
+Layout/EmptyLineBetweenDefs:
+  Enabled: true
+  AllowAdjacentOneLineDefs: true

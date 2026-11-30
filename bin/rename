@@ -1,0 +1,29 @@
+#!/usr/bin/env ruby
+# Run once in a new clone, before creating its databases.
+name = ARGV.fetch(0, "")
+abort "Usage: bin/rename snake_case_name (letters and underscores, starting with a letter)" unless
+  ARGV.length == 1 && name.match?(/\A[a-z][a-z0-9]*(?:_[a-z0-9]+)*\z/)
+
+root = File.expand_path("..", __dir__)
+application = File.join(root, "config/application.rb")
+source = File.read(application)
+old_module = source[/^module (\w+)/, 1] or abort "Cannot find the application module"
+old_name = old_module.gsub(/([a-z\d])([A-Z])/, '\1_\2').downcase
+new_module = name.split("_").map(&:capitalize).join
+
+%w[
+  config/application.rb
+  config/database.yml
+  Dockerfile
+  .env.example
+  package.json
+  package-lock.json
+].each do |relative|
+  path = File.join(root, relative)
+  next unless File.file?(path)
+
+  contents = File.read(path).gsub(old_module, new_module).gsub(old_name, name)
+  File.write(path, contents)
+end
+puts "Renamed #{old_module} to #{new_module}. Existing databases and Git history were not changed."
+puts "Review git diff, then run bin/setup. Set a unique Fly app name in fly.toml."

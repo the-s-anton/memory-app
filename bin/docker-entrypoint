@@ -1,0 +1,3 @@
+#!/bin/bash -e
+# Fly's release_command runs migrations once before rolling out web and worker machines.
+exec "$@"

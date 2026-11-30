@@ -1,0 +1,39 @@
+#!/usr/bin/env ruby
+# Mechanical subset of docs/code-style.md: framework suffixes, owner-named model directories and
+# no service layer. Declaration order is RuboCop Layout/ClassStructure.
+
+violations = []
+
+SUFFIXES = {
+  "app/channels" => /_channel\.rb\z/,
+  "app/controllers" => /_controller\.rb\z/,
+  "app/jobs" => /_job\.rb\z/,
+  "app/mailers" => /_mailer\.rb\z/,
+  "app/javascript/controllers" => /(_controller|application|index)\.ts\z/
+}.freeze
+SUFFIXES.each do |root, pattern|
+  Dir["#{root}/**/*.{rb,ts}"].each do |path|
+    next if path.include?("/concerns/") || path.match?(pattern)
+
+    violations << "#{path}: files in #{root} need their framework suffix"
+  end
+end
+
+Dir["app/models/*/"].each do |directory|
+  name = File.basename(directory)
+  next if name == "concerns" || File.exist?("app/models/#{name}.rb")
+
+  violations << "#{directory}: model directories are named after their owning record " \
+    "(app/models/<record>.rb); put behavior on that record"
+end
+
+Dir["app/services/**/*.rb"].each do |path|
+  violations << "#{path}: no service layer; put behavior on the owning record"
+end
+
+if violations.any?
+  warn violations.join("\n")
+  exit 1
+end
+
+puts "Architecture conventions passed"

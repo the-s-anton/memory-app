@@ -1,0 +1,56 @@
+#!/usr/bin/env ruby
+require "pathname"
+require "yaml"
+require "uri"
+
+root = Pathname.new(File.expand_path("..", __dir__))
+errors = []
+%w[AGENTS.md CLAUDE.md README.md].each do |name|
+  errors << "#{name}: required entry point is missing" unless root.join(name).file?
+end
+files = root.glob("{AGENTS,CLAUDE,README}.md") + root.glob("docs/**/*.md") +
+  root.glob(".agents/skills/**/SKILL.md")
+files.each do |file|
+  file.read(encoding: "UTF-8").scan(/\[[^\]]*\]\(([^)]+)\)/).flatten.each do |reference|
+    next if reference.start_with?("#") || reference.match?(/\A[a-z][a-z0-9+.-]*:/i)
+
+    link_path = reference.split("#", 2).first.delete_prefix("<").delete_suffix(">")
+    relative = URI::DEFAULT_PARSER.unescape(link_path)
+    target = file.dirname.join(relative).cleanpath
+    unless target.to_s.start_with?("#{root}/") && target.exist?
+      errors << "#{file.relative_path_from(root)}: missing or out-of-repository link #{reference}"
+    end
+  end
+end
+
+root.glob(".claude/skills/*").each do |mirror|
+  unless root.join(".agents/skills", mirror.basename).directory?
+    errors << "#{mirror.relative_path_from(root)}: canonical skill directory is missing"
+  end
+end
+
+root.glob(".agents/skills/*").each do |directory|
+  skill = directory.join("SKILL.md")
+  unless skill.file?
+    errors << "#{directory.relative_path_from(root)}: missing SKILL.md"
+    next
+  end
+  frontmatter = skill.read[/\A---\n(.*?)\n---\n/m, 1]
+  begin
+    metadata = YAML.safe_load(frontmatter.to_s)
+    unless metadata.is_a?(Hash) && metadata["name"] == directory.basename.to_s &&
+        metadata["name"].match?(/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/) &&
+        metadata["description"].is_a?(String) && !metadata["description"].strip.empty?
+      errors << "#{skill.relative_path_from(root)}: invalid skill name/description"
+    end
+  rescue Psych::Exception
+    errors << "#{skill.relative_path_from(root)}: invalid YAML frontmatter"
+  end
+  mirror = root.join(".claude/skills", directory.basename)
+  unless mirror.symlink? && mirror.exist? && mirror.realpath == directory.realpath
+    errors << "#{mirror.relative_path_from(root)}: must link to the canonical skill directory"
+  end
+end
+
+abort errors.join("\n") unless errors.empty?
+puts "Documentation links and skill metadata/mirrors passed (#{files.length} Markdown files)."

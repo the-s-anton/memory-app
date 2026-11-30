@@ -1,0 +1,69 @@
+#!/usr/bin/env ruby
+require "open3"
+require "rbconfig"
+
+if (ARGV - [ "--browser" ]).any?
+  abort "Usage: bin/doctor [--browser]"
+end
+
+Dir.chdir(File.expand_path("..", __dir__)) do
+  expected_ruby = File.read(".ruby-version").strip.delete_prefix("ruby-")
+  unless RUBY_VERSION == expected_ruby
+    abort "FAIL Ruby: expected #{expected_ruby}; run mise install and activate its Ruby in PATH."
+  end
+  puts "PASS Ruby: #{RUBY_VERSION}"
+
+  _output, status = Open3.capture2e("bundle", "check")
+  abort "FAIL Dependencies: run bundle install with the pinned Ruby." unless status.success?
+  puts "PASS Dependencies: installed"
+
+  expected_node = File.read(".node-version").strip
+  node_output, node_status = Open3.capture2e("node", "--version")
+  unless node_status.success? && node_output.strip == "v#{expected_node}"
+    abort "FAIL Node: run mise install and activate the pinned Node in PATH."
+  end
+  puts "PASS Node: #{expected_node}"
+  _output, status = Open3.capture2e("npm", "ls", "--depth=0")
+  abort "FAIL Frontend dependencies: run npm ci." unless status.success?
+  puts "PASS Frontend dependencies: installed"
+
+  environment = ENV.fetch("RAILS_ENV", "development")
+  unless %w[development test].include?(environment)
+    abort "FAIL Environment: use development or test; doctor does not inspect production."
+  end
+
+  # Boot in a child so credentials and adapter exceptions never reach diagnostic output.
+  probe = <<~RUBY
+    ActiveRecord::Base.connection.execute("SELECT 1")
+  RUBY
+  _output, status = Open3.capture2e(
+    { "RAILS_ENV" => environment, "PGCONNECT_TIMEOUT" => ENV.fetch("PGCONNECT_TIMEOUT", "5") },
+    RbConfig.ruby, "bin/rails", "runner", probe
+  )
+  unless status.success?
+    abort "FAIL Database/boot: check PostgreSQL and local configuration; " \
+      "then run bin/setup --skip-server. No exception details printed to protect credentials."
+  end
+  puts "PASS Database/boot: #{environment} SELECT 1"
+
+  browser_candidates = [
+    ENV["CHROME_BIN"],
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    *ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).flat_map do |directory|
+      %w[google-chrome chromium chromium-browser].map { |name| File.join(directory, name) }
+    end
+  ].compact
+  browser_candidates = [ ENV["CHROME_BIN"] ] if ENV["CHROME_BIN"]
+  browser_found = browser_candidates.any? { |path| File.file?(path) && File.executable?(path) }
+  if browser_found
+    puts "PASS Browser: Chrome/Chromium available"
+  elsif ARGV.include?("--browser")
+    abort "FAIL Browser: install Chrome/Chromium; set CHROME_BIN for a nonstandard location."
+  else
+    puts "WARN Browser: install Chrome/Chromium; require it with bin/doctor --browser."
+  end
+
+  puts "Doctor passed: local boot/connectivity only. Run CI and provider checks separately."
+rescue Errno::ENOENT
+  abort "FAIL Tooling: a required file or command is missing; see docs/development.md."
+end
