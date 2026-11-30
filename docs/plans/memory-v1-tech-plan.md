@@ -1,0 +1,321 @@
+# Memory v1: tech plan
+
+Source of truth for what v1 builds. Exported from the planning doc on 2026-11-30. Build order lives in `memory-v1-build-tasks.md`.
+
+
+v1 is one Rails app: a **shared memory** of Markdown pages with simple typed links, searched by keyword and by meaning, and reachable from Claude, ChatGPT or any MCP client through **one MCP connector per account**. Connectors to Gmail, Calendar and other tools are **deferred to v2**; people keep using their assistant's built-in connectors alongside our memory. Final version for the build agent, November 30, 2026.
+
+Architecture (diagram in the planning doc): Claude, ChatGPT and other MCP clients (one connector per account) and the web app (chat, memory, history, account switcher) both go through the Rails app, which resolves the account from the URL and checks it against the session or the MCP token. Inside one account: search (keyword + semantic, fused) reads memory; every write goes through the write checks (validate, verify, version) before it reaches memory; nightly maintenance reads memory and submits merges and link fixes through the same checks.
+
+Assistants and the web app go through the same three memory tools and the same authorization rule. Every write passes the automated checks and leaves a version behind.
+
+## v1 scope and principles
+
+**What v1 does.** A person signs up, gets a personal account, can create or join other accounts (for example a work account), and adds the app as a connector in Claude or ChatGPT once per account. From then on the assistant can search that account's memory, read pages with their links, and save new memories, which are checked and applied automatically. The web app adds a chat, a memory browser with page history, and an account switcher.
+
+**Principles**
+
+1. **Accounts are the boundary.** Memory, members and MCP access belong to one account. Nothing crosses between a personal and a work account.
+2. **Every write is checked automatically.** Assistants and people submit changes; the app validates, verifies and applies them without anyone reviewing a queue. Bad changes are rejected with a reason.
+3. **Every write can be undone.** A version snapshot is taken before any change, so automation can be bold without losing history.
+4. **Markdown in Postgres, not files.** Each memory is a Markdown page in a `body` column. Export to `.md` is a download, not the source of truth.
+5. **Sources are links.** Facts and timeline lines carry a source: a Markdown link when there is a URL, a short `[Source: ...]` note when someone just said it.
+6. **Links, not a graph engine.** One `memory_links` table, five relation types, parsed from the Markdown with a regex. One hop of neighbours in results; no traversal.
+7. **Keyword and meaning.** Every search runs pg\_search and pgvector and fuses the two lists. An index of all pages is available up front.
+8. **No connectors in v1.** Claude and ChatGPT already connect to Gmail, Calendar and Drive; ours come back in v2 if users need more.
+9. **Follow the docs.** RubyLLM's Rails guide, the official MCP Ruby SDK, Doorkeeper, pg\_search, neighbor and the starter's AGENTS.md, as written, before anything custom.
+
+**What we take from GBrain, and what we leave**
+
+| Take | Leave |
+| --- | --- |
+| Page shape: current summary on top, dated timeline below | Git-backed Markdown files as the source of truth |
+| Typed links parsed from the page without an LLM call | Graph traversal and graph-weighted ranking (a modest recall gain in its own benchmark) |
+| Keyword plus vector search, fused | Its query expansion and LLM reranking on every search |
+| Duplicate people merged only on a shared identifier; decisions remembered | The nine-phase dream cycle, salience, contradiction probes, takes, bets, life chronicle |
+| Inline \[Source: ...\] citations; a full snapshot on every page update | 198 tools; we ship three |
+
+## Stack and setup
+
+Build on the rails-starter as it is: Rails 8.1.4, Ruby 4.0.6, PostgreSQL, Solid Queue/Cache/Cable, Hotwire with Vite and TypeScript, Tailwind, Minitest with WebMock, Fly. It already ships RubyLLM 2.2.0 with Schematist 1.1: `Chat` (`acts_as_chat`), `Message` (`acts_as_message`), `ApplicationAgent` (`chat_class Chat`), `Chats::ReplyJob` on the `ai` queue, and RubyLLM's migrations.
+
+| Add | How | Why |
+| --- | --- | --- |
+| Authentication | `bin/rails generate authentication` | Rails 8's own sessions and passwords |
+| Keyword search | `bundle add pg_search`; migrations enabling `pg_trgm` and `unaccent` | Weighted Postgres full-text plus trigram similarity for names, slugs and typos; both extensions are supported on Fly Managed Postgres ([Fly docs](https://docs.fly.io/postgres/extensions.md)) |
+| Semantic search | `bundle add neighbor`; migration enabling `vector`; `t.vector :embedding, limit: 1536` with an HNSW index | RubyLLM doesn't wrap vector stores; its memory guide uses exactly this |
+| MCP endpoint | `bundle add mcp` (official Ruby SDK) | Stateless server called from a Rails controller |
+| OAuth for assistants | `bundle add doorkeeper` plus a small client-registration endpoint and two discovery documents | Claude and ChatGPT connect through OAuth with PKCE |
+| Markdown rendering | `bundle add commonmarker` | Render memory pages safely in the web app |
+
+ParadeDB's `pg_search` Postgres extension (BM25 ranking) is a different product with the same name and is not available on Fly Managed Postgres. We use the `pg_search` Ruby gem, which only needs built-in full-text search and `pg_trgm`.
+
+**RubyLLM, per its Rails guide (what's left in the starter):**
+
+1. Add `belongs_to :account` and `belongs_to :membership` to `Chat`, plus a `reply_error` column. Don't add a content presence validation to `Message`: streaming and tool-call messages can be empty.
+2. Turn on message broadcasting (`config.broadcast_messages = true`) and render chats with `turbo_stream_from @chat` and one partial per role.
+3. Keep the documented flow: the controller calls `chat.ask_later(content)` and enqueues the reply job; the job completes through the agent and re-enqueues while the chat is still running. Keep the starter's `retry_on`; add `discard_on RubyLLM::BadRequestError` and record `reply_error`.
+4. `bin/rails generate ruby_llm:agent MemoryAgent`, with instructions in `app/prompts/memory_agent/instructions.txt.erb` and RubyLLM tools under `app/tools/memory_agent/` that call the same model methods as the MCP tools.
+5. `bin/rails generate ruby_llm:schema` for `MemoryChangeSchema and MemoryMergeSchema`.
+6. Embed with `RubyLLM.embed`. Check the result accessor (`vector` or `vectors`) in the installed 2.2.0 gem before writing the callback; the stable and next docs differ.
+
+## Accounts and members
+
+A person has one `User` and many accounts through `Membership`. Every person gets a personal account at sign-up and can create or join others. This keeps personal and work memory apart without any filtering logic: each account is its own world.
+
+- **Sign-up** creates the `User`, a personal `Account` (`personal: true`) and an owner `Membership` in one transaction. Personal accounts can't take invitations.
+- **URL-scoped accounts**, as in 37signals' Fizzy: account pages live under `/accounts/:account_id/...`, a controller concern sets `Current.account` and `Current.membership` from the URL through the signed-in user's memberships, and a missing membership is a 404.
+- **Account switcher:** a menu of the user's memberships in the header. No session-stored "current account", so two browser tabs on two accounts can't interfere.
+- **Roles:** `owner` and `member`. Owners invite, remove members, rename and delete the account. Every member can search, add and edit memory in that account.
+- **Invitations:** an owner invites by email; the invitee signs in or signs up through a one-time link and gets a `member` membership. (Milestone 7; v1 can start with personal accounts only.)
+- **One MCP connector per account.** Each account has its own MCP URL, `/accounts/:account_id/mcp`. A person who wants both personal and work memory in Claude adds two connectors. Each OAuth token is bound to the membership for that URL's account, and every call checks that the token's account matches the URL. Using a separate URL per account avoids depending on Claude or ChatGPT accepting the same URL twice with different logins, which isn't confirmed.
+
+## Data model
+
+Nine application tables, plus what the generators add (sessions, chats, messages, RubyLLM's and Doorkeeper's tables). Everything hangs off `Account`. Pick the primary-key type once, before the first application migration. All enums are string columns with frozen mappings, per the starter's code style.
+
+| Model (table) | Key columns | Notes |
+| --- | --- | --- |
+| `User` (`users`) | `email_address`, `password_digest` | From the authentication generator, with `Session` |
+| `Account` (`accounts`) | `name`, `personal` (boolean, default false) | Personal accounts have exactly one member and no invitations |
+| `Membership` (`memberships`) | `account_id`, `user_id`, `role` (`owner`, `member`) | Unique on account and user |
+| `Account::Invitation` (`account_invitations`) | `account_id`, `inviter_id` (membership), `email_address`, `token` (`has_secure_token`), `accepted_at` | One-time link; accepting creates a `member` membership |
+| `Memory` (`memories`) | `account_id`, `creator_id` (membership), `slug`, `title`, `kind` (`person`, `company`, `project`, `topic`, `note`), `summary` (one line, derived), `body` (Markdown), `aliases` (string array), `status` (`active`, `archived`), `merged_into_id`, `embedding` (vector 1536), `embedding_model`, `content_digest` | Unique on account and slug. HNSW index on `embedding`; trigram GIN index on `title`. `summary` is the first sentence of the page, cut to 160 characters, for the index |
+| `Memory::Change` (`memory_changes`) | `account_id`, `memory_id` (set once applied), `submitted_by_id` (membership, empty for maintenance), `origin` (`mcp`, `chat`, `web`, `maintenance`), `kind` (`create`, `append`, `edit`, `merge`, `archive`), `target_slug`, `markdown` (what was submitted), `source_url`, `status` (`pending`, `applied`, `rejected`), `decision_reason`, `confidence`, `model` | The operation record for every write: persisted before any check runs, then applied or rejected with a reason |
+| `Memory::Version` (`memory_versions`) | `memory_id`, `account_id`, `change_id`, `title`, `kind`, `aliases`, `body`, `created_at` | Snapshot of the previous state, written before every applied change. Append-only |
+| `Memory::Link` (`memory_links`) | `account_id`, `source_id`, `target_id`, `relation`, `origin` (`parsed`, `manual`) | Unique on source, target and relation; rebuilt from the Markdown on save |
+| `ToolInvocation` (`tool_invocations`) | `account_id`, `membership_id`, `tool`, `status`, `duration_ms`, `arguments` (filtered) | Audit trail of MCP and in-app tool calls, without results |
+| `Chat`, `Message` (+ RubyLLM tables) | `account_id`, `membership_id`, `reply_error` on `chats` | From RubyLLM's installer, already in the starter |
+| Doorkeeper tables | registered clients, grants, tokens; resource owner = membership | A token is valid only for its membership's account |
+
+Search runs on the fly in v1: pg\_search builds the full-text query against `title`, `aliases` and `body` at query time. Add a stored `tsvector` column only when search p95 latency passes 200 ms; at a few thousand memories per account it won't.
+
+## Memory format and links
+
+A memory is one Markdown page about one thing: a person, company, project, topic or standalone note. GBrain's page shape (summary on top, dated timeline below) plus Basic Memory's relation lines give enough structure for links and dedupe without a schema per kind.
+
+```markdown
+---
+title: Jane Doe
+kind: person
+aliases: [Jane D., jane@acme.com]
+---
+Jane is CTO at Acme and the decision-maker on infrastructure spend. Prefers short written updates over calls.
+
+## Facts
+- [role] CTO at Acme since March 2025 ([source](https://www.linkedin.com/in/janedoe-example))
+- [preference] Weekly written updates, no status calls [Source: Anton via Claude, 2026-11-20]
+
+## Relations
+- works_at [[acme]]
+- related_to [[project-atlas]]
+
+## Timeline
+- **2026-11-20** | Agreed to a 4-week pilot of Atlas [Source: Anton via Claude, 2026-11-20]
+- **2026-10-02** | Intro call after the Rails meetup ([source](https://lu.ma/rails-sf-oct-example))
+```
+
+**Format rules**
+
+- Frontmatter holds only `title`, `kind` and `aliases`; they are copied into columns on save. The body is stored exactly as written.
+- The first paragraph is the summary: current understanding, rewritten when it changes. Its first sentence becomes the page's one-line `summary` in the index.
+- `## Facts` lines start with `- [category]`; `## Timeline` lines start with a bold date and `|`, newest first, and are append-only (GBrain's timeline format).
+- Every Facts and Timeline line ends with one source: a Markdown link `([source](https://...))` when there is a URL, or `[Source: who via where, YYYY-MM-DD]` when someone simply said it. Sources are only links or that short note; nothing is fetched or stored from them.
+- `slug` comes from the title on creation (lowercase, hyphenated, unique per account) and doesn't change when the title does.
+- `[[slug]]` points to another memory in the same account. An unknown slug stays as text and is listed on the page as an unresolved link until a page with that slug exists.
+
+**Links (the small graph).** `Memory::Linkable` parses the body with a regex on every save and rebuilds that memory's `parsed` links in one transaction, with no LLM call.
+
+| Relation | Written as | Example |
+| --- | --- | --- |
+| `works_at` | `- works_at [[slug]]` | Jane works at Acme |
+| `part_of` | `- part_of [[slug]]` | A workstream is part of a project |
+| `related_to` | `- related_to [[slug]]` | Jane is related to Project Atlas |
+| `supersedes` | `- supersedes [[slug]]` | A new pricing decision replaces an old one |
+| `mentions` | any inline `[[slug]]` in prose | Generic reference |
+
+The relation list is a constant on `Memory::Link`. Add one only when a real question needs it. Page views and `memories_get` show links and backlinks; search results include one hop of neighbours. No multi-hop traversal in v1; if it's ever needed, a recursive CTE on the same table is enough.
+
+**Versions.** Every applied change (create, append, edit, merge, archive, restore) first writes a `Memory::Version` snapshot of the previous state, linked to the `Memory::Change` that caused it. The page's history view shows each version, why it changed, and a diff. Restoring an old version is itself a change, so history is never rewritten. Both reference systems do this: GBrain stores a full snapshot in `page_versions` on every page update, and Perplexity's Brain keeps page history in git. Versions are what let the write checks run without a person in the loop.
+
+## Memory examples
+
+Three more pages from the same account, to show the range. Each is one subject, readable on its own, with sources on every fact.
+
+**A company**
+
+```markdown
+---
+title: Acme
+kind: company
+aliases: [Acme Inc., acme.com]
+---
+Acme is a 60-person logistics software company and our first pilot customer for Atlas. Budget sits with [[jane-doe]].
+
+## Facts
+- [size] About 60 employees ([source](https://www.linkedin.com/company/acme-example))
+- [contract] Pilot priced at $2,000 per month, billed monthly [Source: Anton via ChatGPT, 2026-11-24]
+
+## Relations
+- related_to [[project-atlas]]
+
+## Timeline
+- **2026-11-24** | Pilot order form signed ([source](https://docs.google.com/document/d/acme-order-form-example))
+```
+
+**A project**
+
+```markdown
+---
+title: Project Atlas
+kind: project
+aliases: [Atlas]
+---
+Atlas is the 4-week pilot of our memory app with Acme, running Dec 1–26, 2026. Success means Acme's team saves at least 50 memories and uses search weekly.
+
+## Facts
+- [goal] 50+ memories saved and weekly search use by Acme's team [Source: Anton via Claude, 2026-11-20]
+- [owner] Anton runs the pilot; Jane is the sponsor at [[acme]] [Source: Anton via Claude, 2026-11-20]
+
+## Relations
+- related_to [[acme]]
+- related_to [[jane-doe]]
+
+## Timeline
+- **2026-11-26** | Kickoff scheduled for Dec 1 ([source](https://calendar.google.com/event?eid=atlas-kickoff-example))
+```
+
+**A decision note, replacing an older one**
+
+```markdown
+---
+title: Pilot pricing, December 2026
+kind: note
+aliases: []
+---
+Pilots are priced at $2,000 per month, billed monthly, with no annual commitment. This replaces the October rule of free pilots.
+
+## Relations
+- supersedes [[pilot-pricing-october-2026]]
+- mentions [[acme]]
+
+## Timeline
+- **2026-11-24** | Decided after the Acme negotiation [Source: Anton via ChatGPT, 2026-11-24]
+```
+
+**How a change looks when it arrives.** An assistant sends plain Markdown for one subject, for example `memories_create` with `title: "Jane Doe"` and a new fact line `- [role] CEO at Acme since 2026-12-01 ([source](https://acme.example/news/new-ceo))`. The write pipeline finds the existing `jane-doe` page, sees that the new role contradicts the old one, rewrites the summary, replaces the role fact, adds a dated timeline line, keeps the old text in a version, and answers: applied to `jane-doe` as an edit, with the reason.
+
+## Search
+
+Every search runs two queries over the account's active memories and fuses the results. Keyword search finds exact things: names, email addresses, invoice numbers, acronyms like "SOC 2". Semantic search finds paraphrases: "who owns infra budget" finding Jane's page. Either alone misses half the questions people actually ask; GBrain uses the same hybrid.
+
+1. **Keyword (pg\_search).** One `pg_search_scope` on `Memory`, against `title` (weight A), `aliases` (B) and `body` (C), using `tsearch` with the English dictionary and prefix matching, plus `trigram` on `title` only for misspelled names, ignoring accents. Take the top 20.
+2. **Semantic (neighbor).** Embed the query once with `RubyLLM.embed`, then `nearest_neighbors(:embedding, ..., distance: "cosine")`, top 20.
+3. **Fuse.** Reciprocal-rank fusion in Ruby: each memory scores the sum of `1 / (60 + rank)` across the two lists. An exact slug or alias match goes first.
+4. **Return** the top 10: slug, title, kind, a snippet (pg\_search's highlight, or the page's first 300 characters), which method matched (`keyword`, `semantic` or both), and one hop of links.
+
+If the embedding call fails, return keyword results and say so in the result, rather than failing the search. The limits (20 candidates, 10 results, the fusion constant 60, the trigram threshold) are named constants in `Memory::Searchable`, starting values to tune against real questions.
+
+**The index.** Assistants get a compact map of the account before they search, as Perplexity's Brain does (its randomized test found prefilling the index cut memory-related dissatisfaction by 6.9%). The index lists every active page as `slug · kind · title · summary`, most recently updated first, capped at 300 lines. It's served as an MCP resource and returned by `memories_index` when called without a query.
+
+## Write pipeline and nightly maintenance
+
+Nobody reviews a queue. Every write, from an assistant, the in-app chat, the web editor or the nightly job, becomes a `Memory::Change` that is checked and then applied or rejected on its own. Versions make every applied change reversible.
+
+Write pipeline: Submit (MCP, chat or web) → Record (`Memory::Change` saved) → Validate (rules, no LLM; failure → rejected) → Find subject (slug, alias, search) → Verify (one LLM decision; reject → rejected) → Snapshot (version of the old page) → Write page (links, summary, embed) → Applied (result sent back). A rejection sends its reason back and leaves memory unchanged.
+
+A change is rejected either by a rule before any LLM call or by the verifier; anything else is snapshotted, written and answered.
+
+**One change, start to finish** (`change.apply`, run inline for MCP and chat calls with a 20-second budget, otherwise by `Memories::ChangeJob`):
+
+1. **Record.** `account.memory_changes.create!` stores what was submitted, by whom, from where, before any check runs.
+2. **Validate (no LLM).** Frontmatter has only allowed keys; `kind` is known; relation lines use known relations; every Facts and Timeline line has a source (a URL with `http` or `https`, or the `[Source: ...]` note); the page is under the size limit; nothing matches secret patterns such as API keys, passwords or card numbers. Any failure rejects the change with the rule that failed.
+3. **Find the subject.** Exact slug, title or alias match first, then the top three hybrid search results, so a new "Jane D." fact lands on `jane-doe` instead of creating a duplicate.
+4. **Verify (one RubyLLM call with `MemoryChangeSchema`).** Given the submission and the candidate pages, the model returns a decision: `create`, `append`, `edit` (when new information contradicts the page), or `reject` (transient chatter, a fact about the wrong subject, unsupported or unsourced claims), plus the target slug, the final Markdown, a reason and a confidence. The app re-runs step 2 on the final Markdown; invalid output is a rejection, never coerced.
+5. **Apply.** In one short transaction: snapshot a `Memory::Version`, write the page, rebuild links, update `summary` and `content_digest`. Embedding runs after commit.
+6. **Answer.** The caller gets `applied` (with the slug and what changed) or `rejected` (with the reason), so the assistant can tell the user exactly what happened.
+
+An edit never deletes evidence: the summary and facts are rewritten, the old text stays in the version, and the timeline gains a dated line. A contradicted decision note is archived and linked with `supersedes`, not deleted.
+
+**Nightly maintenance** (`Memories::MaintenanceJob`, a recurring Solid Queue task). Every fix goes through the same change pipeline with `origin: maintenance`, so it is versioned and reversible:
+
+1. **Exact duplicates** (same `content_digest`, title or alias in the same account and kind) are merged into the older page.
+2. **Likely duplicates.** For pages changed since the last run, the five nearest neighbours by cosine distance in the same kind go to one `MemoryMergeSchema` call. Pages are merged automatically when the model is confident and, for `person` and `company` pages, they also share an identifier (an email address, domain or profile URL in aliases or sources). Otherwise they are linked `related_to` and left separate. This is GBrain's rule: two people with the same name are never merged on a name alone.
+3. **Links.** Unresolved `[[slugs]]` that now match a page start resolving; links to archived pages point to the page that replaced them.
+4. **Merges** keep both bodies in versions, union aliases, repoint links, and archive the duplicate with `merged_into_id`.
+
+Thresholds (merge confidence, similarity, neighbour count, the size limit) are named constants on `Memory::Change`, starting strict and tuned on real data. The page's history view shows every change and its reason; restoring a version is available to anyone who wants it, but nobody has to do anything for memory to stay clean.
+
+## MCP server
+
+One endpoint per account, three tools. A person adds `https://<app host>/accounts/<account id>/mcp` as a custom connector in Claude or ChatGPT, signs in once, and the assistant can search, read and add to memory in that account.
+
+**Endpoint and auth**
+
+- `Accounts::McpController#create` hands each request to the official `mcp` gem's server in stateless mode (`handle_json`). A controller rather than a bare Rack mount keeps Rails' `rate_limit`, authentication and `Current` in one place.
+- Doorkeeper issues authorization-code tokens with PKCE (S256) required. The resource owner is the `Membership` for the account in the URL; the consent screen names that account. Every call rejects a token whose membership belongs to a different account.
+- Client registration: support Dynamic Client Registration (a small `OAuth::RegistrationsController`, since Doorkeeper doesn't implement it) and client ID metadata documents. Claude and ChatGPT use one or the other.
+- Discovery: `/.well-known/oauth-authorization-server`, and protected-resource metadata for each account's MCP URL. Check that Doorkeeper's own metadata route doesn't shadow ours.
+- Scopes: `memory:read` and `memory:write`. A read-only token can't write.
+- `rate_limit` on the MCP and registration endpoints; every call recorded as a `ToolInvocation`.
+
+**Tools**, following the starter's `app/tools` convention (resource namespaces; public names derived from the class):
+
+| Tool class | Public name | Hint | What it does |
+| --- | --- | --- | --- |
+| `Memories::IndexTool` | `memories_index` | read-only | Without a query: the account's page index (`slug · kind · title · summary`). With a query: hybrid search, up to 10 results with snippets, match type and one hop of links |
+| `Memories::GetTool` | `memories_get` | read-only | One page by slug: full Markdown, links, backlinks and last-updated date |
+| `Memories::CreateTool` | `memories_create` | write, not destructive | Submits Markdown about one subject (optionally a target slug and a source URL). Runs the write pipeline and returns `applied` with the slug and what changed, or `rejected` with the reason |
+
+The index is also published as an MCP resource (`memory://index`) for clients that load resources into context.
+
+The server also publishes a short prompt for assistants: read the index first; search memory before answering about people, companies or projects in this account; cite pages by slug; save durable facts the user stated or confirmed, one subject per call, with a source link when there is one; report what the save returned (applied or rejected) instead of assuming.
+
+**Done means** it works end to end as a custom connector in Claude, in ChatGPT and in Claude Code, checked by hand and noted in the pull request.
+
+## In-app chat
+
+The web app's chat is a thin RubyLLM setup with the same three memory operations as the MCP tools, so behaviour matches what people see in Claude or ChatGPT.
+
+- `Accounts::ChatsController` creates chats through `Current.account` with `Current.membership`; `Chats::MessagesController#create` calls `chat.ask_later(...)` and enqueues `Chats::ReplyJob`.
+- The job loads the chat through `MemoryAgent`, so its instructions and tools are restored, completes with broadcasting, and re-enqueues while the chat is still running.
+- `MemoryAgent`'s tools live under `app/tools/memory_agent/` (separate from the MCP tool classes) and call the same model methods: index and search, get, and create.
+- Messages stream in through `turbo_stream_from @chat` with one partial per role, as the RubyLLM Rails guide shows.
+- Failures set `reply_error` and render in place; rate limits and outages retry, bad requests are discarded.
+- "Remember this" in chat makes the agent call create; the reply says whether it was applied and to which page.
+
+## Security
+
+- **Isolation.** Every account-owned query goes through `Current.account`, set from the URL through the signed-in user's memberships or from the MCP token's membership. Tests cover cross-account access for every controller and tool.
+- **Tokens.** One Doorkeeper token reaches one account's memory, nothing else. Revoking it in the web app cuts the assistant off immediately. Scopes separate read from write.
+- **Writes are checked and reversible.** Every write goes through validation and verification, is recorded as a `Memory::Change` with its reason, and is preceded by a version snapshot. Nothing is hard-deleted.
+- **Prompt injection.** Pages can quote untrusted text. Tool results return page content inside clear data markers; the verifier treats submitted text as data, and a write can only change the one subject it names.
+- **Secrets.** The validator rejects anything that looks like an API key, password or card number, so memory never becomes a password store. Our own LLM keys live in Rails credentials or Fly secrets.
+- **Provider data.** Only the query, the submission and the candidate pages go to the LLM provider. Use providers with zero data retention terms where offered; record the model on each change and embedding.
+- **Rate limits** on sign-in, MCP and client registration, using Rails' `rate_limit`.
+
+## Later: connectors (v2)
+
+Not built in v1. Kept here so v2 starts from decisions already made. Build it when pilot users keep asking for something their assistant's built-in connectors don't do, such as several Google accounts at once or the same setup across Claude and ChatGPT.
+
+- **Composio** holds OAuth tokens and runs calls through its REST API; use our own OAuth apps for Google and other consent-screen tools, and turn on "Don't store data" before the first real connection. Composio disclosed a credential incident in May 2026; review its current security documentation and DPA first.
+- **One connection per toolkit per person per account:** a `connections` table unique on membership and toolkit. Personal Gmail goes in the personal account, work Gmail in the work account; tools take a toolkit name, not a connection ID. Relax it later only if users ask.
+- **Search, don't sync:** connector results are fetched per request and never written to memory automatically; an assistant can save a memory from one, with the result's link as its source.
+- **Tools to add:** list connections, get a connect link, search a connection, list available actions, run an action (destructive, with its own write scope, always logged).
+- **Before launch:** Google's verification of restricted Gmail scopes.
+
+## Not in v1
+
+| Skip | Why |
+| --- | --- |
+| Connectors (Gmail, Calendar, Drive, Slack) | Claude and ChatGPT already have them; v1 tests memory first (see Later) |
+| Markdown files in git as the source of truth | Sync conflicts, no per-account permissions; a Markdown column keeps the same format |
+| Graph engine, multi-hop traversal, automatic entity extraction | Modest gain in GBrain's own benchmark; one hop of links covers most questions |
+| LLM writes without checks or versions; merging people on a name alone | Namesake corruption and lost history; every write is validated, verified and versioned |
+| ParadeDB BM25, a separate search service, a stored tsvector column | pg\_search plus pgvector inside Postgres is enough at v1 scale |
+| API-key vault or password-manager positioning | High liability, no v1 need |
+| Cross-account sharing, per-page permissions | Accounts are the boundary |
+| Takes, bets, salience scores, contradiction probes, briefs, Slack bot | Single-user research features or later surfaces with no customer asking |
+
+Step-by-step tasks for the dev agent: `docs/plans/memory-v1-build-tasks.md`.
+

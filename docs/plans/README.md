@@ -2,7 +2,8 @@
 
 This is the canonical index for durable technical plans. A chat discussion is not
 a saved plan. Before saying a plan is saved, create its file and add a link here.
-No application feature plans have been accepted in the starter yet.
+The product's version plans (`memory-vN-tech-plan.md` and `memory-vN-build-tasks.md`)
+are tracked in the [roadmap](ROADMAP.md), which says which version is current.
 
 | Maintenance plan | Status |
 | --- | --- |
