@@ -25,6 +25,24 @@ class MemoriesTest < ApplicationSystemTestCase
     assert_text "Jane is CTO at"
   end
 
+  test "search the account and open the index" do
+    memories(:acme).update_columns(embedding: synthetic_vector(1))
+    stub_embeddings("engines" => synthetic_vector(1))
+    sign_in users(:ada)
+
+    fill_in "Search memory", with: "engines"
+    click_on "Search"
+
+    within "#search-results" do
+      assert_selector "mark", text: "engines"
+      assert_text "Keyword and meaning"
+    end
+
+    click_on "Clear search"
+    click_on "Index"
+    assert_selector "pre", text: "acme · company · Acme · Acme builds analytical engines."
+  end
+
   private
   def sign_in(user)
     visit new_magic_link_path

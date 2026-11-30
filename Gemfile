@@ -81,3 +81,5 @@ gem "ruby_llm", "~> 2.2"
 
 gem "neighbor", "~> 1.2"
 gem "commonmarker", "~> 3.0"
+
+gem "pg_search", "~> 2.4"

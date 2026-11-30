@@ -1,4 +1,12 @@
 module MemoriesHelper
+  SEARCH_MATCH_LABELS = {
+    "exact" => "Exact match",
+    "both" => "Keyword and meaning",
+    "keyword" => "Keyword",
+    "semantic" => "Meaning"
+  }.freeze
+  HIGHLIGHT = /#{Regexp.escape(Memory::HIGHLIGHT_MARK)}(.+?)#{Regexp.escape(Memory::HIGHLIGHT_MARK)}/
+
   # Renders a page's Markdown with its [[references]] linked to resolved pages; raw HTML
   # in the page is dropped by Commonmarker and the output is sanitized again.
   def memory_content_html(memory, links)
@@ -14,5 +22,12 @@ module MemoriesHelper
   def memory_kind_badge(memory)
     tag.span memory.kind.humanize,
       class: "rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700"
+  end
+
+  # The snippet as escaped text with the search's highlighted words in <mark>.
+  def search_snippet_html(snippet)
+    ERB::Util.html_escape(snippet).gsub(HIGHLIGHT) do
+      "<mark class=\"rounded-sm bg-amber-100 text-slate-900\">#{$1}</mark>"
+    end.html_safe
   end
 end

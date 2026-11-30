@@ -1,0 +1,58 @@
+module Memory::Searchable
+  extend ActiveSupport::Concern
+
+  # Starting values, to tune against real questions.
+  QUERY_LENGTH_LIMIT = 500
+  CANDIDATE_LIMIT = 20
+  RESULT_LIMIT = 10
+  FUSION_CONSTANT = 60
+  TRIGRAM_THRESHOLD = 0.3
+  # Cosine distance past which a page is unrelated to the query (similarity below 0.25).
+  SEMANTIC_MAX_DISTANCE = 0.75
+  SNIPPET_LENGTH = 300
+  SEARCH_DICTIONARY = "english"
+  HIGHLIGHT_MARK = "**"
+  HIGHLIGHT_OPTIONS = "StartSel=#{HIGHLIGHT_MARK}, StopSel=#{HIGHLIGHT_MARK}, " \
+    "MaxFragments=1, MaxWords=35, MinWords=15"
+  INDEX_LIMIT = 300
+  INDEX_SEPARATOR = " · "
+  ALIAS_MATCH = "lower(:query) IN (SELECT lower(alias) FROM unnest(aliases) AS alias)"
+
+  included do
+    include PgSearch::Model
+
+    pg_search_scope :keyword_search,
+      against: { title: "A", aliases: "B", body: "C" },
+      ignoring: :accents,
+      using: {
+        tsearch: { dictionary: SEARCH_DICTIONARY, prefix: true },
+        trigram: { only: :title, threshold: TRIGRAM_THRESHOLD }
+      }
+
+    scope :indexed, -> { active.recently_updated.limit(INDEX_LIMIT) }
+    scope :exact_match, ->(query) do
+      where(slug: query.parameterize)
+        .or(where("lower(title) = lower(:query)", query: query))
+        .or(where(ALIAS_MATCH, query: query))
+    end
+  end
+
+  class_methods do
+    # Hybrid keyword and semantic search over the active pages in scope (an account's memories).
+    def search(query)
+      Memory::Search.new(active, query)
+    end
+
+    # The account's map for assistants: one `slug · kind · title · summary` line per active page.
+    def index_for(account)
+      account.memories.indexed.pluck(:slug, :kind, :title, :summary)
+        .map { |fields| fields.join(INDEX_SEPARATOR) }
+        .join("\n")
+    end
+  end
+
+  # The page's opening, for results with no keyword to highlight.
+  def search_snippet
+    content.squish.truncate(SNIPPET_LENGTH, separator: " ")
+  end
+end

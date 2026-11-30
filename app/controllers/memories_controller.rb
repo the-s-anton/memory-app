@@ -4,7 +4,11 @@ class MemoriesController < ApplicationController
   before_action :set_memory, only: %i[ show edit update ]
 
   def index
-    @memories = Current.account.memories.active.recently_updated.limit(Memory::LIST_LIMIT)
+    if params[:q].present?
+      @search = Current.account.memories.search(params[:q])
+    else
+      @memories = Current.account.memories.indexed
+    end
   end
 
   def show

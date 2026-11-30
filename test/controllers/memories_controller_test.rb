@@ -17,6 +17,35 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
     assert_select "#memories li:first-child", /Jane Doe.*Jane is CTO at Acme\./m
   end
 
+  test "searching the account shows ranked results with how each matched, a snippet and links" do
+    jane = create_memory("Jane Doe", "Jane is CTO at [[acme]].")
+    jane.update_columns(embedding: synthetic_vector(1))
+    stub_embeddings("cto" => synthetic_vector(1))
+
+    get account_root_path(@account, q: "cto")
+
+    assert_response :success
+    assert_select "input[name=q][value=cto]"
+    assert_select "#search-results > li", count: 1
+    assert_select "#search-results li a[href=?]", account_memory_path(@account, jane), "Jane Doe"
+    assert_select "#search-results li", /Keyword and meaning/
+    assert_select "#search-results li mark", "CTO"
+    assert_select "#search-results li a[href=?]", account_memory_path(@account, memories(:acme)),
+      "Acme"
+    assert_select "#memories", count: 0
+  end
+
+  test "search says so when only keywords could be searched" do
+    stub_embedding_outage
+
+    get account_root_path(@account, q: "zeppelin")
+
+    assert_response :success
+    assert_select "#search-results", count: 0
+    assert_select "p", /keyword matches only/
+    assert_select "p", /No memory matches/
+  end
+
   test "a page renders its Markdown, links, backlinks and unresolved links" do
     jane = create_memory("Jane Doe",
       "Jane is <b>CTO</b> at [[acme]].\n\n- related_to [[rails-meetup]]"

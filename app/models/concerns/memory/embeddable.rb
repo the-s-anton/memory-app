@@ -11,8 +11,14 @@ module Memory::Embeddable
     after_commit :embed_later, on: %i[ create update ], if: :saved_change_to_body?
   end
 
+  class_methods do
+    def embedding_for(text)
+      RubyLLM.embed(text, dimensions: EMBEDDING_DIMENSIONS)
+    end
+  end
+
   def embed
-    embedding = RubyLLM.embed(embedding_input, dimensions: EMBEDDING_DIMENSIONS)
+    embedding = self.class.embedding_for(embedding_input)
     update_columns(embedding: embedding.vector, embedding_model: embedding.model)
   end
 

@@ -39,11 +39,11 @@ Built (2026-11-30): the account root is the memory list. Links keep `target_slug
 
 ## Milestone 2: Search
 
-- [ ] `bundle add pg_search`. `Memory::Searchable`: one `pg_search_scope` against title (A), aliases (B) and body (C) using `tsearch` (English dictionary, prefix) plus `trigram` on title, ignoring accents.
-- [ ] Semantic search with `nearest_neighbors(:embedding, ..., distance: "cosine")` on the query embedding.
-- [ ] Reciprocal-rank fusion of the two top-20 lists; exact slug or alias match first; top 10 with snippet, match type and one hop of links; keyword-only fallback if embedding fails. All limits are constants.
-- [ ] `Memory.index_for(account)`: active pages as `slug · kind · title · summary`, most recently updated first, capped by a constant (300).
-- [ ] Search box and index view on the memory list.
+- [x] `bundle add pg_search`. `Memory::Searchable`: one `pg_search_scope` against title (A), aliases (B) and body (C) using `tsearch` (English dictionary, prefix) plus `trigram` on title, ignoring accents.
+- [x] Semantic search with `nearest_neighbors(:embedding, ..., distance: "cosine")` on the query embedding.
+- [x] Reciprocal-rank fusion of the two top-20 lists; exact slug or alias match first; top 10 with snippet, match type and one hop of links; keyword-only fallback if embedding fails. All limits are constants.
+- [x] `Memory.index_for(account)`: active pages as `slug · kind · title · summary`, most recently updated first, capped by a constant (300).
+- [x] Search box and index view on the memory list.
 
 Done when: tests with synthetic embeddings show a keyword-only hit (an invoice number), a semantic-only hit (a paraphrase), fusion order, exact-match priority, the fallback, the index format and cap, and no results from another account.
 

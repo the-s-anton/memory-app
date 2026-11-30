@@ -1,5 +1,5 @@
 class Memory < ApplicationRecord
-  include Embeddable, Linkable, Markdown, Versionable
+  include Embeddable, Linkable, Markdown, Searchable, Versionable
 
   KINDS = {
     person: "person",
@@ -9,7 +9,6 @@ class Memory < ApplicationRecord
     note: "note"
   }.freeze
   STATUSES = { active: "active", archived: "archived" }.freeze
-  LIST_LIMIT = 300
 
   enum :kind, KINDS, validate: true
   enum :status, STATUSES, default: :active, validate: true

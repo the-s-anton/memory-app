@@ -1,0 +1,19 @@
+<% content_for :title, "Index · #{Current.account.name}" %>
+
+<section class="w-full py-12">
+  <%= link_to "← #{Current.account.name}", account_root_path(Current.account), class: "text-sm text-slate-600 hover:text-slate-900 #{ComponentsHelper::FOCUS_RING_CLASSES}" %>
+
+  <h1 class="mt-4 text-3xl font-semibold tracking-tight text-slate-900">Index</h1>
+  <p class="mt-2 text-slate-600">
+    What a connected assistant sees before it searches: every active page as slug, kind, title and summary,
+    most recently updated first, up to <%= number_with_delimiter(Memory::INDEX_LIMIT) %> pages.
+  </p>
+
+  <% if @index.present? %>
+    <pre class="mt-8 overflow-x-auto rounded-md border border-slate-200 bg-slate-50 p-4 font-mono text-sm text-slate-800"><%= @index %></pre>
+  <% else %>
+    <p class="mt-8 rounded-md border border-dashed border-slate-300 px-4 py-8 text-center text-slate-600">
+      The index is empty until the first memory is saved.
+    </p>
+  <% end %>
+</section>

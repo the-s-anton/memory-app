@@ -8,10 +8,23 @@
         <%= Current.account.personal? ? "Your personal memory. Only you can see it." : "Shared memory for everyone in this account." %>
       </p>
     </div>
-    <%= link_to "New memory", new_account_memory_path(Current.account), class: ComponentsHelper::PRIMARY_BUTTON_CLASSES %>
+    <div class="flex gap-2">
+      <%= link_to "Index", account_memory_index_path(Current.account), class: ComponentsHelper::SECONDARY_BUTTON_CLASSES %>
+      <%= link_to "New memory", new_account_memory_path(Current.account), class: ComponentsHelper::PRIMARY_BUTTON_CLASSES %>
+    </div>
   </div>
 
-  <% if @memories.any? %>
+  <%= form_with url: account_root_path(Current.account), method: :get, role: "search", class: "mt-8 flex gap-2" do |form| %>
+    <%= form.label :q, "Search memory", class: "sr-only" %>
+    <div class="flex-1">
+      <%= form.search_field :q, value: @search&.query, placeholder: "Search by name, keyword or meaning", maxlength: Memory::QUERY_LENGTH_LIMIT, class: ComponentsHelper::FIELD_CLASSES %>
+    </div>
+    <%= form.submit "Search", name: nil, class: "#{ComponentsHelper::SECONDARY_BUTTON_CLASSES} mt-1" %>
+  <% end %>
+
+  <% if @search %>
+    <%= render "search_results", search: @search %>
+  <% elsif @memories.any? %>
     <ul id="memories" class="mt-8 divide-y divide-slate-200 border-y border-slate-200">
       <% @memories.each do |memory| %>
         <li class="py-4">

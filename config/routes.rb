@@ -6,6 +6,7 @@ Rails.application.routes.draw do
   resources :accounts, only: %i[ new create ]
   scope "accounts/:account_id", as: :account do
     root "memories#index"
+    resource :memory_index, path: "index", only: :show, controller: "memory_indexes"
 
     resources :memories, except: %i[ index destroy ] do
       scope module: :memories do

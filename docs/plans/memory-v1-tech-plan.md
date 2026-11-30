@@ -216,7 +216,7 @@ Every search runs two queries over the account's active memories and fuses the r
 3. **Fuse.** Reciprocal-rank fusion in Ruby: each memory scores the sum of `1 / (60 + rank)` across the two lists. An exact slug or alias match goes first.
 4. **Return** the top 10: slug, title, kind, a snippet (pg\_search's highlight, or the page's first 300 characters), which method matched (`keyword`, `semantic` or both), and one hop of links.
 
-If the embedding call fails, return keyword results and say so in the result, rather than failing the search. The limits (20 candidates, 10 results, the fusion constant 60, the trigram threshold) are named constants in `Memory::Searchable`, starting values to tune against real questions.
+If the embedding call fails, return keyword results and say so in the result, rather than failing the search. The limits (20 candidates, 10 results, the fusion constant 60, the trigram threshold, and a semantic cosine-distance cutoff of 0.75 so unrelated pages don't fill the list) are named constants in `Memory::Searchable`, starting values to tune against real questions. An exact slug, title or alias match is labelled `exact`. Highlights come from Postgres `ts_headline` over the page without its frontmatter.
 
 **The index.** Assistants get a compact map of the account before they search, as Perplexity's Brain does (its randomized test found prefilling the index cut memory-related dissatisfaction by 6.9%). The index lists every active page as `slug · kind · title · summary`, most recently updated first, capped at 300 lines. It's served as an MCP resource and returned by `memories_index` when called without a query.
 
