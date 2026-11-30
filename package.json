@@ -2,7 +2,7 @@
   "private": true,
   "type": "module",
   "devDependencies": {
-    "@biomejs/biome": "2.6.2",
+    "@biomejs/biome": "2.6.9",
     "@tailwindcss/vite": "4.3.3",
     "@types/node": "24.19.2",
     "@types/rails__activestorage": "8.0.2",
