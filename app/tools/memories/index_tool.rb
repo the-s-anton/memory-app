@@ -18,7 +18,7 @@ class Memories::IndexTool < ApplicationTool
 
   class << self
     private
-    def respond(membership:, url_options:, query: nil)
+    def respond(membership:, url_options:, query: nil, **)
       if query.to_s.strip.empty?
         index_of(membership.account)
       else

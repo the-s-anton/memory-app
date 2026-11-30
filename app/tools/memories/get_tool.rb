@@ -16,7 +16,7 @@ class Memories::GetTool < ApplicationTool
 
   class << self
     private
-    def respond(membership:, url_options:, slug:)
+    def respond(membership:, url_options:, slug:, **)
       memory = membership.account.memories.find_by(slug: slug)
       unless memory
         return refuse("No page has the slug #{slug.inspect}. Search or read the index for slugs.")

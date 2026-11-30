@@ -45,7 +45,7 @@ Chats::ReplyJob.perform_later(chat.id)
 ```
 
 `ask_later` queues the input; the job resumes with `complete`. Do not call `ask`
-again on each retry. `Chats::ReplyJob` is for plain persisted conversations.
+again on each retry. `Chats::ReplyJob` reloads chats through `MemoryAgent`.
 A concrete agent's job must reload through that agent so its tools, schema and
 instructions are restored; do not expect transient `with_tools` configuration to
 survive an arbitrary `Chat.find`. See [Rails integration](https://rubyllm.com/rails/).

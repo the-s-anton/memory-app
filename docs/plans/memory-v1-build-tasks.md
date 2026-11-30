@@ -72,10 +72,10 @@ Done when: tests cover registration, discovery documents, cross-account token re
 
 ## Milestone 5: In-app chat
 
-- [ ] Add `account`, `membership` and `reply_error` to chats; no content presence validation on `Message`.
-- [ ] Turn on RubyLLM message broadcasting; chat page with `turbo_stream_from @chat` and one partial per role.
-- [ ] `bin/rails generate ruby_llm:agent MemoryAgent` with `app/prompts/memory_agent/instructions.txt.erb`; tools under `app/tools/memory_agent/` for index and search, get, and create, calling the same model methods as the MCP tools.
-- [ ] `Chats::MessagesController#create` calls `chat.ask_later`; `Chats::ReplyJob` completes through `MemoryAgent` with broadcasting, keeps the retry policy, adds `discard_on RubyLLM::BadRequestError`, and records `reply_error`.
+- [x] Add `account`, `membership` and `reply_error` to chats; no content presence validation on `Message`.
+- [x] Turn on RubyLLM message broadcasting; chat page with `turbo_stream_from @chat` and one partial per role.
+- [x] `bin/rails generate ruby_llm:agent MemoryAgent` with `app/prompts/memory_agent/instructions.txt.erb`; tools under `app/tools/memory_agent/` for index and search, get, and create, calling the same model methods as the MCP tools.
+- [x] `Chats::MessagesController#create` calls `chat.ask_later`; `Chats::ReplyJob` completes through `MemoryAgent` with broadcasting, keeps the retry policy, adds `discard_on RubyLLM::BadRequestError`, and records `reply_error`.
 
 Done when: a synthetic-provider test covers one tool round trip and a retried reply without duplicated input; a system test shows a streamed answer.
 

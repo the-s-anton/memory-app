@@ -10,6 +10,10 @@ Rails.application.routes.draw do
     # MCP over stateless Streamable HTTP: POST carries JSON-RPC; GET answers 405 (no SSE stream).
     resource :mcp, only: %i[ show create ], controller: "accounts/mcp"
 
+    resources :chats, only: %i[ index create show ] do
+      resources :messages, only: :create, module: :chats
+    end
+
     resources :memories, except: %i[ index destroy ] do
       scope module: :memories do
         resources :restorations, only: :create

@@ -9,6 +9,7 @@
       </p>
     </div>
     <div class="flex gap-2">
+      <%= link_to "Chat", account_chats_path(Current.account), class: ComponentsHelper::SECONDARY_BUTTON_CLASSES %>
       <%= link_to "Index", account_memory_index_path(Current.account), class: ComponentsHelper::SECONDARY_BUTTON_CLASSES %>
       <%= link_to "New memory", new_account_memory_path(Current.account), class: ComponentsHelper::PRIMARY_BUTTON_CLASSES %>
     </div>

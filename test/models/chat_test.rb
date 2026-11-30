@@ -13,7 +13,7 @@ class ChatTest < ActiveSupport::TestCase
   test "tool requests and results survive reloading the conversation" do
     previous_key = RubyLLM.config.openai_api_key
     RubyLLM.config.openai_api_key = "synthetic-test-key"
-    chat = Chat.create!(model: "gpt-4.1-mini")
+    chat = Chat.create!(membership: memberships(:ada_personal), model: "gpt-4.1-mini")
     tool = LookupTool.new
     outputs = [
       [

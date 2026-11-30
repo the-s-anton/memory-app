@@ -25,10 +25,17 @@ class ApplicationTool < MCP::Tool
         arguments:
       ) do
         server_context.require_scopes!(required_scope)
-        respond(**arguments, membership: server_context[:membership],
-          url_options: server_context[:url_options]
+        answer(membership: server_context[:membership],
+          url_options: server_context[:url_options], **arguments
         )
       end
+    end
+
+    # The tool's answer for a membership, without MCP's scope check or recording. The in-app
+    # chat's tools (MemoryAgent::MemoryTool) answer through it with `origin: :chat`, so both
+    # see the same text. Our keywords come last, so arguments can't replace them.
+    def answer(membership:, url_options:, origin: :mcp, **arguments)
+      respond(**arguments, membership:, url_options:, origin:)
     end
 
     private

@@ -27,8 +27,8 @@ class Memories::CreateTool < ApplicationTool
 
   class << self
     private
-    def respond(membership:, url_options:, markdown:, target_slug: nil, source_url: nil)
-      change = membership.account.memory_changes.submit(origin: :mcp, submitted_by: membership,
+    def respond(membership:, url_options:, origin:, markdown:, target_slug: nil, source_url: nil)
+      change = membership.account.memory_changes.submit(origin:, submitted_by: membership,
         markdown: markdown, target_slug: target_slug.presence, source_url: source_url.presence
       )
       outcome(change.reload, url_options)
