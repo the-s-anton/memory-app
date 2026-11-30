@@ -1,0 +1,86 @@
+module Memory::Markdown
+  extend ActiveSupport::Concern
+
+  FRONTMATTER = /\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|\z)/m
+  SUMMARY_LENGTH = 160
+  FALLBACK_SLUG = "memory"
+  TEMPLATE = <<~MARKDOWN
+    ---
+    title:
+    kind: note
+    aliases: []
+    ---
+    One sentence that sums up what this page is about.
+  MARKDOWN
+
+  included do
+    validate :frontmatter_must_parse
+
+    before_validation :copy_frontmatter, if: :body_changed?
+    before_validation :assign_slug, on: :create
+    before_save :derive_summary_and_digest, if: :body_changed?
+  end
+
+  class_methods do
+    def slugify(text)
+      text.parameterize.presence || FALLBACK_SLUG
+    end
+  end
+
+  # The frontmatter as a hash, or nil when it isn't a YAML mapping.
+  def frontmatter
+    yaml = body.to_s[FRONTMATTER, 1]
+    return {} unless yaml
+
+    parsed = YAML.safe_load(yaml)
+    parsed if parsed.is_a?(Hash)
+  rescue Psych::Exception
+    nil
+  end
+
+  # The page without its frontmatter.
+  def content
+    body.to_s.sub(FRONTMATTER, "")
+  end
+
+  private
+  def frontmatter_must_parse
+    errors.add(:body, "has frontmatter that isn't valid YAML") if frontmatter.nil?
+  end
+
+  def copy_frontmatter
+    attributes = frontmatter or return
+
+    self.title = attributes["title"].to_s.strip
+    self.kind = attributes["kind"].to_s.strip.downcase.presence
+    self.aliases = Array(attributes["aliases"]).map { |name| name.to_s.strip }.compact_blank.uniq
+  end
+
+  def assign_slug
+    self.slug = unique_slug if slug.blank? && title.present?
+  end
+
+  def unique_slug
+    base = self.class.slugify(title)
+    taken = account.memories.where("slug = :base OR slug LIKE :numbered",
+      base: base, numbered: "#{self.class.sanitize_sql_like(base)}-%"
+    ).pluck(:slug)
+    return base if taken.exclude?(base)
+
+    (2..).each { |number| return "#{base}-#{number}" if taken.exclude?("#{base}-#{number}") }
+  end
+
+  def derive_summary_and_digest
+    self.summary = first_sentence.truncate(SUMMARY_LENGTH, separator: " ")
+    self.content_digest = Digest::SHA256.hexdigest(content.strip)
+  end
+
+  # Headings, lists, quotes and tables are structure; the summary is the first prose paragraph.
+  def first_sentence
+    paragraph = content.split(/\n[ \t]*\n/).map(&:squish).find do |text|
+      text.present? && !text.start_with?("#", "-", "*", ">", "|")
+    end.to_s
+
+    paragraph[/\A.+?[.!?](?=\s|\z)/] || paragraph
+  end
+end

@@ -1,0 +1,18 @@
+module MemoriesHelper
+  # Renders a page's Markdown with its [[references]] linked to resolved pages; raw HTML
+  # in the page is dropped by Commonmarker and the output is sanitized again.
+  def memory_content_html(memory, links)
+    targets = links.index_by(&:target_slug)
+    markdown = memory.content.gsub(Memory::Linkable::REFERENCE) do |reference|
+      link = targets[Memory.slugify($1)]
+      link ? "[#{$1}](#{account_memory_path(memory.account, link.target)})" : reference
+    end
+
+    sanitize Commonmarker.to_html(markdown)
+  end
+
+  def memory_kind_badge(memory)
+    tag.span memory.kind.humanize,
+      class: "rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700"
+  end
+end

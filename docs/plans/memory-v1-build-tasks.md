@@ -26,14 +26,16 @@ Done when: sign-up, sign-in (both by magic link), creating a second account and 
 
 ## Milestone 1: Memory pages and links
 
-- [ ] `bundle add neighbor commonmarker`. Generate `Memory` with the columns in the tech plan's data model: string enums for `kind` and `status` (`active`, `archived`), unique index on account and slug, HNSW index on `embedding`, trigram GIN index on `title`.
-- [ ] `Memory::Markdown`: parse frontmatter into `title`, `kind`, `aliases`; set `slug` on create; derive `summary` (first sentence, 160 characters) and `content_digest` on every save.
-- [ ] Generate `Memory::Link`; `Memory::Linkable` parses `- relation [[slug]]` lines (`works_at`, `part_of`, `related_to`, `supersedes`) and inline `[[slug]]` as `mentions`, and rebuilds the memory's parsed links in one transaction. The relation list is a constant on `Memory::Link`.
-- [ ] Generate `Memory::Version` (with `change_id`); `Memory::Versionable` writes a snapshot of the previous state before every change. `Memories::VersionsController#index` and `#show` list versions with reasons and a diff; `Memories::RestorationsController#create` restores through the write pipeline (milestone 3), so a restore is itself versioned.
-- [ ] `Memory::Embeddable` with `Memories::EmbedJob` after commit. Confirm `RubyLLM.embed`'s result accessor in the installed 2.2.0 gem first.
-- [ ] Pages: memory list, page view (rendered Markdown, links, backlinks, unresolved links) and history. Until milestone 3, the web editor saves directly; after it, every save goes through the pipeline.
+- [x] `bundle add neighbor commonmarker`. Generate `Memory` with the columns in the tech plan's data model: string enums for `kind` and `status` (`active`, `archived`), unique index on account and slug, HNSW index on `embedding`, trigram GIN index on `title`.
+- [x] `Memory::Markdown`: parse frontmatter into `title`, `kind`, `aliases`; set `slug` on create; derive `summary` (first sentence, 160 characters) and `content_digest` on every save.
+- [x] Generate `Memory::Link`; `Memory::Linkable` parses `- relation [[slug]]` lines (`works_at`, `part_of`, `related_to`, `supersedes`) and inline `[[slug]]` as `mentions`, and rebuilds the memory's parsed links in one transaction. The relation list is a constant on `Memory::Link`.
+- [x] Generate `Memory::Version` (with `change_id`); `Memory::Versionable` writes a snapshot of the previous state before every change. `Memories::VersionsController#index` and `#show` list versions with reasons and a diff; `Memories::RestorationsController#create` restores through the write pipeline (milestone 3), so a restore is itself versioned.
+- [x] `Memory::Embeddable` with `Memories::EmbedJob` after commit. Confirm `RubyLLM.embed`'s result accessor in the installed 2.2.0 gem first.
+- [x] Pages: memory list, page view (rendered Markdown, links, backlinks, unresolved links) and history. Until milestone 3, the web editor saves directly; after it, every save goes through the pipeline.
 
 Done when: tests cover frontmatter parsing, slug stability on rename, all five relation types, unknown slugs, link rebuild on edit, a version written on each kind of change, restore keeping full history, and embedding enqueued on change (provider stubbed).
+
+Built (2026-11-30): the account root is the memory list. Links keep `target_slug` so an unknown `[[slug]]` is an unresolved link until that page exists, then resolves on create. Versions have no reason column; the history shows reasons from `Memory::Change` once milestone 3 adds it, and `memory_versions.change_id` gets its foreign key then. Until milestone 3, the editor and restore save directly (still versioned).
 
 ## Milestone 2: Search
 

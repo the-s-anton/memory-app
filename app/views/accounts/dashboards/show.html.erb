@@ -1,8 +1,0 @@
-<% content_for :title, Current.account.name %>
-
-<section class="w-full py-12">
-  <h1 class="text-3xl font-semibold tracking-tight text-slate-900"><%= Current.account.name %></h1>
-  <p class="mt-2 text-slate-600">
-    <%= Current.account.personal? ? "Your personal memory. Only you can see it." : "Shared memory for everyone in this account." %>
-  </p>
-</section>

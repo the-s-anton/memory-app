@@ -1,0 +1,89 @@
+require "test_helper"
+
+class MemoryTest < ActiveSupport::TestCase
+  JANE = <<~MARKDOWN
+    ---
+    title: Jane Doe
+    kind: Person
+    aliases: [Jane D., jane@acme.com]
+    ---
+    Jane is CTO at Acme and the decision-maker on infrastructure spend. Prefers short written updates.
+
+    ## Facts
+    - [role] CTO at Acme since March 2025 [Source: Ada, 2026-11-20]
+  MARKDOWN
+
+  test "frontmatter fills the title, kind and aliases and the body stays as written" do
+    memory = create_memory(JANE)
+
+    assert_equal "Jane Doe", memory.title
+    assert memory.person?
+    assert_equal [ "Jane D.", "jane@acme.com" ], memory.aliases
+    assert_equal JANE, memory.body
+  end
+
+  test "the summary is the first sentence of the first paragraph" do
+    memory = create_memory(JANE)
+
+    assert_equal "Jane is CTO at Acme and the decision-maker on infrastructure spend.",
+      memory.summary
+  end
+
+  test "a long first sentence is cut to the summary length" do
+    memory = create_memory(markdown(title: "Long", text: "word " * 100))
+
+    assert_operator memory.summary.length, :<=, Memory::SUMMARY_LENGTH
+    assert memory.summary.start_with?("word word")
+  end
+
+  test "the content digest follows the content, not the frontmatter" do
+    memory = create_memory(markdown(title: "First", text: "Same text."))
+    twin = create_memory(markdown(title: "Second", text: "Same text."))
+
+    assert_equal memory.content_digest, twin.content_digest
+
+    memory.update!(body: markdown(title: "First", text: "Different text."))
+    assert_not_equal twin.content_digest, memory.content_digest
+  end
+
+  test "the slug comes from the title once and survives a rename" do
+    memory = create_memory(JANE)
+    assert_equal "jane-doe", memory.slug
+
+    memory.update!(body: JANE.sub("title: Jane Doe", "title: Jane Smith"))
+
+    assert_equal "Jane Smith", memory.reload.title
+    assert_equal "jane-doe", memory.slug
+  end
+
+  test "a taken slug gets the next free number within the account only" do
+    assert_equal "acme-2", create_memory(markdown(title: "Acme", text: "Another.")).slug
+    assert_equal "acme-3", create_memory(markdown(title: "ACME!", text: "A third.")).slug
+    assert_equal "acme", create_memory(markdown(title: "Acme", text: "Elsewhere."),
+      membership: memberships(:grace_personal)
+    ).slug
+  end
+
+  test "a page without a title, with an unknown kind or with broken frontmatter is invalid" do
+    untitled = build_memory("---\nkind: note\n---\nText.")
+    unknown_kind = build_memory("---\ntitle: X\nkind: recipe\n---\nText.")
+    broken = build_memory("---\ntitle: [unclosed\n---\nText.")
+
+    assert_includes untitled.tap(&:validate).errors[:title], "can't be blank"
+    assert_includes unknown_kind.tap(&:validate).errors[:kind], "is not included in the list"
+    assert_includes broken.tap(&:validate).errors[:body], "has frontmatter that isn't valid YAML"
+  end
+
+  private
+  def markdown(title:, text:, kind: "note")
+    "---\ntitle: #{title}\nkind: #{kind}\n---\n#{text}\n"
+  end
+
+  def build_memory(body, membership: memberships(:ada_personal))
+    membership.account.memories.build(creator: membership, body: body)
+  end
+
+  def create_memory(body, membership: memberships(:ada_personal))
+    build_memory(body, membership: membership).tap(&:save!)
+  end
+end

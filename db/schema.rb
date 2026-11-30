@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_210139) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_212224) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -81,6 +81,59 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_210139) do
     t.datetime "updated_at", null: false
     t.index ["account_id", "user_id"], name: "index_memberships_on_account_id_and_user_id", unique: true
     t.index ["user_id"], name: "index_memberships_on_user_id"
+  end
+
+  create_table "memories", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "account_id", null: false
+    t.uuid "creator_id", null: false
+    t.string "slug", null: false
+    t.string "title", null: false
+    t.string "kind", null: false
+    t.string "summary", default: "", null: false
+    t.text "body", null: false
+    t.string "aliases", default: [], null: false, array: true
+    t.string "status", default: "active", null: false
+    t.uuid "merged_into_id"
+    t.vector "embedding", limit: 1536
+    t.string "embedding_model"
+    t.string "content_digest", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "slug"], name: "index_memories_on_account_id_and_slug", unique: true
+    t.index ["account_id", "updated_at"], name: "index_memories_on_account_id_and_updated_at"
+    t.index ["creator_id"], name: "index_memories_on_creator_id"
+    t.index ["embedding"], name: "index_memories_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
+    t.index ["merged_into_id"], name: "index_memories_on_merged_into_id"
+    t.index ["title"], name: "index_memories_on_title", opclass: :gin_trgm_ops, using: :gin
+  end
+
+  create_table "memory_links", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "account_id", null: false
+    t.uuid "source_id", null: false
+    t.uuid "target_id"
+    t.string "target_slug", null: false
+    t.string "relation", null: false
+    t.string "origin", default: "parsed", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "target_slug"], name: "index_memory_links_on_account_id_and_target_slug"
+    t.index ["source_id", "target_slug", "relation"], name: "index_memory_links_on_source_id_and_target_slug_and_relation", unique: true
+    t.index ["source_id"], name: "index_memory_links_on_source_id"
+    t.index ["target_id"], name: "index_memory_links_on_target_id"
+  end
+
+  create_table "memory_versions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "memory_id", null: false
+    t.uuid "account_id", null: false
+    t.uuid "change_id"
+    t.string "title", null: false
+    t.string "kind", null: false
+    t.string "aliases", default: [], null: false, array: true
+    t.text "body", null: false
+    t.datetime "created_at", null: false
+    t.index ["account_id"], name: "index_memory_versions_on_account_id"
+    t.index ["change_id"], name: "index_memory_versions_on_change_id"
+    t.index ["memory_id"], name: "index_memory_versions_on_memory_id"
   end
 
   create_table "messages", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -454,6 +507,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_210139) do
   add_foreign_key "chats", "ruby_llm_models"
   add_foreign_key "memberships", "accounts"
   add_foreign_key "memberships", "users"
+  add_foreign_key "memories", "accounts"
+  add_foreign_key "memories", "memberships", column: "creator_id"
+  add_foreign_key "memories", "memories", column: "merged_into_id"
+  add_foreign_key "memory_links", "accounts"
+  add_foreign_key "memory_links", "memories", column: "source_id"
+  add_foreign_key "memory_links", "memories", column: "target_id", on_delete: :nullify
+  add_foreign_key "memory_versions", "accounts"
+  add_foreign_key "memory_versions", "memories"
   add_foreign_key "messages", "chats"
   add_foreign_key "sessions", "users"
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade

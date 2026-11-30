@@ -1,0 +1,29 @@
+acme:
+  account: ada_personal
+  creator: ada_personal
+  slug: acme
+  title: Acme
+  kind: company
+  summary: Acme builds analytical engines.
+  body: |
+    ---
+    title: Acme
+    kind: company
+    ---
+    Acme builds analytical engines.
+  content_digest: synthetic-acme-digest
+
+grace_note:
+  account: grace_personal
+  creator: grace_personal
+  slug: compiler-notes
+  title: Compiler notes
+  kind: note
+  summary: Only Grace can see this.
+  body: |
+    ---
+    title: Compiler notes
+    kind: note
+    ---
+    Only Grace can see this.
+  content_digest: synthetic-grace-digest

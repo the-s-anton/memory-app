@@ -1,0 +1,87 @@
+require "test_helper"
+
+class MemoriesControllerTest < ActionDispatch::IntegrationTest
+  setup do
+    sign_in_as users(:ada)
+    @account = accounts(:ada_personal)
+  end
+
+  test "the account page lists its memories, most recently updated first" do
+    create_memory("Jane Doe", "Jane is CTO at Acme.")
+
+    get account_root_path(@account)
+
+    assert_response :success
+    assert_select "h1", "Personal"
+    assert_select "#memories li a", count: 2
+    assert_select "#memories li:first-child", /Jane Doe.*Jane is CTO at Acme\./m
+  end
+
+  test "a page renders its Markdown, links, backlinks and unresolved links" do
+    jane = create_memory("Jane Doe",
+      "Jane is <b>CTO</b> at [[acme]].\n\n- related_to [[rails-meetup]]"
+    )
+
+    get account_memory_path(@account, jane)
+
+    assert_response :success
+    assert_select "h1", "Jane Doe"
+    assert_select "article a[href=?]", account_memory_path(@account, memories(:acme)), "acme"
+    assert_select "article b", count: 0
+    assert_select "#links", /mentions.*Acme/m
+    assert_select "#unresolved-links", /rails-meetup/
+
+    get account_memory_path(@account, memories(:acme))
+    assert_select "#backlinks a[href=?]", account_memory_path(@account, jane), "Jane Doe"
+  end
+
+  test "creating a memory from Markdown" do
+    assert_difference -> { @account.memories.count } => 1 do
+      post account_memories_path(@account), params: { memory: { body: page("Jane Doe", "CTO.") } }
+    end
+
+    memory = @account.memories.find_by!(slug: "jane-doe")
+    assert_equal memberships(:ada_personal), memory.creator
+    assert_redirected_to account_memory_path(@account, memory)
+  end
+
+  test "an invalid memory shows what to fix" do
+    assert_no_difference -> { Memory.count } do
+      post account_memories_path(@account), params: { memory: { body: "No frontmatter." } }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select "[role=alert]", /Title can't be blank/
+  end
+
+  test "editing a memory saves it directly and keeps the old state as a version" do
+    patch account_memory_path(@account, memories(:acme)),
+      params: { memory: { body: page("Acme", "Acme now builds difference engines.") } }
+
+    assert_redirected_to account_memory_path(@account, memories(:acme))
+    assert_equal "Acme now builds difference engines.", memories(:acme).reload.summary
+    assert_equal 1, memories(:acme).versions.count
+  end
+
+  test "another account's memories are not found" do
+    get account_memory_path(@account, memories(:grace_note))
+    assert_response :not_found
+
+    get account_memory_path(accounts(:grace_personal), memories(:grace_note))
+    assert_response :not_found
+
+    patch account_memory_path(accounts(:grace_personal), memories(:grace_note)),
+      params: { memory: { body: page("Taken", "Over.") } }
+    assert_response :not_found
+    assert_equal "Compiler notes", memories(:grace_note).reload.title
+  end
+
+  private
+  def page(title, text)
+    "---\ntitle: #{title}\nkind: note\n---\n#{text}\n"
+  end
+
+  def create_memory(title, text)
+    @account.memories.create!(creator: memberships(:ada_personal), body: page(title, text))
+  end
+end

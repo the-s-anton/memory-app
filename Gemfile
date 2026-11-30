@@ -78,3 +78,6 @@ gem "aws-sdk-s3", "~> 1.235", require: false
 gem "vite_rails", "~> 3.11"
 
 gem "ruby_llm", "~> 2.2"
+
+gem "neighbor", "~> 1.2"
+gem "commonmarker", "~> 3.0"

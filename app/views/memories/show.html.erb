@@ -1,0 +1,74 @@
+<% content_for :title, @memory.title %>
+
+<section class="w-full py-12">
+  <%= link_to "← #{Current.account.name}", account_root_path(Current.account), class: "text-sm text-slate-600 hover:text-slate-900 #{ComponentsHelper::FOCUS_RING_CLASSES}" %>
+  <%= render "flash" %>
+
+  <div class="mt-4 flex flex-wrap items-start justify-between gap-4">
+    <div class="min-w-0">
+      <div class="flex flex-wrap items-center gap-2">
+        <h1 class="text-3xl font-semibold tracking-tight text-slate-900"><%= @memory.title %></h1>
+        <%= memory_kind_badge(@memory) %>
+      </div>
+      <% if @memory.aliases.any? %>
+        <p class="mt-2 text-sm text-slate-600">Also known as <%= @memory.aliases.to_sentence %></p>
+      <% end %>
+    </div>
+    <div class="flex gap-2">
+      <%= link_to "History", account_memory_versions_path(Current.account, @memory), class: ComponentsHelper::SECONDARY_BUTTON_CLASSES %>
+      <%= link_to "Edit", edit_account_memory_path(Current.account, @memory), class: ComponentsHelper::PRIMARY_BUTTON_CLASSES %>
+    </div>
+  </div>
+
+  <div class="mt-8 grid gap-10 lg:grid-cols-3">
+    <article class="memory-content min-w-0 lg:col-span-2">
+      <%= memory_content_html(@memory, @links) %>
+    </article>
+
+    <aside class="space-y-8 text-sm">
+      <section id="links" aria-labelledby="links-heading">
+        <h2 id="links-heading" class="font-semibold text-slate-900">Links</h2>
+        <% if @links.any? %>
+          <ul class="mt-2 space-y-1">
+            <% @links.each do |link| %>
+              <li>
+                <span class="text-slate-500"><%= link.relation.humanize(capitalize: false) %></span>
+                <%= link_to link.target.title, account_memory_path(Current.account, link.target), class: ComponentsHelper::LINK_CLASSES %>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p class="mt-2 text-slate-500">No links yet.</p>
+        <% end %>
+      </section>
+
+      <section id="backlinks" aria-labelledby="backlinks-heading">
+        <h2 id="backlinks-heading" class="font-semibold text-slate-900">Linked from</h2>
+        <% if @backlinks.any? %>
+          <ul class="mt-2 space-y-1">
+            <% @backlinks.each do |link| %>
+              <li>
+                <%= link_to link.source.title, account_memory_path(Current.account, link.source), class: ComponentsHelper::LINK_CLASSES %>
+                <span class="text-slate-500"><%= link.relation.humanize(capitalize: false) %></span>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p class="mt-2 text-slate-500">No other page links here.</p>
+        <% end %>
+      </section>
+
+      <% if @unresolved_links.any? %>
+        <section id="unresolved-links" aria-labelledby="unresolved-links-heading">
+          <h2 id="unresolved-links-heading" class="font-semibold text-slate-900">Not written yet</h2>
+          <p class="mt-1 text-slate-500">These links resolve once a page with the slug exists.</p>
+          <ul class="mt-2 space-y-1">
+            <% @unresolved_links.each do |link| %>
+              <li><span class="text-slate-500"><%= link.relation.humanize(capitalize: false) %></span> <code><%= link.target_slug %></code></li>
+            <% end %>
+          </ul>
+        </section>
+      <% end %>
+    </aside>
+  </div>
+</section>
