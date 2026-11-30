@@ -4,6 +4,8 @@ module Memory::Markdown
   FRONTMATTER = /\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|\z)/m
   SUMMARY_LENGTH = 160
   FALLBACK_SLUG = "memory"
+  # Slugs that collide with memory routes (/memories/new would open the new-page form).
+  RESERVED_SLUGS = %w[ new ].freeze
   TEMPLATE = <<~MARKDOWN
     ---
     title:
@@ -64,7 +66,7 @@ module Memory::Markdown
     base = self.class.slugify(title)
     taken = account.memories.where("slug = :base OR slug LIKE :numbered",
       base: base, numbered: "#{self.class.sanitize_sql_like(base)}-%"
-    ).pluck(:slug)
+    ).pluck(:slug) + RESERVED_SLUGS
     return base if taken.exclude?(base)
 
     (2..).each { |number| return "#{base}-#{number}" if taken.exclude?("#{base}-#{number}") }

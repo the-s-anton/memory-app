@@ -45,6 +45,15 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to account_memory_path(@account, memory)
   end
 
+  test "a memory titled like a route word still opens its own page" do
+    post account_memories_path(@account),
+      params: { memory: { body: page("New", "A fresh start.") } }
+    follow_redirect!
+
+    assert_response :success
+    assert_select "h1", "New"
+  end
+
   test "an invalid memory shows what to fix" do
     assert_no_difference -> { Memory.count } do
       post account_memories_path(@account), params: { memory: { body: "No frontmatter." } }
