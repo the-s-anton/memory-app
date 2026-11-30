@@ -9,7 +9,7 @@ module Memory::Versionable
 
     has_many :versions, -> { order(id: :desc) }, dependent: :delete_all
 
-    before_update :snapshot_previous_state, if: :body_changed?
+    before_update :snapshot_previous_state, if: -> { body_changed? || status_changed? }
   end
 
   # Restoring is a web change like any edit, so it is validated and versioned too.

@@ -7,6 +7,7 @@ module Memory::Markdown
   LIST_ITEM = /\A[ \t]*[-*][ \t]+\S/
   FACTS_HEADING = "Facts"
   TIMELINE_HEADING = "Timeline"
+  RELATIONS_HEADING = "Relations"
   # Keeps every page small enough to read, embed and diff line by line in the history view.
   BODY_LENGTH_LIMIT = 20_000
   SUMMARY_LENGTH = 160
@@ -50,6 +51,33 @@ module Memory::Markdown
     # Markdown without its frontmatter.
     def content_of(markdown)
       markdown.sub(FRONTMATTER, "")
+    end
+
+    # The Markdown with its frontmatter replaced by these keys.
+    def with_frontmatter(markdown, title:, kind:, aliases:)
+      yaml = {
+        "title" => title,
+        "kind" => kind,
+        "aliases" => aliases
+      }.to_yaml.delete_prefix("---\n")
+      "---\n#{yaml}---\n#{content_of(markdown)}"
+    end
+
+    # The Markdown with a `- relation [[slug]]` line first under Relations, adding the section
+    # before the Timeline (or at the end) when the page has none.
+    def with_relation(markdown, relation, slug)
+      line = "- #{relation} [[#{slug}]]\n"
+      heading = /^\#{2}[ \t]+#{RELATIONS_HEADING}[ \t]*\r?\n/
+      timeline = /^\#{2}[ \t]+#{TIMELINE_HEADING}[ \t]*$/
+      section = "## #{RELATIONS_HEADING}\n#{line}"
+
+      if markdown.match?(heading)
+        markdown.sub(heading) { "#{it}#{line}" }
+      elsif markdown.match?(timeline)
+        markdown.sub(timeline) { "#{section}\n#{it}" }
+      else
+        "#{markdown.chomp}\n\n#{section}"
+      end
     end
 
     # The list lines under the named `##` sections, such as every Facts and Timeline line.

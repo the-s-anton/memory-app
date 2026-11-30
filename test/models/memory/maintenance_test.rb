@@ -1,0 +1,254 @@
+require "test_helper"
+require "ruby_llm/test_helper"
+
+class Memory::MaintenanceTest < ActiveSupport::TestCase
+  include RubyLLM::TestHelper
+
+  JANE_CTO = <<~MARKDOWN
+    ---
+    title: Jane Doe
+    kind: person
+    aliases: [Jane D.]
+    ---
+    Jane is CTO at Acme.
+
+    ## Facts
+    - [role] CTO at Acme [Source: Ada, 2026-11-01]
+
+    ## Timeline
+    - **2026-11-01** | Met at the Rails meetup [Source: Ada, 2026-11-01]
+  MARKDOWN
+  JANE_CHEF = <<~MARKDOWN
+    ---
+    title: Jane Doe
+    kind: person
+    ---
+    Jane is a pastry chef in Lyon.
+
+    ## Facts
+    - [role] Pastry chef in Lyon [Source: Ada, 2026-11-20]
+
+    ## Timeline
+    - **2026-11-20** | Opened a bakery [Source: Ada, 2026-11-20]
+  MARKDOWN
+  EMAIL_FACT = "- [contact] jane@acme.example [Source: Ada, 2026-11-25]\n"
+  MERGED_JANE = <<~MARKDOWN
+    ---
+    title: Jane Doe
+    kind: person
+    aliases: []
+    ---
+    Jane is CTO at Acme and runs a bakery in Lyon.
+
+    ## Facts
+    - [role] CTO at Acme [Source: Ada, 2026-11-01]
+    - [role] Pastry chef in Lyon [Source: Ada, 2026-11-20]
+    - [contact] jane@acme.example [Source: Ada, 2026-11-25]
+
+    ## Timeline
+    - **2026-11-20** | Opened a bakery [Source: Ada, 2026-11-20]
+    - **2026-11-01** | Met at the Rails meetup [Source: Ada, 2026-11-01]
+  MARKDOWN
+
+  setup do
+    @membership = memberships(:ada_personal)
+    @account = @membership.account
+    stub_embedding_outage
+  end
+
+  test "pages with the same content merge into the older one without asking the model" do
+    original = create_page("Pricing", "Pilots cost 500 a month.", kind: "note")
+    copy = travel(1.hour) { create_page("Pilot pricing", "Pilots cost 500 a month.", kind: "note") }
+    stub_replies RuntimeError.new("The merge model must not be called")
+
+    maintain
+
+    assert_equal [ "archived", original ], [ copy.reload.status, copy.merged_into ]
+    assert original.reload.active?
+    assert_equal [ "Pilot pricing" ], original.aliases
+    assert_equal %w[ merge ], original.memory_changes.map(&:kind)
+    assert @account.memory_changes.maintenance.applied.exists?(memory: copy, kind: "archive")
+  end
+
+  test "two people with the same name and no shared identifier stay separate and get linked" do
+    cto, chef = create_janes
+    stub_merge(same_subject: true, confidence: 0.95, merged_markdown: MERGED_JANE)
+
+    maintain
+
+    assert [ cto, chef ].all? { |page| page.reload.active? }
+    assert_includes chef.body, "- related_to [[jane-doe]]"
+    assert_equal [ cto ], chef.links.related_to.map(&:target)
+    assert_equal [ "maintenance", "edit" ], chef.memory_changes.applied.sole.then {
+      [ it.origin, it.kind ]
+    }
+    assert_empty cto.versions
+  end
+
+  test "the reporter's email in a source note is not an identifier of the person" do
+    reported = "- [hobby] Climbing [Source: ada@example.com via chat, 2026-11-25]\n"
+    cto, chef = create_janes(fact: reported)
+    stub_merge(same_subject: true, confidence: 0.95, merged_markdown: MERGED_JANE)
+
+    maintain
+
+    assert [ cto, chef ].all? { |page| page.reload.active? }
+  end
+
+  test "a shared email merges the newer person into the older and keeps both bodies in versions" do
+    cto, chef = create_janes(fact: EMAIL_FACT)
+    stub_merge(same_subject: true, confidence: 0.95, merged_markdown: MERGED_JANE)
+
+    maintain
+
+    assert_equal [ "archived", cto ], [ chef.reload.status, chef.merged_into ]
+    assert_equal MERGED_JANE.sub("aliases: []", "aliases:\n- Jane D."), cto.reload.body
+    assert_equal [ "Jane D." ], cto.aliases
+    assert_equal [ JANE_CTO.sub("## Timeline", "#{EMAIL_FACT}\n## Timeline") ],
+      cto.versions.map(&:body)
+    assert_equal [ chef_body(EMAIL_FACT) ], chef.versions.map(&:body)
+    assert_equal [ "merge", "maintenance", 0.95 ], cto.versions.sole.change.then {
+      [ it.kind, it.origin, it.confidence ]
+    }
+    assert_equal [ "archive", "Merged into [[jane-doe]]" ], chef.versions.sole.change.then {
+      [ it.kind, it.decision_reason ]
+    }
+  end
+
+  test "a merge repoints links to the archived page, and later edits keep them repointed" do
+    cto, chef = create_janes(fact: EMAIL_FACT)
+    bakery = create_page("Lyon bakery", "Run by [[jane-doe-2]].", kind: "company")
+    stub_merge(same_subject: true, confidence: 0.95, merged_markdown: MERGED_JANE)
+
+    maintain
+
+    assert_equal [ cto ], bakery.links.map(&:target)
+    bakery.update!(body: bakery.body.sub("Run by", "Owned by"))
+    assert_equal [ cto ], bakery.links.reload.map(&:target)
+    assert_equal [ "jane-doe-2" ], bakery.links.map(&:target_slug)
+  end
+
+  test "a decided pair isn't sent to the model again until its evidence changes" do
+    cto, chef = create_janes
+    stub_merge(same_subject: true, confidence: 0.95, merged_markdown: MERGED_JANE)
+    maintain
+
+    stub_replies RuntimeError.new("A decided pair must not be checked again")
+    travel(1.day) { maintain }
+    assert [ cto, chef ].all? { |page| page.reload.active? }
+
+    stub_merge(same_subject: true, confidence: 0.95, merged_markdown: MERGED_JANE)
+    travel(2.days) do
+      [ cto, chef ].each do |page|
+        page.update!(body: page.body.sub("## Timeline", "#{EMAIL_FACT}\n## Timeline"))
+      end
+      maintain
+    end
+    assert_equal cto, chef.reload.merged_into
+  end
+
+  test "an uncertain same-subject answer links the pages instead of merging them" do
+    cto, chef = create_janes(fact: EMAIL_FACT)
+    stub_merge(same_subject: true, confidence: 0.6, merged_markdown: MERGED_JANE)
+
+    maintain
+
+    assert chef.reload.active?
+    assert_equal [ cto ], chef.links.related_to.map(&:target)
+  end
+
+  test "pages the model calls different subjects are left alone" do
+    cto, chef = create_janes(fact: EMAIL_FACT)
+    stub_merge(same_subject: false, confidence: 0.9, merged_markdown: "")
+
+    maintain
+
+    assert_empty chef.reload.links
+    assert_empty @account.memory_changes.maintenance
+  end
+
+  test "invalid model output changes nothing" do
+    cto, chef = create_janes(fact: EMAIL_FACT)
+
+    [
+      "not json",
+      { same_subject: "yes", confidence: 0.9, merged_markdown: MERGED_JANE, reason: "r" }.to_json,
+      merge_json(same_subject: true, confidence: 0.95,
+        merged_markdown: MERGED_JANE.sub(/^- \*\*2026-11-01.*\n/, "")
+      ),
+      merge_json(same_subject: true, confidence: 0.95,
+        merged_markdown: MERGED_JANE.sub(" [Source: Ada, 2026-11-25]", "")
+      )
+    ].each do |reply|
+      stub_replies reply
+      @account.update!(memories_maintained_at: nil)
+      maintain
+
+      assert [ cto, chef ].all? { |page| page.reload.active? }, reply
+      assert_empty Memory::Version.where(memory: [ cto, chef ]), reply
+      assert_empty @account.memory_changes.maintenance.applied, reply
+    end
+  end
+
+  test "a close neighbour of a kind without identifiers merges on a confident answer" do
+    atlas = create_page("Project Atlas", "Atlas rebuilds billing.", kind: "project")
+    billing = travel(1.hour) { create_page("Billing rewrite", "Ships in Q1.", kind: "project") }
+    hiring = create_page("Hiring plan", "Two engineers.", kind: "project")
+    atlas.update_columns(embedding: synthetic_vector(0))
+    billing.update_columns(embedding: synthetic_vector(0))
+    hiring.update_columns(embedding: synthetic_vector(5))
+    merged = "---\ntitle: Project Atlas\nkind: project\n---\nAtlas rebuilds billing; ships in Q1.\n"
+    stub_replies merge_json(same_subject: true, confidence: 0.9, merged_markdown: merged),
+      RuntimeError.new("Only the close pair is checked")
+
+    maintain
+
+    assert_equal atlas, billing.reload.merged_into
+    assert_equal [ "Billing rewrite" ], atlas.reload.aliases
+    assert hiring.reload.active?
+  end
+
+  test "link repair resolves links whose page now exists" do
+    meetup = create_page("Rails meetup", "A monthly meetup.", kind: "topic")
+    jane = create_page("Jane Doe", "Met at [[rails-meetup]].", kind: "person")
+    jane.links.update_all(target_id: nil)
+    stub_replies RuntimeError.new("No pair to check")
+
+    maintain
+
+    assert_equal [ meetup ], jane.links.reload.map(&:target)
+  end
+
+  private
+  def maintain
+    Memory::Maintenance.new(@account).run
+  end
+
+  def create_page(title, text, kind:)
+    @account.memories.create!(creator: @membership,
+      body: "---\ntitle: #{title}\nkind: #{kind}\n---\n#{text}\n"
+    )
+  end
+
+  def create_janes(fact: "")
+    cto = @account.memories.create!(creator: @membership,
+      body: JANE_CTO.sub("## Timeline", "#{fact}\n## Timeline")
+    )
+    chef = travel(1.hour) do
+      @account.memories.create!(creator: @membership, body: chef_body(fact))
+    end
+    [ cto, chef ]
+  end
+
+  def chef_body(fact)
+    JANE_CHEF.sub("## Timeline", "#{fact}\n## Timeline")
+  end
+
+  def stub_merge(**answer)
+    stub_replies merge_json(**answer)
+  end
+
+  def merge_json(same_subject:, confidence:, merged_markdown:, reason: "Same Jane")
+    { same_subject:, confidence:, merged_markdown:, reason: }.to_json
+  end
+end

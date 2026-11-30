@@ -81,12 +81,12 @@ Done when: a synthetic-provider test covers one tool round trip and a retried re
 
 ## Milestone 6: Nightly maintenance
 
-- [ ] `bin/rails generate ruby_llm:schema MemoryMergeSchema` (`same_subject`, `confidence`, `merged_markdown`, `reason`).
-- [ ] `Memories::MaintenanceJob` in `config/recurring.yml`. All fixes are `Memory::Change` rows with `origin: maintenance`, so they are validated and versioned.
-- [ ] Exact duplicates (same digest, title or alias in the same account and kind) merge into the older page.
-- [ ] Likely duplicates: for pages changed since the last run, five nearest neighbours in the same kind, one schema call per pair. Merge when confident; for `person` and `company` pages also require a shared identifier (email, domain or profile URL in aliases or sources). Otherwise add a `related_to` link. Remember decided pairs so they aren't re-checked.
-- [ ] A merge keeps both bodies in versions, unions aliases, repoints links, and archives the duplicate with `merged_into_id`.
-- [ ] Link repair: unresolved `[[slugs]]` that now exist resolve; links to archived pages point to their replacement.
+- [x] `bin/rails generate ruby_llm:schema MemoryMergeSchema` (`same_subject`, `confidence`, `merged_markdown`, `reason`).
+- [x] `Memories::MaintenanceJob` in `config/recurring.yml`. All fixes are `Memory::Change` rows with `origin: maintenance`, so they are validated and versioned.
+- [x] Exact duplicates (same digest, title or alias in the same account and kind) merge into the older page.
+- [x] Likely duplicates: for pages changed since the last run, five nearest neighbours in the same kind, one schema call per pair. Merge when confident; for `person` and `company` pages also require a shared identifier (email, domain or profile URL in aliases or sources). Otherwise add a `related_to` link. Remember decided pairs so they aren't re-checked.
+- [x] A merge keeps both bodies in versions, unions aliases, repoints links, and archives the duplicate with `merged_into_id`.
+- [x] Link repair: unresolved `[[slugs]]` that now exist resolve; links to archived pages point to their replacement.
 
 Done when: tests cover exact duplicates merging, two same-name people without a shared identifier staying separate and linked, a shared email merging them, link repointing, versions for both pages, decided pairs skipped next run, and invalid model output making no change.
 

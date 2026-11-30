@@ -123,6 +123,7 @@ class Memory::ChangeTest < ActiveSupport::TestCase
     assert archival.applied?
     assert_equal [ "mcp", @membership ], [ archival.origin, archival.submitted_by ]
     assert_match "pricing-2026", archival.decision_reason
+    assert_equal archival, old.versions.sole.change
   end
 
   test "only a decision note can archive what it supersedes" do

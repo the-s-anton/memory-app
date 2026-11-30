@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_225430) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_233123) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -22,6 +22,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_225430) do
     t.boolean "personal", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "memories_maintained_at"
   end
 
   create_table "active_storage_attachments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -145,6 +146,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_225430) do
     t.index ["source_id", "target_slug", "relation"], name: "index_memory_links_on_source_id_and_target_slug_and_relation", unique: true
     t.index ["source_id"], name: "index_memory_links_on_source_id"
     t.index ["target_id"], name: "index_memory_links_on_target_id"
+  end
+
+  create_table "memory_pair_decisions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "account_id", null: false
+    t.uuid "memory_id", null: false
+    t.uuid "other_memory_id", null: false
+    t.string "outcome", null: false
+    t.string "evidence_digest", null: false
+    t.text "reason", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_memory_pair_decisions_on_account_id"
+    t.index ["memory_id", "other_memory_id"], name: "index_memory_pair_decisions_on_memory_id_and_other_memory_id", unique: true
+    t.index ["other_memory_id"], name: "index_memory_pair_decisions_on_other_memory_id"
   end
 
   create_table "memory_versions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -600,6 +615,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_225430) do
   add_foreign_key "memory_links", "accounts"
   add_foreign_key "memory_links", "memories", column: "source_id"
   add_foreign_key "memory_links", "memories", column: "target_id", on_delete: :nullify
+  add_foreign_key "memory_pair_decisions", "accounts"
+  add_foreign_key "memory_pair_decisions", "memories", column: "other_memory_id", on_delete: :cascade
+  add_foreign_key "memory_pair_decisions", "memories", on_delete: :cascade
   add_foreign_key "memory_versions", "accounts"
   add_foreign_key "memory_versions", "memories"
   add_foreign_key "memory_versions", "memory_changes", column: "change_id"

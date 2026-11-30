@@ -44,7 +44,7 @@ class Memory::Change < ApplicationRecord
   has_one :version, class_name: "Memory::Version", inverse_of: :change
 
   validates :markdown, presence: true
-  validates :kind, presence: true, if: :web?
+  validates :kind, presence: true, if: :pre_decided?
   validates :source_url, format: { with: %r{\Ahttps?://\S+\z} }, allow_nil: true
 
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
@@ -87,9 +87,14 @@ class Memory::Change < ApplicationRecord
     update!(status: :rejected, decision_reason: "#{rule}: #{message}")
   end
 
+  # Web edits and nightly maintenance arrive with their kind, target and page already decided.
+  def pre_decided?
+    web? || maintenance?
+  end
+
   private
   def decide(budget)
-    return submitted_decision if web?
+    return submitted_decision if pre_decided?
 
     deadline = monotonic_now + budget
     candidates
@@ -99,9 +104,10 @@ class Memory::Change < ApplicationRecord
     verify(request_timeout: remaining)
   end
 
-  # People in the web editor decide for themselves: the page they wrote is the page saved.
+  # People in the web editor decide for themselves, and maintenance decided before submitting:
+  # the page submitted is the page saved.
   def submitted_decision
-    Decision.new(kind:, target_slug:, markdown:, confidence: nil, model: nil,
+    Decision.new(kind:, target_slug:, markdown:, confidence:, model:,
       reason: decision_reason || WEB_REASONS.fetch(kind)
     )
   end
@@ -140,7 +146,7 @@ class Memory::Change < ApplicationRecord
 
   def page_for(decision)
     return account.memories.build(creator: submitted_by) if decision.kind == "create"
-    return account.memories.find_by!(slug: decision.target_slug) if web?
+    return account.memories.find_by!(slug: decision.target_slug) if pre_decided?
 
     page = candidates.find { |memory| memory.slug == decision.target_slug }
     raise InvalidOutput, "#{decision.target_slug.inspect} isn't a candidate page" unless page
@@ -158,10 +164,10 @@ class Memory::Change < ApplicationRecord
 
     superseded = page.links.supersedes.resolved.select(:target_id)
     account.memories.active.note.where(id: superseded).find_each do |note|
-      note.archived!
-      account.memory_changes.create!(origin:, submitted_by:, memory: note, kind: :archive,
+      archive = account.memory_changes.create!(origin:, submitted_by:, memory: note, kind: :archive,
         status: :applied, markdown: note.body, decision_reason: "Superseded by [[#{page.slug}]]"
       )
+      note.update!(status: :archived, applying_change: archive)
     end
   end
 

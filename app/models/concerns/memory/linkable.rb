@@ -15,6 +15,13 @@ module Memory::Linkable
     after_create :resolve_links_to_slug
   end
 
+  class_methods do
+    # Slug => page id for the slugs that exist, a merged page standing in for its replacement.
+    def resolve_slugs(slugs)
+      where(slug: slugs).pluck(:slug, Arel.sql("COALESCE(merged_into_id, id)")).to_h
+    end
+  end
+
   # [relation, target slug] pairs: `- relation [[slug]]` lines, then inline `[[slug]]` as mentions.
   def parsed_links
     relations = content.scan(RELATION_LINE).map { |relation, reference| [ relation, reference ] }
@@ -31,10 +38,10 @@ module Memory::Linkable
   private
   def rebuild_links
     pairs = parsed_links
-    targets = account.memories.where(slug: pairs.map(&:last)).pluck(:slug, :id).to_h
+    targets = account.memories.resolve_slugs(pairs.map(&:last))
 
     links.parsed.delete_all
-    pairs.each do |relation, target_slug|
+    pairs.reject { |_, target_slug| targets[target_slug] == id }.each do |relation, target_slug|
       links.create!(account: account, relation: relation, target_slug: target_slug,
         target_id: targets[target_slug]
       )
