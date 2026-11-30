@@ -33,3 +33,5 @@ To work on a version, read its two plan files. To switch the current version, ch
 ## Decisions
 
 Record lasting product and architecture decisions here as one dated line each, with a link to the pull request.
+
+- 2026-11-30: UUIDv7 primary keys for every table, generated in the app. The starter's unreleased RubyLLM, chat, message and Active Storage migrations are converted to uuid before the first deploy. Reason: account ids are part of permanent MCP connector URLs, and switching key types later is costly. (PR_LINK)
