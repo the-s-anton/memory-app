@@ -1,6 +1,6 @@
 # Rails Starter
 
-A reusable Rails 8.1 monolith for new apps. Ruby 4.0.6, PostgreSQL, Hotwire,
+A reusable Rails 8.1 monolith for new apps. Ruby 4.0.10, PostgreSQL, Hotwire,
 Vite, strict TypeScript, Tailwind, Solid Queue/Cache/Cable, Bullet, Letter Opener
 RubyLLM and Minitest. One Rails deployment; Node builds the frontend, PostgreSQL runs the
 Solid adapters. No Redis is required.
