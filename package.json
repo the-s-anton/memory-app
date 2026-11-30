@@ -14,7 +14,7 @@
   "dependencies": {
     "@hotwired/stimulus": "^3.2.2",
     "@hotwired/turbo-rails": "^8.0.23",
-    "@rails/activestorage": "^8.1.400"
+    "@rails/activestorage": "^8.1.401"
   },
   "name": "rails_starter",
   "engines": {
