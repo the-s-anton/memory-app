@@ -74,6 +74,7 @@ Local tests use disposable data. Run and fix scoped checks without repeated perm
 
 | Task | Read |
 | --- | --- |
+| What to build now, product versions and decisions | [Roadmap](docs/plans/ROADMAP.md), [review rules](REVIEW.md) |
 | First orientation, ownership and runtime boundaries | [Architecture](docs/architecture.md) |
 | Durable technical plan or resume unfinished work | [Plans](docs/plans/README.md), [handoffs](docs/handoffs/README.md) |
 | Browser QA or visual verification | [Browser QA](docs/browser-qa.md) |

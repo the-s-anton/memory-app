@@ -4,6 +4,17 @@ The product: shared Markdown memory for people and teams. Claude, ChatGPT and ot
 
 This file says what is being built now, what comes next, and what was decided. Each plan in this folder is one stage of the product. A plan has a tech plan (the design) and build tasks (milestones with "Done when").
 
+## Versions
+
+Every version of the product lives in this one repository and one Claude project. This table is the only place that says which version is current; other docs and the project instructions point here.
+
+| Version | Plan files | Status |
+| --- | --- | --- |
+| v1: core memory | `memory-v1-tech-plan.md`, `memory-v1-build-tasks.md` | Current |
+| v2: connectors | not written yet | Next |
+
+To work on a version, read its two plan files. To switch the current version, change the Status column in a pull request the owner merges.
+
 ## Now
 
 - **v1: core memory.** `memory-v1-tech-plan.md`, `memory-v1-build-tasks.md`. This covers accounts and members, memory pages with typed links and versions, keyword plus semantic search, the automated write pipeline, nightly maintenance, in-app chat and the MCP server.
