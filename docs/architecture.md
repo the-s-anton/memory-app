@@ -17,7 +17,7 @@ This starter has no business domain, authentication or account schema yet.
 | Database/schema | `db/migrate/`, `db/schema.rb`, `config/database.yml` | Disposable database preparation and focused behavior tests |
 | Clone identity | `bin/rename` | `test/rename_test.rb` |
 | Agent environment diagnosis | `bin/doctor` | `test/doctor_test.rb`; actual boot and database probe |
-| Gates | `config/ci.rb`, `.github/workflows/ci.yml` | `bin/ci`, hosted verify and image jobs |
+| Gates | `config/ci.rb` | `bin/ci`, run locally (no hosted CI) |
 
 ## Runtime boundaries
 

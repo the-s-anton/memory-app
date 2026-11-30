@@ -41,10 +41,11 @@ configuration: never point a test run at retained development or production data
 bin/ci defaults to RAILS_ENV=test; do not export a production database into that shell.
 
 bin/ci checks documentation/skill integrity, Ruby style, autoloading, gem/npm security, Brakeman,
-application/system tests and a production asset build. GitHub also builds the
-production Docker image. Do not run broader checks repeatedly after passing unless
-new changes/failures justify them. Record local, hosted, Docker and deployed
-evidence separately. Never call a queued or billing-blocked hosted job passing.
+application/system tests and a production asset build. There is no hosted CI:
+bin/ci run locally is the gate before pushing to main. Build the production image
+with `docker build .` before a deploy or a Dockerfile change. Do not run broader
+checks repeatedly after passing unless new changes/failures justify them. Record
+local, Docker and deployed evidence separately.
 
 Starter-specific tests cover safe clone renaming and production configuration
 boundaries. Solid adapters are verified by a local production smoke rehearsal,
