@@ -3,8 +3,9 @@ class Account < ApplicationRecord
 
   normalizes :name, with: ->(name) { name.strip }
 
-  # Memories go first: their creator_id points at a membership.
+  # Memories and changes go first: they point at memberships.
   has_many :memories, dependent: :destroy
+  has_many :memory_changes, class_name: "Memory::Change", dependent: :delete_all
   has_many :memberships, dependent: :destroy
   has_many :users, through: :memberships
 

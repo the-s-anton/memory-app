@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_212224) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_220910) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -105,6 +105,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_212224) do
     t.index ["embedding"], name: "index_memories_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
     t.index ["merged_into_id"], name: "index_memories_on_merged_into_id"
     t.index ["title"], name: "index_memories_on_title", opclass: :gin_trgm_ops, using: :gin
+  end
+
+  create_table "memory_changes", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "account_id", null: false
+    t.uuid "memory_id"
+    t.uuid "submitted_by_id"
+    t.string "origin", null: false
+    t.string "kind"
+    t.string "target_slug"
+    t.text "markdown", null: false
+    t.string "source_url"
+    t.string "status", default: "pending", null: false
+    t.text "decision_reason"
+    t.float "confidence"
+    t.string "model"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "status"], name: "index_memory_changes_on_account_id_and_status"
+    t.index ["memory_id"], name: "index_memory_changes_on_memory_id"
+    t.index ["submitted_by_id"], name: "index_memory_changes_on_submitted_by_id"
   end
 
   create_table "memory_links", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -510,11 +530,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_212224) do
   add_foreign_key "memories", "accounts"
   add_foreign_key "memories", "memberships", column: "creator_id"
   add_foreign_key "memories", "memories", column: "merged_into_id"
+  add_foreign_key "memory_changes", "accounts"
+  add_foreign_key "memory_changes", "memberships", column: "submitted_by_id"
+  add_foreign_key "memory_changes", "memories"
   add_foreign_key "memory_links", "accounts"
   add_foreign_key "memory_links", "memories", column: "source_id"
   add_foreign_key "memory_links", "memories", column: "target_id", on_delete: :nullify
   add_foreign_key "memory_versions", "accounts"
   add_foreign_key "memory_versions", "memories"
+  add_foreign_key "memory_versions", "memory_changes", column: "change_id"
   add_foreign_key "messages", "chats"
   add_foreign_key "sessions", "users"
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade

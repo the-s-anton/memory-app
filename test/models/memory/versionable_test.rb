@@ -38,7 +38,7 @@ class Memory::VersionableTest < ActiveSupport::TestCase
     @memory.update!(body: page("Jane Doe", "Second."))
     original = @memory.versions.sole
 
-    @memory.restore(original)
+    @memory.restore(original, submitted_by: @membership)
 
     assert_equal page("Jane Doe", "First."), @memory.reload.body
     assert_equal [ page("Jane Doe", "Second."), page("Jane Doe", "First.") ],

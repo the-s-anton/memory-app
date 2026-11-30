@@ -1,0 +1,162 @@
+# One write to memory, from any surface: recorded before any check, then applied or rejected.
+class Memory::Change < ApplicationRecord
+  include Validatable, Verifiable
+
+  ORIGINS = { mcp: "mcp", chat: "chat", web: "web", maintenance: "maintenance" }.freeze
+  KINDS = {
+    create: "create",
+    append: "append",
+    edit: "edit",
+    merge: "merge",
+    archive: "archive"
+  }.freeze
+  STATUSES = { pending: "pending", applied: "applied", rejected: "rejected" }.freeze
+  # What the writer model may decide for a submission.
+  DECISIONS = [ *KINDS.values_at(:create, :append, :edit), "reject" ].freeze
+  # Starting value, to tune on real data: a less certain decision is rejected.
+  MINIMUM_CONFIDENCE = 0.5
+  # MCP and chat callers wait at most this long; the rest finishes in Memories::ChangeJob.
+  INLINE_BUDGET = 20.seconds
+  JOB_BUDGET = 2.minutes
+  # Provider failures worth retrying later rather than rejecting the change.
+  PROVIDER_ERRORS = [
+    RubyLLM::RateLimitError,
+    RubyLLM::ServerError,
+    RubyLLM::ServiceUnavailableError,
+    RubyLLM::OverloadedError,
+    RubyLLM::ConnectionError
+  ].freeze
+  WEB_REASONS = {
+    "create" => "Created in the web editor",
+    "edit" => "Edited in the web editor"
+  }.freeze
+  BudgetExceeded = Class.new(StandardError)
+  StalePage = Class.new(StandardError)
+
+  enum :origin, ORIGINS, validate: true
+  enum :kind, KINDS, prefix: true, validate: { allow_nil: true }
+  enum :status, STATUSES, default: :pending, validate: true
+
+  belongs_to :account
+  belongs_to :memory, optional: true
+  belongs_to :submitted_by, class_name: "Membership", optional: true
+
+  has_one :version, class_name: "Memory::Version", inverse_of: :change
+
+  validates :markdown, presence: true
+  validates :kind, presence: true, if: :web?
+  validates :source_url, format: { with: %r{\Ahttps?://\S+\z} }, allow_nil: true
+
+  scope :newest_first, -> { order(created_at: :desc, id: :desc) }
+
+  # Records a change and applies it straight away, within the inline budget.
+  def self.submit(**attributes)
+    create!(**attributes).tap(&:apply_inline)
+  end
+
+  def apply_inline
+    apply(budget: INLINE_BUDGET)
+  rescue *PROVIDER_ERRORS, BudgetExceeded, StalePage => error
+    Rails.logger.info("Memory change #{id} finishes later: #{error.class}: #{error.message}")
+    apply_later
+  end
+
+  def apply_later
+    Memories::ChangeJob.perform_later(self)
+  end
+
+  # Validate, decide and write. Transient provider errors propagate so the caller can retry later.
+  def apply(budget: JOB_BUDGET)
+    return unless pending?
+
+    if (violation = self.class.violation_in(markdown))
+      reject(violation.rule, violation.message)
+    else
+      write(decide(budget))
+    end
+  rescue InvalidOutput => error
+    reject(:invalid_output, error.message)
+  rescue *PROVIDER_ERRORS
+    raise
+  rescue RubyLLM::Error => error
+    reject(:provider_error, error.class.name)
+  end
+
+  def reject(rule, message)
+    update!(status: :rejected, decision_reason: "#{rule}: #{message}")
+  end
+
+  private
+  def decide(budget)
+    return submitted_decision if web?
+
+    deadline = monotonic_now + budget
+    candidates
+    remaining = deadline - monotonic_now
+    raise BudgetExceeded, "Subject lookup used the whole budget" unless remaining.positive?
+
+    verify(request_timeout: remaining)
+  end
+
+  # People in the web editor decide for themselves: the page they wrote is the page saved.
+  def submitted_decision
+    Decision.new(kind:, target_slug:, markdown:, confidence: nil, model: nil,
+      reason: decision_reason || WEB_REASONS.fetch(kind)
+    )
+  end
+
+  def write(decision)
+    return update!(status: :rejected, decision_reason: decision.reason) if decision.kind == "reject"
+
+    if decision.confidence && decision.confidence < MINIMUM_CONFIDENCE
+      return reject(:low_confidence, decision.reason)
+    end
+    if (violation = self.class.violation_in(decision.markdown))
+      raise InvalidOutput, violation.to_s
+    end
+
+    page = page_for(decision)
+    seen_digest = page.content_digest
+    transaction do
+      lock!
+      next unless pending?
+
+      if page.persisted?
+        page.lock!
+        raise StalePage, "#{page.slug} changed meanwhile" if page.content_digest != seen_digest
+      end
+      page.update!(body: decision.markdown, applying_change: self)
+      archive_superseded_notes(page)
+      update!(status: :applied, memory: page, kind: decision.kind, decision_reason: decision.reason,
+        confidence: decision.confidence, model: decision.model
+      )
+    end
+  rescue ActiveRecord::RecordInvalid => error
+    raise unless error.record.is_a?(Memory)
+
+    reject(:invalid_page, error.record.errors.full_messages.to_sentence)
+  end
+
+  def page_for(decision)
+    return account.memories.build(creator: submitted_by) if decision.kind == "create"
+    return account.memories.find_by!(slug: decision.target_slug) if web?
+
+    page = candidates.find { |memory| memory.slug == decision.target_slug }
+    raise InvalidOutput, "#{decision.target_slug.inspect} isn't a candidate page" unless page
+
+    dropped = page.timeline_lines - Memory.list_items_under(decision.markdown, Memory::TIMELINE_HEADING)
+    raise InvalidOutput, "The new page drops timeline lines: #{dropped.first.strip}" if dropped.any?
+
+    page
+  end
+
+  # A decision that supersedes an older decision note retires it; nothing is deleted.
+  def archive_superseded_notes(page)
+    superseded = page.links.supersedes.resolved.select(:target_id)
+    account.memories.active.note.where(id: superseded).find_each(&:archived!)
+  end
+
+  def monotonic_now
+    Process.clock_gettime(Process::CLOCK_MONOTONIC)
+  end
+end

@@ -81,6 +81,8 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
 
     memory = @account.memories.find_by!(slug: "jane-doe")
     assert_equal memberships(:ada_personal), memory.creator
+    assert_equal [ "web", "create" ],
+      [ memory.memory_changes.sole.origin, memory.memory_changes.sole.kind ]
     assert_redirected_to account_memory_path(@account, memory)
   end
 
@@ -102,13 +104,26 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
     assert_select "[role=alert]", /Title can't be blank/
   end
 
-  test "editing a memory saves it directly and keeps the old state as a version" do
+  test "editing a memory submits a web change and keeps the old state as a version" do
     patch account_memory_path(@account, memories(:acme)),
       params: { memory: { body: page("Acme", "Acme now builds difference engines.") } }
 
     assert_redirected_to account_memory_path(@account, memories(:acme))
     assert_equal "Acme now builds difference engines.", memories(:acme).reload.summary
-    assert_equal 1, memories(:acme).versions.count
+    change = memories(:acme).memory_changes.sole
+    assert_equal [ "web", "edit", memberships(:ada_personal) ],
+      [ change.origin, change.kind, change.submitted_by ]
+    assert_equal change, memories(:acme).versions.sole.change
+  end
+
+  test "an edit that breaks a write rule shows the rule and changes nothing" do
+    patch account_memory_path(@account, memories(:acme)),
+      params: { memory: { body: page("Acme", "The admin password: hunter2") } }
+
+    assert_response :unprocessable_entity
+    assert_select "[role=alert]", /secret/
+    assert_select "textarea", /hunter2/
+    assert_equal "Acme builds analytical engines.", memories(:acme).reload.summary
   end
 
   test "another account's memories are not found" do

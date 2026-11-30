@@ -22,11 +22,13 @@ class MemoriesController < ApplicationController
   end
 
   def create
-    @memory = Current.account.memories.build(memory_params.merge(creator: Current.membership))
+    change = submit_change(kind: :create)
 
-    if @memory.save
-      redirect_to account_memory_path(Current.account, @memory)
+    if change.applied?
+      redirect_to account_memory_path(Current.account, change.memory)
     else
+      @memory = Current.account.memories.build(memory_params)
+      @memory.errors.add(:base, change.decision_reason)
       render :new, status: :unprocessable_entity
     end
   end
@@ -35,9 +37,13 @@ class MemoriesController < ApplicationController
   end
 
   def update
-    if @memory.update(memory_params)
+    change = submit_change(kind: :edit, target_slug: @memory.slug)
+
+    if change.applied?
       redirect_to account_memory_path(Current.account, @memory)
     else
+      @memory.body = memory_params[:body]
+      @memory.errors.add(:base, change.decision_reason)
       render :edit, status: :unprocessable_entity
     end
   end
@@ -49,5 +55,11 @@ class MemoriesController < ApplicationController
 
   def memory_params
     params.expect(memory: [ :body ])
+  end
+
+  def submit_change(**attributes)
+    Current.account.memory_changes.submit(origin: :web, submitted_by: Current.membership,
+      markdown: memory_params[:body], **attributes
+    )
   end
 end

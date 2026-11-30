@@ -17,7 +17,7 @@ class MemoriesTest < ApplicationSystemTestCase
     assert_text "Jane is CEO at"
 
     click_on "History"
-    click_on "Jane Doe before the change"
+    click_on "See what changed"
     assert_selector "del", text: "Jane is CTO at [[acme]]."
     click_on "Restore this version"
 

@@ -15,6 +15,10 @@ class Memories::RestorationsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to account_memory_path(@account, @memory)
     assert_equal "Acme builds analytical engines.", @memory.reload.summary
     assert_equal 2, @memory.versions.count
+    restoration = @memory.memory_changes.sole
+    assert_equal [ "web", "edit", memberships(:ada_personal) ],
+      [ restoration.origin, restoration.kind, restoration.submitted_by ]
+    assert_match(/\ARestored the version from /, restoration.decision_reason)
   end
 
   test "a version of another memory cannot be restored here" do

@@ -2,7 +2,7 @@ class Memories::VersionsController < ApplicationController
   include MemoryScoped
 
   def index
-    @versions = @memory.versions
+    @changes = @memory.memory_changes.applied.newest_first.includes(:version)
   end
 
   def show

@@ -49,13 +49,13 @@ Done when: tests with synthetic embeddings show a keyword-only hit (an invoice n
 
 ## Milestone 3: Write pipeline
 
-- [ ] Generate `Memory::Change` with the columns in the data model (string enums for `origin`, `kind`, `status`).
-- [ ] `Memory::Change::Validatable`: allowed frontmatter keys, known kind and relations, a source on every Facts and Timeline line (`http`/`https` link or `[Source: ...]` note), size limit, and secret patterns (API keys, passwords, card numbers). Each failure rejects with the rule's name.
-- [ ] Subject lookup: exact slug, title or alias, then the top three hybrid search results.
-- [ ] `bin/rails generate ruby_llm:schema MemoryChangeSchema` (`decision`: create, append, edit or reject; `target_slug`; `markdown`; `reason`; `confidence`) and a `MemoryWriterAgent` with instructions in `app/prompts/memory_writer_agent/instructions.txt.erb`. Re-validate the returned Markdown; invalid output rejects.
-- [ ] `change.apply`: one short transaction (no network inside it) that snapshots a version, writes the page, rebuilds links and derived fields; embedding after commit. Archive superseded decision notes instead of deleting.
-- [ ] Run inline with a 20-second budget for MCP and chat calls; on timeout or provider outage leave the change `pending` and let `Memories::ChangeJob` finish it. The web editor and restores submit changes too.
-- [ ] History view shows each change's origin, decision and reason.
+- [x] Generate `Memory::Change` with the columns in the data model (string enums for `origin`, `kind`, `status`).
+- [x] `Memory::Change::Validatable`: allowed frontmatter keys, known kind and relations, a source on every Facts and Timeline line (`http`/`https` link or `[Source: ...]` note), size limit, and secret patterns (API keys, passwords, card numbers). Each failure rejects with the rule's name.
+- [x] Subject lookup: exact slug, title or alias, then the top three hybrid search results.
+- [x] `bin/rails generate ruby_llm:schema MemoryChangeSchema` (`decision`: create, append, edit or reject; `target_slug`; `markdown`; `reason`; `confidence`) and a `MemoryWriterAgent` with instructions in `app/prompts/memory_writer_agent/instructions.txt.erb`. Re-validate the returned Markdown; invalid output rejects.
+- [x] `change.apply`: one short transaction (no network inside it) that snapshots a version, writes the page, rebuilds links and derived fields; embedding after commit. Archive superseded decision notes instead of deleting.
+- [x] Run inline with a 20-second budget for MCP and chat calls; on timeout or provider outage leave the change `pending` and let `Memories::ChangeJob` finish it. The web editor and restores submit changes too.
+- [x] History view shows each change's origin, decision and reason.
 
 Done when: tests (provider stubbed) cover each validation rule, a new fact landing on an existing page through an alias, create, append, an edit after a contradiction with the old text kept in a version, a superseded note archived, a rejection returning its reason with memory unchanged, invalid model output rejected, and the pending fallback finishing in the job.
 

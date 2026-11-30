@@ -3,21 +3,26 @@
 <section class="w-full max-w-3xl py-12">
   <%= link_to "← #{@memory.title}", account_memory_path(Current.account, @memory), class: "text-sm text-slate-600 hover:text-slate-900 #{ComponentsHelper::FOCUS_RING_CLASSES}" %>
   <h1 class="mt-4 text-2xl font-semibold tracking-tight text-slate-900">History of <%= @memory.title %></h1>
-  <p class="mt-2 text-slate-600">Every change keeps the page as it was before. Open a version to see what changed and restore it.</p>
+  <p class="mt-2 text-slate-600">Every change says where it came from and why. Each one keeps the page as it was before, so you can see what changed and restore it.</p>
 
-  <ul class="mt-8 divide-y divide-slate-200 border-y border-slate-200">
-    <li class="py-3 text-sm text-slate-700">
-      <span class="font-medium text-slate-900">Current page</span>, updated <%= time_tag @memory.updated_at, "#{time_ago_in_words(@memory.updated_at)} ago" %>
-    </li>
-    <% @versions.each do |version| %>
-      <li class="py-3 text-sm">
-        <%= link_to account_memory_version_path(Current.account, @memory, version), class: ComponentsHelper::LINK_CLASSES do %>
-          <%= version.title %> before the change <%= time_tag version.created_at, "#{time_ago_in_words(version.created_at)} ago" %>
+  <%= render "flash" %>
+
+  <ul id="changes" class="mt-8 divide-y divide-slate-200 border-y border-slate-200">
+    <% @changes.each do |change| %>
+      <li class="py-3 text-sm text-slate-700">
+        <p>
+          <span class="font-medium text-slate-900"><%= change.kind.humanize %></span>
+          from <%= MemoriesHelper::CHANGE_ORIGIN_LABELS.fetch(change.origin) %>,
+          <%= time_tag change.created_at, "#{time_ago_in_words(change.created_at)} ago" %>
+        </p>
+        <p class="mt-1 text-slate-600"><%= change.decision_reason %></p>
+        <% if change.version %>
+          <%= link_to "See what changed", account_memory_version_path(Current.account, @memory, change.version), class: "mt-1 inline-block #{ComponentsHelper::LINK_CLASSES}" %>
         <% end %>
       </li>
     <% end %>
   </ul>
-  <% if @versions.none? %>
-    <p class="mt-4 text-sm text-slate-500">No changes since the page was created.</p>
+  <% if @changes.none? %>
+    <p class="mt-4 text-sm text-slate-500">No recorded changes yet.</p>
   <% end %>
 </section>

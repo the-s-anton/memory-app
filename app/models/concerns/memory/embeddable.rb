@@ -4,6 +4,8 @@ module Memory::Embeddable
   EMBEDDING_DIMENSIONS = 1536
   # Stays under the embedding model's input window; the page itself is never cut.
   EMBEDDING_INPUT_LIMIT = 24_000
+  # Page embeddings run in a job; a slow provider can take its time there.
+  PAGE_EMBEDDING_TIMEOUT = 60
 
   included do
     has_neighbors :embedding, dimensions: EMBEDDING_DIMENSIONS
@@ -12,13 +14,14 @@ module Memory::Embeddable
   end
 
   class_methods do
-    def embedding_for(text)
-      RubyLLM.embed(text, dimensions: EMBEDDING_DIMENSIONS)
+    def embedding_for(text, timeout:)
+      RubyLLM.context { |config| config.request_timeout = timeout }
+        .embed(text, dimensions: EMBEDDING_DIMENSIONS)
     end
   end
 
   def embed
-    embedding = self.class.embedding_for(embedding_input)
+    embedding = self.class.embedding_for(embedding_input, timeout: PAGE_EMBEDDING_TIMEOUT)
     update_columns(embedding: embedding.vector, embedding_model: embedding.model)
   end
 

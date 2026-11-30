@@ -2,6 +2,13 @@ module Memory::Markdown
   extend ActiveSupport::Concern
 
   FRONTMATTER = /\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|\z)/m
+  FRONTMATTER_KEYS = %w[ title kind aliases ].freeze
+  HEADING = /\A[ \t]*\#{1,6}[ \t]+(.+?)[ \t#]*\z/
+  LIST_ITEM = /\A[ \t]*[-*][ \t]+\S/
+  FACTS_HEADING = "Facts"
+  TIMELINE_HEADING = "Timeline"
+  # Keeps every page small enough to read, embed and diff line by line in the history view.
+  BODY_LENGTH_LIMIT = 20_000
   SUMMARY_LENGTH = 160
   FALLBACK_SLUG = "memory"
   # Slugs that collide with memory routes (/memories/new would open the new-page form).
@@ -16,6 +23,7 @@ module Memory::Markdown
   MARKDOWN
 
   included do
+    validates :body, length: { maximum: BODY_LENGTH_LIMIT }
     validate :frontmatter_must_parse
 
     before_validation :copy_frontmatter, if: :body_changed?
@@ -27,22 +35,44 @@ module Memory::Markdown
     def slugify(text)
       text.parameterize.presence || FALLBACK_SLUG
     end
+
+    # The frontmatter of Markdown as a hash ({} without one), or nil when it isn't a YAML mapping.
+    def frontmatter_of(markdown)
+      yaml = markdown[FRONTMATTER, 1]
+      return {} unless yaml
+
+      parsed = YAML.safe_load(yaml)
+      parsed if parsed.is_a?(Hash)
+    rescue Psych::Exception
+      nil
+    end
+
+    # Markdown without its frontmatter.
+    def content_of(markdown)
+      markdown.sub(FRONTMATTER, "")
+    end
+
+    # The list lines under the named `##` sections, such as every Facts and Timeline line.
+    def list_items_under(markdown, *headings)
+      section = nil
+      content_of(markdown).lines(chomp: true).select do |line|
+        section = line[HEADING, 1] if line.match?(HEADING)
+        headings.include?(section) && line.match?(LIST_ITEM)
+      end
+    end
   end
 
-  # The frontmatter as a hash, or nil when it isn't a YAML mapping.
   def frontmatter
-    yaml = body.to_s[FRONTMATTER, 1]
-    return {} unless yaml
-
-    parsed = YAML.safe_load(yaml)
-    parsed if parsed.is_a?(Hash)
-  rescue Psych::Exception
-    nil
+    self.class.frontmatter_of(body.to_s)
   end
 
-  # The page without its frontmatter.
   def content
-    body.to_s.sub(FRONTMATTER, "")
+    self.class.content_of(body.to_s)
+  end
+
+  # Timeline lines are append-only: a later version of the page keeps every one of them.
+  def timeline_lines
+    self.class.list_items_under(body.to_s, TIMELINE_HEADING)
   end
 
   private

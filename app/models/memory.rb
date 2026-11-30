@@ -17,6 +17,8 @@ class Memory < ApplicationRecord
   belongs_to :creator, class_name: "Membership"
   belongs_to :merged_into, class_name: "Memory", optional: true
 
+  has_many :memory_changes, class_name: "Memory::Change", dependent: :delete_all
+
   validates :title, :body, presence: true
 
   scope :recently_updated, -> { order(updated_at: :desc, id: :desc) }

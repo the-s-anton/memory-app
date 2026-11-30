@@ -1,6 +1,7 @@
 class Memory::Version < ApplicationRecord
   belongs_to :memory
   belongs_to :account
+  belongs_to :change, class_name: "Memory::Change", optional: true
 
   # The page as the change that replaced this version left it.
   def replacement_body

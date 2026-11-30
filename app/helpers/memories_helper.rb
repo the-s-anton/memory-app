@@ -5,6 +5,12 @@ module MemoriesHelper
     "keyword" => "Keyword",
     "semantic" => "Meaning"
   }.freeze
+  CHANGE_ORIGIN_LABELS = {
+    "mcp" => "an assistant",
+    "chat" => "the in-app chat",
+    "web" => "the web editor",
+    "maintenance" => "nightly maintenance"
+  }.freeze
   HIGHLIGHT = /#{Memory::HIGHLIGHT_START}(.+?)#{Memory::HIGHLIGHT_STOP}/
 
   # Renders a page's Markdown with its [[references]] linked to resolved pages; raw HTML

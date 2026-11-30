@@ -5,15 +5,19 @@ class Memories::VersionsControllerTest < ActionDispatch::IntegrationTest
     sign_in_as users(:ada)
     @account = accounts(:ada_personal)
     @memory = memories(:acme)
-    @memory.update!(body: @memory.body.sub("analytical", "difference"))
+    @account.memory_changes.submit(origin: :web, kind: :edit, target_slug: @memory.slug,
+      submitted_by: memberships(:ada_personal),
+      markdown: @memory.body.sub("analytical", "difference")
+    )
   end
 
-  test "the history lists the page's versions" do
+  test "the history lists each change with its origin, decision and reason" do
     get account_memory_versions_path(@account, @memory)
 
     assert_response :success
     assert_select "h1", /History/
-    assert_select "li a[href=?]",
+    assert_select "#changes li", /Edit.*web editor.*Edited in the web editor/m
+    assert_select "#changes li a[href=?]",
       account_memory_version_path(@account, @memory, @memory.versions.sole)
   end
 

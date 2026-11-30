@@ -9,6 +9,8 @@ module Memory::Searchable
   TRIGRAM_THRESHOLD = 0.3
   # Cosine distance past which a page is unrelated to the query (similarity below 0.25).
   SEMANTIC_MAX_DISTANCE = 0.75
+  # Searches run in web requests and the 20-second write budget, not the provider's 300s default.
+  QUERY_EMBEDDING_TIMEOUT = 5
   SNIPPET_LENGTH = 300
   SEARCH_DICTIONARY = "english"
   # Private-use characters around highlighted words, so a page's own Markdown (`**bold**`)

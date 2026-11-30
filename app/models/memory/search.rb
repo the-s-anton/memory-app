@@ -52,7 +52,7 @@ class Memory::Search
 
   def semantic_candidate_ids
     @keyword_only = false
-    vector = Memory.embedding_for(query).vector
+    vector = Memory.embedding_for(query, timeout: Memory::QUERY_EMBEDDING_TIMEOUT).vector
     nearest = @memories.nearest_neighbors(:embedding, vector, distance: "cosine")
     nearest.limit(Memory::CANDIDATE_LIMIT).select(:id).to_a
       .select { |memory| memory.neighbor_distance <= Memory::SEMANTIC_MAX_DISTANCE }
