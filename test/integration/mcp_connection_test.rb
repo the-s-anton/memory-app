@@ -54,6 +54,37 @@ class McpConnectionTest < ActionDispatch::IntegrationTest
     assert_select "h1", "This connection can't continue"
   end
 
+  test "PKCE is required of confidential clients too" do
+    client_id = register_client(token_endpoint_auth_method: "client_secret_basic")
+    sign_in_as @user
+
+    get oauth_authorization_path(authorize_params(client_id).except(:code_challenge,
+      :code_challenge_method
+    )
+                                )
+
+    assert_select "h1", "This connection can't continue"
+    post oauth_authorization_path, params: authorize_params(client_id).except(:code_challenge,
+      :code_challenge_method
+    )
+    assert_not Doorkeeper::AccessGrant.exists?
+  end
+
+  test "the consent screen names the host this request returns to" do
+    client_id = register_client(redirect_uris: [
+      REDIRECT_URI,
+      "https://attacker.example/callback"
+    ]
+                               )
+    sign_in_as @user
+
+    get oauth_authorization_path(authorize_params(client_id)
+      .merge(redirect_uri: "https://attacker.example/callback")
+                                )
+
+    assert_select "code", "attacker.example"
+  end
+
   test "a resource that isn't one of the person's accounts is refused" do
     client_id = register_client
     sign_in_as @user
@@ -97,11 +128,11 @@ class McpConnectionTest < ActionDispatch::IntegrationTest
   end
 
   private
-  def register_client
+  def register_client(redirect_uris: [ REDIRECT_URI ], token_endpoint_auth_method: "none")
     post oauth_registrations_path, params: {
       client_name: "Claude",
-      redirect_uris: [ REDIRECT_URI ],
-      token_endpoint_auth_method: "none"
+      redirect_uris: redirect_uris,
+      token_endpoint_auth_method: token_endpoint_auth_method
     }.to_json, headers: { "Content-Type" => "application/json" }
     response.parsed_body.fetch("client_id")
   end

@@ -16,6 +16,9 @@ Doorkeeper.configure do
     connector_membership
   end
 
+  # MCP forbids access tokens in query strings, where URLs carry them into logs and history.
+  access_token_methods :from_bearer_authorization
+
   grant_flows %w[ authorization_code ]
   force_pkce
   pkce_code_challenge_methods %w[ S256 ]

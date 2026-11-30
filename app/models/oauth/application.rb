@@ -56,9 +56,4 @@ class OAuth::Application < ApplicationRecord
     uris
   end
   private_class_method :name_from, :redirect_uris_from
-
-  # The consent screen shows this beside the self-declared name, so a client can't pass as another.
-  def redirect_host
-    URI.parse(redirect_uri.lines.first.to_s.strip).host
-  end
 end

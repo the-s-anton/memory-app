@@ -3,6 +3,7 @@
 # person's membership there.
 class OAuth::AuthorizationsController < Doorkeeper::AuthorizationsController
   before_action :register_client_from_metadata_document, only: :new
+  before_action :require_pkce, only: %i[ new create ]
 
   rescue_from OAuth::Application::InvalidMetadata, ActiveRecord::RecordInvalid,
     with: :render_invalid_client
@@ -13,6 +14,17 @@ class OAuth::AuthorizationsController < Doorkeeper::AuthorizationsController
     @connector_membership ||= Current.user.memberships.includes(:account).find do |membership|
       account_mcp_url(membership.account) == params[:resource].to_s.chomp("/")
     end || render_unknown_resource
+  end
+
+  # Doorkeeper's force_pkce exempts confidential clients; OAuth 2.1 and MCP require PKCE of all.
+  def require_pkce
+    if params[:code_challenge].blank?
+      render :error, status: :bad_request, locals: {
+        error_response: Doorkeeper::OAuth::ErrorResponse.new(name: :invalid_request,
+          reason: :invalid_code_challenge
+        )
+      }
+    end
   end
 
   def render_unknown_resource

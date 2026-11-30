@@ -86,6 +86,12 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to account_memory_path(@account, memory)
   end
 
+  test "submitted Markdown is filtered from the request log" do
+    post account_memories_path(@account), params: { memory: { body: page("Jane Doe", "CTO.") } }
+
+    assert_equal "[FILTERED]", request.filtered_parameters.dig("memory", "body")
+  end
+
   test "a memory titled like a route word still opens its own page" do
     post account_memories_path(@account),
       params: { memory: { body: page("New", "A fresh start.") } }

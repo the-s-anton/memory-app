@@ -172,4 +172,29 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
     assert_equal Memory.index_for(@account), resource.dig("result", "contents", 0, "text")
     assert_equal MemoryAssistantPrompt::TEXT, prompt.dig("result", "messages", 0, "content", "text")
   end
+
+  test "a token in the query string is not accepted" do
+    post account_mcp_path(@account, access_token: @token),
+      params: { jsonrpc: "2.0", id: 1, method: "tools/list" }.to_json,
+      headers: { "Content-Type" => "application/json" }
+
+    assert_response :unauthorized
+  end
+
+  test "a write-only token can't read the index resource" do
+    write_only = connector_token(@membership, scopes: "memory:write")
+
+    resources = mcp_call(@account, write_only, "resources/list").dig("result", "resources")
+    assert_empty resources
+    read = mcp_call(@account, write_only, "resources/read", { uri: "memory://index" })
+    assert_empty Array(read.dig("result", "contents"))
+  end
+
+  test "submitted markdown is filtered from the request log" do
+    call_tool(@account, @token, "memories_create",
+      { markdown: "---\ntitle: K\n---\nSecret plans." }
+    )
+
+    assert_equal "[FILTERED]", request.filtered_parameters.dig("params", "arguments", "markdown")
+  end
 end

@@ -50,7 +50,7 @@ class Accounts::McpController < ActionController::API
       instructions: MemoryAssistantPrompt::TEXT,
       tools: TOOLS.select { |tool| doorkeeper_token.includes_scope?(tool.required_scope) },
       prompts: [ MemoryAssistantPrompt ],
-      resources: [ Memories::IndexResource ],
+      resources: readable? ? [ Memories::IndexResource ] : [],
       server_context: {
         membership: @membership,
         url_options: {
@@ -60,6 +60,10 @@ class Accounts::McpController < ActionController::API
         }
       }
     )
+  end
+
+  def readable?
+    doorkeeper_token.includes_scope?(Rails.configuration.x.oauth_scopes.fetch(:read))
   end
 
   def auth_info
