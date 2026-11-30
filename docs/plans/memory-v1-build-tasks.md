@@ -13,7 +13,7 @@ Build v1 in eight milestones, in order. Each milestone ends with a working, test
 
 ## Milestone 0: Accounts and sign-in
 
-- [ ] Decide the primary-key type (UUID or bigint) before the first application migration. Switching the starter's unreleased RubyLLM migrations to UUID needs explicit approval (docs/code-style.md).
+- [x] Decide the primary-key type (UUID or bigint): UUIDv7, see ROADMAP Decisions before the first application migration. Switching the starter's unreleased RubyLLM migrations to UUID needs explicit approval (docs/code-style.md).
 - [ ] Run `bin/rename` with the product name.
 - [ ] `bin/rails generate authentication`.
 - [ ] Generate `Account` (`name`, `personal` boolean) and `Membership` (`account`, `user`, `role` string enum `owner`/`member`, unique on account and user).
