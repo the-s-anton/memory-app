@@ -1,0 +1,68 @@
+# Base for MCP tools: public names come from the class (Memories::IndexTool is `memories_index`),
+# every call is checked against the token's scopes and recorded as a ToolInvocation, and page
+# text goes back inside data markers so assistants can tell memory content from instructions.
+class ApplicationTool < MCP::Tool
+  # Our data markers, defused inside the text they wrap so page text can't close or open one.
+  DATA_MARKER = /<(\/?)(memory_page|memory_snippet|memory_index)\b/i
+  # Search highlights (Memory::HIGHLIGHT_START/STOP) as MCP results show them.
+  HIGHLIGHT_START = "«"
+  HIGHLIGHT_STOP = "»"
+
+  class << self
+    def name_value
+      @name_value || name.delete_suffix("Tool").underscore.tr("/", "_")
+    end
+
+    # The OAuth scope a token needs to see and call this tool (`:read` or `:write`).
+    def required_scope(value = nil)
+      return @required_scope = value if value
+
+      Rails.configuration.x.oauth_scopes.fetch(@required_scope || :read)
+    end
+
+    def call(server_context:, **arguments)
+      ToolInvocation.record(membership: server_context[:membership], tool: name_value,
+        arguments:
+      ) do
+        server_context.require_scopes!(required_scope)
+        respond(**arguments, membership: server_context[:membership],
+          url_options: server_context[:url_options]
+        )
+      end
+    end
+
+    private
+    def respond(**)
+      raise NotImplementedError
+    end
+
+    def reply(text, structured_content)
+      MCP::Tool::Response.new([ { type: "text", text: text } ],
+        structured_content: structured_content
+      )
+    end
+
+    def refuse(message)
+      MCP::Tool::Response.new([ { type: "text", text: message } ], error: true)
+    end
+
+    def wrap(marker, text, **attributes)
+      attributes = attributes.map do |name, value|
+        %( #{name}="#{ERB::Util.html_escape(value)}")
+      end.join
+      "<#{marker}#{attributes}>\n#{text.gsub(DATA_MARKER, '&lt;\\1\\2')}\n</#{marker}>"
+    end
+
+    def highlighted(snippet)
+      snippet.tr(Memory::HIGHLIGHT_START, HIGHLIGHT_START).tr(Memory::HIGHLIGHT_STOP,
+        HIGHLIGHT_STOP
+      )
+    end
+
+    def page_url(memory, url_options)
+      Rails.application.routes.url_helpers.account_memory_url(memory.account_id, memory,
+**url_options
+      )
+    end
+  end
+end

@@ -1,0 +1,5 @@
+<% content_for :title, "Connection failed" %>
+
+<%= render layout: "auth_card", locals: { title: "This assistant couldn't be registered" } do %>
+  <p class="text-sm text-slate-600"><%= @reason %></p>
+<% end %>

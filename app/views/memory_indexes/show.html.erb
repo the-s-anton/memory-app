@@ -9,6 +9,15 @@
     most recently updated first, up to <%= number_with_delimiter(Memory::INDEX_LIMIT) %> pages.
   </p>
 
+  <div id="connector" class="mt-8 rounded-md border border-slate-200 p-4">
+    <h2 class="text-sm font-medium text-slate-900">Connect an assistant</h2>
+    <p class="mt-1 text-sm text-slate-600">
+      Add this URL as a custom connector in Claude, ChatGPT or Claude Code, then sign in once.
+      It reaches <%= Current.account.name %> only.
+    </p>
+    <code class="mt-2 block overflow-x-auto rounded-md bg-slate-50 px-3 py-2 font-mono text-sm text-slate-800"><%= account_mcp_url(Current.account) %></code>
+  </div>
+
   <% if @index.present? %>
     <pre class="mt-8 overflow-x-auto rounded-md border border-slate-200 bg-slate-50 p-4 font-mono text-sm text-slate-800"><%= @index %></pre>
   <% else %>

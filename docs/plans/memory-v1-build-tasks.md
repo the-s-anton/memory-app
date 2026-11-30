@@ -61,12 +61,12 @@ Done when: tests (provider stubbed) cover each validation rule, a new fact landi
 
 ## Milestone 4: MCP server
 
-- [ ] `bundle add doorkeeper mcp`. Doorkeeper with authorization code and PKCE (S256) required; resource owner = membership; scopes `memory:read`, `memory:write`; consent screen names the account.
-- [ ] `OAuth::RegistrationsController` (Dynamic Client Registration) and support for client ID metadata documents; `/.well-known/oauth-authorization-server` and protected-resource metadata for each account's MCP URL; check Doorkeeper's own metadata route doesn't shadow ours.
-- [ ] `Accounts::McpController#create` at `/accounts/:account_id/mcp`, passing requests to the `mcp` server in stateless mode; rejects tokens whose membership belongs to another account; `rate_limit` here and on registration.
-- [ ] `ApplicationTool` deriving public names from class names. `Memories::IndexTool` (index without a query, hybrid search with one), `Memories::GetTool`, `Memories::CreateTool` (submits a `Memory::Change` and returns applied or rejected with the reason).
-- [ ] Publish the index as the MCP resource `memory://index` and the assistant prompt from the tech plan as an MCP prompt.
-- [ ] Generate `ToolInvocation`; record every tool call.
+- [x] `bundle add doorkeeper mcp`. Doorkeeper with authorization code and PKCE (S256) required; resource owner = membership; scopes `memory:read`, `memory:write`; consent screen names the account.
+- [x] `OAuth::RegistrationsController` (Dynamic Client Registration) and support for client ID metadata documents; `/.well-known/oauth-authorization-server` and protected-resource metadata for each account's MCP URL; check Doorkeeper's own metadata route doesn't shadow ours.
+- [x] `Accounts::McpController#create` at `/accounts/:account_id/mcp`, passing requests to the `mcp` server in stateless mode; rejects tokens whose membership belongs to another account; `rate_limit` here and on registration.
+- [x] `ApplicationTool` deriving public names from class names. `Memories::IndexTool` (index without a query, hybrid search with one), `Memories::GetTool`, `Memories::CreateTool` (submits a `Memory::Change` and returns applied or rejected with the reason).
+- [x] Publish the index as the MCP resource `memory://index` and the assistant prompt from the tech plan as an MCP prompt.
+- [x] Generate `ToolInvocation`; record every tool call.
 
 Done when: tests cover registration, discovery documents, cross-account token rejection, missing scope, and each tool's output shape; the connector works by hand in Claude, ChatGPT and Claude Code (results noted in the pull request).
 

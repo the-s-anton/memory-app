@@ -7,6 +7,8 @@ Rails.application.routes.draw do
   scope "accounts/:account_id", as: :account do
     root "memories#index"
     resource :memory_index, path: "index", only: :show, controller: "memory_indexes"
+    # MCP over stateless Streamable HTTP: POST carries JSON-RPC; GET answers 405 (no SSE stream).
+    resource :mcp, only: %i[ show create ], controller: "accounts/mcp"
 
     resources :memories, except: %i[ index destroy ] do
       scope module: :memories do
@@ -17,6 +19,23 @@ Rails.application.routes.draw do
   end
 
   resources :magic_links, only: %i[ new create ]
+
+  namespace :oauth do
+    resources :registrations, only: :create
+  end
+
+  use_doorkeeper do
+    controllers authorizations: "oauth/authorizations"
+    skip_controllers :applications, :authorized_applications, :token_info
+  end
+
+  # OAuth discovery (RFC 8414, RFC 9728). Doorkeeper defines no well-known routes of its own.
+  scope ".well-known" do
+    resource :oauth_authorization_server, path: "oauth-authorization-server", only: :show,
+      controller: "oauth/authorization_servers"
+    get "oauth-protected-resource/accounts/:account_id/mcp",
+      to: "accounts/mcp/protected_resources#show", as: :account_mcp_protected_resource
+  end
 
   get "up" => "rails/health#show", as: :rails_health_check
   root "home#index"

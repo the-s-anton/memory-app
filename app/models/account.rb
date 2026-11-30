@@ -6,6 +6,7 @@ class Account < ApplicationRecord
   # Memories and changes go first: they point at memberships.
   has_many :memories, dependent: :destroy
   has_many :memory_changes, class_name: "Memory::Change", dependent: :delete_all
+  has_many :tool_invocations, dependent: :delete_all
   has_many :memberships, dependent: :destroy
   has_many :users, through: :memberships
 

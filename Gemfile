@@ -83,3 +83,6 @@ gem "neighbor", "~> 1.2"
 gem "commonmarker", "~> 3.0"
 
 gem "pg_search", "~> 2.4"
+
+gem "doorkeeper", "~> 5.9"
+gem "mcp", "~> 1.12"

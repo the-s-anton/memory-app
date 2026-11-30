@@ -1,0 +1,27 @@
+<% content_for :title, "Connect #{@pre_auth.client.name}" %>
+<% account = current_resource_owner.account %>
+
+<%= render layout: "auth_card", locals: { title: "Connect #{@pre_auth.client.name} to #{account.name}" } do %>
+  <p class="text-sm text-slate-600">
+    <strong class="font-medium text-slate-900"><%= @pre_auth.client.name %></strong>
+    (returning to <code><%= @pre_auth.client.application.redirect_host %></code>) is asking to use
+    your <strong class="font-medium text-slate-900"><%= account.name %></strong> memory. It will not reach your other accounts.
+  </p>
+
+  <ul class="mt-6 space-y-2 text-sm text-slate-700">
+    <% @pre_auth.scopes.each do |scope| %>
+      <li class="flex gap-2"><span aria-hidden="true">•</span><%= t scope, scope: %i[ doorkeeper scopes ] %></li>
+    <% end %>
+  </ul>
+
+  <div class="mt-8 flex gap-2">
+    <%= form_tag oauth_authorization_path, method: :post do %>
+      <%= render "hidden_fields", pre_auth: @pre_auth %>
+      <%= submit_tag "Allow", class: ComponentsHelper::PRIMARY_BUTTON_CLASSES %>
+    <% end %>
+    <%= form_tag oauth_authorization_path, method: :delete do %>
+      <%= render "hidden_fields", pre_auth: @pre_auth %>
+      <%= submit_tag "Deny", class: ComponentsHelper::SECONDARY_BUTTON_CLASSES %>
+    <% end %>
+  </div>
+<% end %>

@@ -12,6 +12,12 @@ class MemoryIndexesControllerTest < ActionDispatch::IntegrationTest
     assert_select "pre", "acme · company · Acme · Acme builds analytical engines."
   end
 
+  test "the index shows the account's connector URL" do
+    get account_memory_index_path(accounts(:analytical_engine))
+
+    assert_select "#connector code", account_mcp_url(accounts(:analytical_engine))
+  end
+
   test "another person's account index is not found" do
     get account_memory_index_path(accounts(:grace_personal))
 

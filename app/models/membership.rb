@@ -6,6 +6,8 @@ class Membership < ApplicationRecord
   belongs_to :account
   belongs_to :user
 
+  has_many :tool_invocations, dependent: :delete_all
+
   validates :user, uniqueness: { scope: :account }
 
   scope :alphabetically, -> {
