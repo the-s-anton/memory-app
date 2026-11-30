@@ -71,7 +71,7 @@ gem "dotenv-rails", "~> 3.2", groups: [ :development, :test ]
 
 gem "letter_opener", "~> 1.10", group: :development
 
-gem "webmock", "~> 3.34", group: :test, require: "webmock/minitest"
+gem "webmock", "~> 3.42", group: :test, require: "webmock/minitest"
 
 gem "aws-sdk-s3", "~> 1.235", require: false
 
