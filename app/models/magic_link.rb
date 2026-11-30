@@ -20,6 +20,7 @@ class MagicLink < ApplicationRecord
 
   def consume
     destroy!
+    # Falls back to create_or_find_by!, so a concurrent first sign-in finds the winner's row.
     User.find_or_create_by!(email_address: email_address)
   end
 end

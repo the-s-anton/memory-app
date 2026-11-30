@@ -5,7 +5,9 @@ class User < ApplicationRecord
   has_many :memberships, dependent: :destroy
   has_many :accounts, through: :memberships
 
-  validates :email_address, presence: true, uniqueness: true
+  # Uniqueness lives in the unique index only: a validation query can see a concurrent
+  # sign-up's row and raise instead of letting MagicLink#consume find it.
+  validates :email_address, presence: true
 
   after_create :create_personal_account
 
