@@ -22,7 +22,10 @@ module Memory::Embeddable
 
   def embed
     embedding = self.class.embedding_for(embedding_input, timeout: PAGE_EMBEDDING_TIMEOUT)
-    update_columns(embedding: embedding.vector, embedding_model: embedding.model)
+    # Touching updated_at puts the page back in front of nightly maintenance's neighbour check.
+    update_columns(embedding: embedding.vector, embedding_model: embedding.model,
+      updated_at: Time.current
+    )
   end
 
   private

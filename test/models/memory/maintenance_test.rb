@@ -178,7 +178,12 @@ class Memory::MaintenanceTest < ActiveSupport::TestCase
       ),
       merge_json(same_subject: true, confidence: 0.95,
         merged_markdown: MERGED_JANE.sub(" [Source: Ada, 2026-11-25]", "")
-      )
+      ),
+      merge_json(same_subject: true, confidence: 0.95,
+        merged_markdown: MERGED_JANE.sub(/^- \[role\] Pastry.*\n/, "")
+      ),
+      merge_json(same_subject: true, confidence: 0.95, merged_markdown: ""),
+      merge_json(same_subject: false, confidence: 0.9, merged_markdown: "", reason: "")
     ].each do |reply|
       stub_replies reply
       @account.update!(memories_maintained_at: nil)
@@ -206,6 +211,81 @@ class Memory::MaintenanceTest < ActiveSupport::TestCase
     assert_equal atlas, billing.reload.merged_into
     assert_equal [ "Billing rewrite" ], atlas.reload.aliases
     assert hiring.reload.active?
+  end
+
+  test "different people whose text matches are not merged without the model and an identifier" do
+    bob = create_page("Bob Smith", "Met at the Rails meetup.", kind: "person")
+    alice = travel(1.hour) do
+      create_page("Alice Jones", "Met at the Rails meetup.", kind: "person")
+    end
+    stub_merge(same_subject: false, confidence: 0.9, merged_markdown: "")
+
+    maintain
+
+    assert [ bob, alice ].all? { |page| page.reload.active? }
+  end
+
+  test "pairs left unchecked when a run reaches its model call limit are checked next run" do
+    create_janes
+    atlas = create_page("Atlas", "Atlas rebuilds billing.", kind: "project")
+    travel(1.hour) { create_page("Atlas", "A hiking app.", kind: "project") }
+    stub_merge(same_subject: false, confidence: 0.9, merged_markdown: "")
+    stub_const(Memory::Maintenance, :PAIR_CHECKS_PER_RUN, 1) do
+      travel(2.hours) { maintain }
+      assert_equal 1, @account.memory_pair_decisions.count
+
+      travel(1.day) { maintain }
+      assert_equal 2, @account.memory_pair_decisions.count
+    end
+    assert atlas.reload.active?
+  end
+
+  test "a page embedded after a run gets its neighbours checked next run" do
+    atlas = create_page("Project Atlas", "Atlas rebuilds billing.", kind: "project")
+    billing = travel(1.hour) { create_page("Billing rewrite", "Ships in Q1.", kind: "project") }
+    travel(2.hours) { maintain }
+
+    travel(3.hours) do
+      stub_embeddings([ atlas, billing ].to_h do
+        [ it.send(:embedding_input), synthetic_vector(0) ]
+      end
+                     )
+      [ atlas, billing ].each(&:embed)
+      stub_merge(same_subject: false, confidence: 0.9, merged_markdown: "")
+      maintain
+    end
+
+    assert_equal 1, @account.memory_pair_decisions.count
+  end
+
+  test "a related link that can't be written is not remembered as decided" do
+    cto, chef = create_janes
+    padding = "x" * (Memory::BODY_LENGTH_LIMIT - chef.body.length - 5)
+    chef.update_columns(body: chef.body.sub("Jane is a pastry chef",
+      "#{padding} Jane is a pastry chef"
+    )
+                       )
+    stub_merge(same_subject: true, confidence: 0.6, merged_markdown: MERGED_JANE)
+
+    maintain
+
+    assert_empty chef.reload.links.related_to
+    assert_not Memory::PairDecision.exists?(memory: [ cto, chef ])
+  end
+
+  test "a shared company page or a reporter's source link doesn't identify a person" do
+    [
+      "- [employer] https://linkedin.com/company/acme [Source: Ada, 2026-11-25]\n",
+      "- [hobby] Climbing ([source](https://linkedin.com/in/ada-reporter))\n"
+    ].each do |fact|
+      cto, chef = create_janes(fact:)
+      stub_merge(same_subject: true, confidence: 0.95, merged_markdown: MERGED_JANE)
+
+      maintain
+
+      assert [ cto, chef ].all? { |page| page.reload.active? }, fact
+      Memory.where(id: [ cto, chef ]).destroy_all
+    end
   end
 
   test "link repair resolves links whose page now exists" do

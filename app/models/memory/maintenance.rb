@@ -23,12 +23,18 @@ class Memory::Maintenance
     @pair_checks = 0
   end
 
-  # Pages changed during a run are checked again next run.
+  # Pages changed during a run are checked again next run, and so are the pages a run didn't
+  # finish because it reached PAIR_CHECKS_PER_RUN.
   def run
     started_at = Time.current
-    changed_pages.find_each { |page| check(page) }
+    resume_from = nil
+    changed_pages.find_each(cursor: %i[ updated_at id ]) do |page|
+      changed_at = page.updated_at
+      check(page)
+      break resume_from = changed_at if @pair_checks_exhausted
+    end
     repair_links
-    account.update!(memories_maintained_at: started_at)
+    account.update!(memories_maintained_at: resume_from || started_at)
   end
 
   private
@@ -66,19 +72,30 @@ class Memory::Maintenance
   end
 
   def compare(older, newer)
-    if older.content_digest == newer.content_digest
+    if same_content?(older, newer)
       if merge(newer, into: older, markdown: older.body,
         reason: "Same content as [[#{older.slug}]]"
       )
         record(older, newer, :merged, "Same content")
       end
-    elsif !decisions.decided?(older, newer) && @pair_checks < PAIR_CHECKS_PER_RUN
+    elsif decisions.decided?(older, newer)
+      nil
+    elsif @pair_checks < PAIR_CHECKS_PER_RUN
       @pair_checks += 1
       decide(older, newer, ask(older, newer))
+    else
+      @pair_checks_exhausted = true
     end
-  rescue InvalidAnswer => error
+  rescue InvalidAnswer, Memory::Change::StalePage => error
     pair = "#{older.slug} and #{newer.slug}"
     Rails.logger.info("Maintenance left #{pair} as they are: #{error.message}")
+  end
+
+  # Identical text merges without the model, unless it's empty or the pages are people or
+  # companies without a shared identifier: two people can share a one-line page.
+  def same_content?(older, newer)
+    older.content_digest == newer.content_digest && older.content.present? &&
+      older.mergeable_with?(newer)
   end
 
   # The model says whether they're one subject; people and companies also need a shared identifier.
@@ -90,8 +107,7 @@ class Memory::Maintenance
         confidence: answer.confidence, model: answer.model
       )
       record(older, newer, :merged, answer.reason) if merged
-    else
-      link(newer, older, answer.reason)
+    elsif link(newer, older, answer.reason)
       record(older, newer, :related, answer.reason)
     end
   end
@@ -127,6 +143,7 @@ class Memory::Maintenance
       merged_markdown,
       reason
     ].all?(String)
+    raise InvalidAnswer, "the reason is empty" if reason.blank?
     raise InvalidAnswer, "confidence must be between 0 and 1" unless confidence.is_a?(Numeric) &&
       confidence.between?(0, 1)
 
@@ -138,12 +155,11 @@ class Memory::Maintenance
   # Submitted through the write pipeline; true once the duplicate is archived into the survivor.
   def merge(duplicate, into:, markdown:, reason:, confidence: nil, model: nil)
     markdown = Memory.merged_markdown(markdown, survivor: into, duplicate:)
-    kept = Memory.list_items_under(markdown, Memory::TIMELINE_HEADING)
-    dropped = into.timeline_lines + duplicate.timeline_lines - kept
-    if dropped.any?
-      raise InvalidAnswer,
-        "the merged page drops timeline lines: #{dropped.first.strip}"
-    end
+    raise InvalidAnswer, "the merged page is empty" if Memory.content_of(markdown).blank?
+
+    dropped = [ into, duplicate ].flat_map { |page| evidence_lines(page.body) } -
+      evidence_lines(markdown)
+    raise InvalidAnswer, "the merged page drops evidence: #{dropped.first.strip}" if dropped.any?
 
     seen_digests = [ into.content_digest, duplicate.content_digest ]
     Memory.transaction do
@@ -158,14 +174,23 @@ class Memory::Maintenance
     end
   end
 
+  # Every Facts and Timeline line of both pages, which a merge must keep word for word.
+  def evidence_lines(markdown)
+    Memory.list_items_under(markdown, Memory::FACTS_HEADING, Memory::TIMELINE_HEADING)
+  end
+
+  # True once the pages are linked, so a rejected edit leaves the pair to be checked again.
   def link(newer, older, reason)
-    return if Memory::Link.related_to.where(source: newer, target: older)
+    return true if Memory::Link.related_to.where(source: newer, target: older)
       .or(Memory::Link.related_to.where(source: older, target: newer)).exists?
 
-    account.memory_changes.create!(origin: :maintenance, kind: :edit, target_slug: newer.slug,
+    change = account.memory_changes.create!(origin: :maintenance, kind: :edit,
+      target_slug: newer.slug,
       markdown: Memory.with_relation(newer.body, Memory::Link::RELATIONS[:related_to], older.slug),
       decision_reason: "Kept apart from [[#{older.slug}]]: #{reason}"
-    ).apply
+    )
+    change.apply
+    change.applied?
   end
 
   def record(older, newer, outcome, reason)

@@ -1,6 +1,7 @@
 # The identifiers that tell two people or two companies with the same name apart: email
 # addresses, a company's domain and profile URLs, found in aliases and page text. Who reported a
-# fact is not an identifier of its subject, so `[Source: ...]` notes are left out.
+# fact is not an identifier of its subject, so `[Source: ...]` notes and `([source](url))` links
+# are left out.
 #
 # The role mailbox and free mail lists come from GBrain (MIT, github.com/garrytan/gbrain,
 # src/core/entities/duplicates.ts).
@@ -16,7 +17,12 @@ module Memory::Identifiable
      (?:x|twitter)\.com/[^/\s?#()\[\]]+)
   }xi
   DOMAIN_ALIAS = %r{\A(?:https?://)?(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,})/?\z}i
-  SOURCE_NOTE = /\[Source:[^\]\n]+\]/i
+  SOURCES = Regexp.union(/\[Source:[^\]\n]+\]/i, %r{\(\[[^\]\n]*\]\(https?://[^\s)]+\)\)}i)
+  # A person page names their employer's page and a company page its people's: neither identifies.
+  OTHER_KIND_PROFILE = {
+    "person" => %r{\Alinkedin\.com/company/},
+    "company" => %r{\Alinkedin\.com/in/}
+  }.freeze
   # Shared inboxes say nothing about which person a page is about.
   ROLE_MAILBOXES = %w[
     team
@@ -79,9 +85,10 @@ module Memory::Identifiable
   def identifiers
     return Set.new if IDENTIFIED_KINDS.exclude?(kind)
 
-    text = [ *aliases, content.gsub(SOURCE_NOTE, "") ].join("\n")
+    text = [ *aliases, content.gsub(SOURCES, "") ].join("\n")
     emails = text.scan(EMAIL).map(&:downcase).uniq
-    profiles = text.scan(PROFILE_URL).flatten.map { |url| "profile:#{url.downcase}" }
+    profiles = text.scan(PROFILE_URL).flatten.map(&:downcase)
+      .grep_v(OTHER_KIND_PROFILE.fetch(kind)).map { |url| "profile:#{url}" }
 
     (profiles + (company? ? company_domains(emails) : person_emails(emails))).to_set
   end
