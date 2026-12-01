@@ -22,8 +22,10 @@ Fly runs `bin/rails db:prepare` once as release_command before rollout. The Dock
 entrypoint does not independently run migrations on every web/worker boot.
 The web process uses Thruster on port 8080 in front of Puma; worker runs bin/jobs.
 Keep at least one worker running; HTTP auto-start does not wake a stopped worker.
-After creation confirm `fly scale count web=1 worker=1 -a YOUR_APP` and inspect status.
-One web and worker process are a starting size, not a high availability guarantee.
+After creation run `fly scale count web=2 worker=1 -a YOUR_APP` and inspect status.
+Two always-on 1GB web machines with rolling deploys keep the app up through deploys and
+single-machine restarts; the worker restarts whenever its process exits. Queued jobs
+wait out a worker restart, so one worker is enough at this size.
 
 Budget database connections across web processes, job processes, scheduler and
 console/release operations. Default pool is 5 per process; worker threads are 3.

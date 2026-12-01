@@ -12,6 +12,10 @@ swap_size_mb = 512
 
 [deploy]
   release_command = "bin/rails db:prepare"
+  # Replace one machine at a time and wait for its /up check before the next, so with two
+  # web machines one always serves traffic during a deploy.
+  strategy = "rolling"
+  max_unavailable = 1
 
 [env]
   THRUSTER_HTTP_PORT = "8080"
@@ -28,9 +32,11 @@ swap_size_mb = 512
 [http_service]
   internal_port = 8080
   force_https = true
-  auto_stop_machines = "stop"
+  # Never stop idle web machines: a cold start drops the first requests, and MCP clients
+  # time out on it. Run two (`fly scale count web=2`) so deploys and restarts never go dark.
+  auto_stop_machines = "off"
   auto_start_machines = true
-  min_machines_running = 1
+  min_machines_running = 2
   processes = ["web"]
 
   [[http_service.checks]]
@@ -40,7 +46,15 @@ swap_size_mb = 512
     method = "GET"
     path = "/up"
 
+# The worker has no HTTP service, so nothing restarts it on a health check; restart it
+# whenever its process exits, for any reason.
+[[restart]]
+  policy = "always"
+  retries = 10
+  processes = ["worker"]
+
+# 512MB froze under the reranker and embedding batches on 2026-12-01.
 [[vm]]
-  memory = "512mb"
+  memory = "1gb"
   cpu_kind = "shared"
   cpus = 1
