@@ -162,6 +162,19 @@ class Memory::ChangeTest < ActiveSupport::TestCase
     end
   end
 
+  test "the writer learns who submitted and through what, so a stated fact has a source" do
+    with_writer_reply(decision_json("reject", "", "", "Chatter")) { }
+
+    @account.memory_changes.submit(origin: :mcp, submitted_by: @membership,
+      markdown: about_jane("Jane moved to Lisbon.")
+    )
+
+    assert_requested(:post, "https://api.openai.com/v1/responses") do |request|
+      prompt = JSON.parse(request.body).dig("input", 0, "content")
+      prompt.include?(%(submitted_by="ada" via="an assistant over MCP"))
+    end
+  end
+
   test "a rejection returns its reason and leaves memory unchanged" do
     stub_decision("reject", "", "", "Transient chatter about the weather")
 

@@ -9,6 +9,8 @@ module Memory::Change::Verifiable
   LOOKUP_QUERY_LENGTH = 200
   # Our data markers, defused inside the text they wrap so it can't close or open one.
   DATA_MARKER = /<(\/?)(submission|candidate_page)\b/i
+  # How the writer names the surface a submission came through in its [Source: who via where] note.
+  SURFACES = { "mcp" => "an assistant over MCP", "chat" => "the in-app chat" }.freeze
 
   # Exact slug, title or alias matches first, then the top hybrid search results. The writer
   # model reads every candidate, so the search skips its reranker.
@@ -44,12 +46,18 @@ module Memory::Change::Verifiable
       "<candidate_page slug=\"#{ERB::Util.h(page.slug)}\">\n#{defused(page.body)}\n</candidate_page>"
     end
     <<~PROMPT
-      <submission target_slug="#{ERB::Util.h(target_slug)}" source_url="#{ERB::Util.h(source_url)}">
+      <submission target_slug="#{ERB::Util.h(target_slug)}" source_url="#{ERB::Util.h(source_url)}" submitted_by="#{ERB::Util.h(submitter_name)}" via="#{SURFACES.fetch(origin)}">
       #{defused(markdown)}
       </submission>
 
       #{pages.join("\n\n").presence || "No candidate pages."}
     PROMPT
+  end
+
+  # Users have no display name; the address's local part names them in sources without
+  # sending or storing the full address.
+  def submitter_name
+    submitted_by.user.email_address.split("@").first
   end
 
   def defused(text)
