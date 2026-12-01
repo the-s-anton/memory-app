@@ -40,10 +40,6 @@ Rails.application.configure do
   config.active_storage.service = :s3
   config.action_mailer.delivery_method = :twilio_email
   config.action_mailer.raise_delivery_errors = true
-  config.action_mailer.twilio_email_settings = {
-    api_key_sid: ENV["TWILIO_API_KEY_SID"],
-    api_key_secret: ENV["TWILIO_API_KEY_SECRET"]
-  }
   config.i18n.fallbacks = true
   config.active_record.dump_schema_after_migration = false
   config.active_record.attributes_for_inspect = [ :id ]

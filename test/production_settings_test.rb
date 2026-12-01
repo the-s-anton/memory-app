@@ -16,9 +16,12 @@ class ProductionSettingsTest < Minitest::Test
     "OPENAI_API_KEY" => "not-a-real-key"
   }.freeze
 
+  # Loading the mailer applies config.action_mailer, as a booting server does.
+  BOOT_CHECK = "ActionMailer::Base.delivery_method; puts 'Settings accepted'"
+
   def boot(overrides)
     Open3.capture2e(SETTINGS.merge(overrides), RbConfig.ruby,
-      File.join(ROOT, "bin/rails"), "runner", "puts 'Settings accepted'", chdir: ROOT
+      File.join(ROOT, "bin/rails"), "runner", BOOT_CHECK, chdir: ROOT
     )
   end
 
@@ -34,6 +37,12 @@ class ProductionSettingsTest < Minitest::Test
     refute status.success?
     assert_includes output, "Missing production settings: OPENAI_API_KEY"
     refute_includes output, SETTINGS.fetch("TWILIO_API_KEY_SECRET")
+  end
+
+  def test_complete_settings_boot_with_the_mailer_loaded
+    output, status = boot({})
+    assert status.success?, output
+    assert_includes output, "Settings accepted"
   end
 
   def test_non_postgres_database_is_rejected
