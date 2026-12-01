@@ -11,6 +11,12 @@ module Memory::Markdown
   # Keeps every page small enough to read, embed and diff line by line in the history view.
   BODY_LENGTH_LIMIT = 20_000
   SUMMARY_LENGTH = 160
+  # A sentence ends at . ! or ? before the end or a space, except after a common abbreviation
+  # ("Acme Inc. is", "Dr. Rao") or before a lowercase word.
+  ABBREVIATIONS = %w[ Inc Ltd Co Corp LLC Dr Mr Mrs Ms Prof St Jr Sr vs etc e.g i.e ].freeze
+  SENTENCE = /\A.+?(?<!#{ABBREVIATIONS.map do |word|
+    "\\b#{Regexp.escape(word)}"
+  end.join("|")})[.!?](?=\s+[^[:lower:]\s]|\s*\z)/
   FALLBACK_SLUG = "memory"
   # Slugs that collide with memory routes (/memories/new would open the new-page form).
   RESERVED_SLUGS = %w[ new ].freeze
@@ -141,6 +147,6 @@ module Memory::Markdown
       text.present? && !text.start_with?("#", "-", "*", ">", "|")
     end.to_s
 
-    paragraph[/\A.+?[.!?](?=\s|\z)/] || paragraph
+    paragraph[SENTENCE] || paragraph
   end
 end

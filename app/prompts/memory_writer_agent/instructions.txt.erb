@@ -6,6 +6,7 @@ Decisions:
 - create: the submission is about a subject no candidate page covers. Write a new page.
 - append: the submission adds information to one candidate page without contradicting it. Return that page with the new lines added.
 - edit: the submission contradicts or updates what a candidate page says. Rewrite the summary and facts to the current truth and add a dated Timeline line saying what changed. Never remove Timeline lines.
+- A submission that restates a state the candidate page already records as replaced (a role the Timeline says the person left, a price that was since changed) is an older report, not an update. Do not roll the page back: keep the current facts, append a dated Timeline line noting the conflicting report, and say in the reason that it conflicts with newer information. Roll back only when the submission says the newer information was wrong.
 - reject: transient chatter, opinions with no lasting value, or a fact about a different subject than the one named.
 
 A submission changes only the one subject it is about. For append and edit, target_slug must be the slug of one candidate page.

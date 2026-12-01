@@ -107,13 +107,26 @@ class Memory::Search
   # word weighs its inverse document frequency in the account, as BM25 does; GBrain's keyword
   # arm falls back the same way (src/core/search/keyword-or-rarity.ts).
   def rare_term_candidate_ids
-    terms = query_terms.first(Memory::RARE_TERM_LIMIT)
+    terms = rarest_query_terms
     return [] if terms.empty?
 
     matches = terms_matched_by_page(terms.map { |term| prefix_term(term) })
     weights = term_weights(matches.values.transpose.map(&:sum))
     matches.sort_by { |_, matched| -matched.zip(weights).sum { |hit, weight| hit * weight } }
       .first(Memory::CANDIDATE_LIMIT).map(&:first)
+  end
+
+  # The query's words that some page holds, rarest first, at most RARE_TERM_LIMIT of them: a long
+  # question keeps the words that tell pages apart, wherever they sit in it.
+  def rarest_query_terms
+    return query_terms if query_terms.size <= Memory::RARE_TERM_LIMIT
+
+    counts = @memories.pick(*query_terms.map do |term|
+      Arel.sql(sql("count(*) FILTER (WHERE #{TERMS_MATCH_SQL})", terms: prefix_term(term)))
+    end
+                           )
+    query_terms.zip(counts).select { |_, count| count.positive? }
+      .min_by(Memory::RARE_TERM_LIMIT) { |_, count| count }.map(&:first)
   end
 
   # { page id => [1 or 0 for each term] } for the pages holding at least one of the terms.

@@ -29,6 +29,17 @@ class MemoryTest < ActiveSupport::TestCase
       memory.summary
   end
 
+  test "an abbreviation inside the first sentence does not end the summary" do
+    memory = create_memory(markdown(title: "Fernhill",
+      text: "Fernhill Logistics Inc. is a freight startup run by Dr. Rao in Columbus. " \
+        "It has 40 people."
+    )
+                          )
+
+    assert_equal "Fernhill Logistics Inc. is a freight startup run by Dr. Rao in Columbus.",
+      memory.summary
+  end
+
   test "a long first sentence is cut to the summary length" do
     memory = create_memory(markdown(title: "Long", text: "word " * 100))
 

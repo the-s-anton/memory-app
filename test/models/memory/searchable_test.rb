@@ -144,6 +144,23 @@ class Memory::SearchableTest < ActiveSupport::TestCase
     assert_equal "keyword", results.first.match
   end
 
+  test "a long question keeps its rarest words, however many common ones it holds" do
+    zurich = create_memory("Slate", "Their office is in Zurich.")
+    3.times do |number|
+      create_memory("Customer #{number}", "Our main contact at the large retail analytics " \
+        "customer whose annual contract renews in January is into running outside work."
+      )
+    end
+    stub_embedding_outage
+
+    results = @account.memories.search("Thinking about our main contact at the large retail " \
+      "analytics customer whose annual contract renews in January, in Zurich: what are they " \
+      "into outside work?"
+                                      ).results
+
+    assert_includes results.map(&:memory), zurich
+  end
+
   test "a page is found by its closest chunk, which becomes the snippet" do
     handbook = create_memory("Engineering handbook", "On-call, deploys and reviews.")
     chunk(handbook, 0, "On-call rotates every Monday.", synthetic_vector(2))
