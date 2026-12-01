@@ -493,6 +493,7 @@ DEPENDENCIES
   rails (~> 8.1.4)
   rubocop-rails-omakase
   ruby_llm (~> 2.2)
+  rubyzip (~> 3.7)
   selenium-webdriver
   solid_cable
   solid_cache

@@ -10,6 +10,9 @@ Rails.application.routes.draw do
     # MCP over stateless Streamable HTTP: POST carries JSON-RPC; GET answers 405 (no SSE stream).
     resource :mcp, only: %i[ show create ], controller: "accounts/mcp"
 
+    resources :invitations, only: %i[ index create destroy ], module: :accounts
+    resource :download, only: :show, module: :accounts
+
     resources :chats, only: %i[ index create show ] do
       resources :messages, only: :create, module: :chats
     end
@@ -23,6 +26,8 @@ Rails.application.routes.draw do
   end
 
   resources :magic_links, only: %i[ new create ]
+  # Like the sign-in link, the invitation token travels as a parameter that logs mask.
+  resource :invitation_acceptance, only: %i[ show create ]
 
   namespace :oauth do
     resources :registrations, only: :create
@@ -40,6 +45,8 @@ Rails.application.routes.draw do
     get "oauth-protected-resource/accounts/:account_id/mcp",
       to: "accounts/mcp/protected_resources#show", as: :account_mcp_protected_resource
   end
+
+  resource :privacy_policy, path: "privacy", only: :show
 
   get "up" => "rails/health#show", as: :rails_health_check
   root "home#index"

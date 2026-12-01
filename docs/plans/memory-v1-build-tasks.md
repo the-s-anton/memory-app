@@ -92,9 +92,9 @@ Done when: tests cover exact duplicates merging, two same-name people without a 
 
 ## Milestone 7: Pilot readiness
 
-- [ ] Invitations: generate `Account::Invitation`; owners invite by email to non-personal accounts; the one-time link creates a `member` membership after sign-in or sign-up.
-- [ ] Download one memory, or all of an account's memories, as `.md` files.
-- [ ] Privacy page listing what is stored and the subprocessors (LLM provider, Fly).
+- [x] Invitations: generate `Account::Invitation`; owners invite by email to non-personal accounts; the one-time link creates a `member` membership after sign-in or sign-up.
+- [x] Download one memory, or all of an account's memories, as `.md` files.
+- [x] Privacy page listing what is stored and the subprocessors (LLM provider, Fly).
 - [ ] Production rehearsal per docs/deployment.md, only after approval to provision and deploy.
 
 Done when: a second person invited to a work account can search and add memories there, use it from Claude through that account's connector, and sees nothing from the inviter's personal account.

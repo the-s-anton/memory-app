@@ -8,10 +8,22 @@ class Account < ApplicationRecord
   has_many :memory_changes, class_name: "Memory::Change", dependent: :delete_all
   has_many :memory_pair_decisions, class_name: "Memory::PairDecision", dependent: :delete_all
   has_many :tool_invocations, dependent: :delete_all
+  has_many :invitations, dependent: :delete_all
   has_many :memberships, dependent: :destroy
   has_many :users, through: :memberships
 
   validates :name, presence: true
 
   scope :personal, -> { where(personal: true) }
+
+  # Every page as its Markdown file, archived ones under archived/, built in memory: pages are
+  # capped at Memory::BODY_LENGTH_LIMIT, so even thousands of them stay small.
+  def memories_zip
+    Zip::OutputStream.write_buffer do |zip|
+      memories.select(:id, :slug, :status, :body).find_each do |memory|
+        zip.put_next_entry(memory.archived? ? "archived/#{memory.filename}" : memory.filename)
+        zip.write memory.body
+      end
+    end.string
+  end
 end

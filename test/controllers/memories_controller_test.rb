@@ -145,6 +145,21 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Compiler notes", memories(:grace_note).reload.title
   end
 
+  test "a memory downloads as its Markdown file" do
+    get account_memory_path(@account, memories(:acme), format: :md)
+
+    assert_response :success
+    assert_equal "text/markdown", response.media_type
+    assert_match(/attachment; filename="acme\.md"/, response.headers["Content-Disposition"])
+    assert_equal memories(:acme).body, response.body
+  end
+
+  test "another account's memory doesn't download" do
+    get account_memory_path(accounts(:grace_personal), memories(:grace_note), format: :md)
+
+    assert_response :not_found
+  end
+
   private
   def page(title, text)
     "---\ntitle: #{title}\nkind: note\n---\n#{text}\n"

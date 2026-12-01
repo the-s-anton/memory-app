@@ -11,6 +11,7 @@ Rails.application.configure do
       SMTP_ADDRESS
       SMTP_USERNAME
       SMTP_PASSWORD
+      OPENAI_API_KEY
     ]
     missing = required.select { |key| ENV[key].blank? }
     raise "Missing production settings: #{missing.join(', ')}" if missing.any?

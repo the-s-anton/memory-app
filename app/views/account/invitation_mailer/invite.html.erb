@@ -1,0 +1,5 @@
+<p><%= @invitation.inviter.user.email_address %> invited you to <%= @invitation.account.name %> on <%= Rails.configuration.x.product_name %>, where its members keep shared memory.</p>
+
+<p><%= link_to "Join #{@invitation.account.name}", invitation_acceptance_url(token: @invitation.token) %></p>
+
+<p>The link works once and expires in <%= distance_of_time_in_words(Account::Invitation::EXPIRES_IN) %>. If you don't have an account yet, joining creates one. If you weren't expecting this, you can ignore this email.</p>

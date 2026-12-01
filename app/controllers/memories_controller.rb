@@ -12,9 +12,10 @@ class MemoriesController < ApplicationController
   end
 
   def show
-    @links = @memory.links.resolved.includes(:target).order(:relation, :target_slug)
-    @unresolved_links = @memory.links.unresolved.order(:target_slug)
-    @backlinks = @memory.backlinks.includes(:source).order(:relation)
+    respond_to do |format|
+      format.html { set_links }
+      format.md { send_data @memory.body, filename: @memory.filename, type: Mime[:md] }
+    end
   end
 
   def new
@@ -51,6 +52,12 @@ class MemoriesController < ApplicationController
   private
   def set_memory
     @memory = Current.account.memories.find_by!(slug: params[:id])
+  end
+
+  def set_links
+    @links = @memory.links.resolved.includes(:target).order(:relation, :target_slug)
+    @unresolved_links = @memory.links.unresolved.order(:target_slug)
+    @backlinks = @memory.backlinks.includes(:source).order(:relation)
   end
 
   def memory_params

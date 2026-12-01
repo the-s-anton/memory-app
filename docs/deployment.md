@@ -37,6 +37,9 @@ Set via Fly secrets or an approved secret manager; do not paste values into logs
 - APP_HOST: hostname only, such as app-name.fly.dev.
 - MAILER_FROM: sender verified with your mail provider.
 - SMTP_ADDRESS, SMTP_USERNAME, SMTP_PASSWORD; SMTP_PORT defaults to 587.
+- OPENAI_API_KEY: embeddings, the write verifier, nightly maintenance and chat. Optional
+  AI_MODEL picks another chat model (with ANTHROPIC_API_KEY for a Claude model); a new
+  provider must also be added to `config.x.subprocessors` for the privacy page.
 
 Production boot fails if these are missing or APP_HOST is malformed. Asset builds
 use SECRET_KEY_BASE_DUMMY and do not require runtime secrets. This flag must never

@@ -86,3 +86,5 @@ gem "pg_search", "~> 2.4"
 
 gem "doorkeeper", "~> 5.9"
 gem "mcp", "~> 1.12"
+
+gem "rubyzip", "~> 3.7"

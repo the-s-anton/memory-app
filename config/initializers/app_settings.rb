@@ -8,3 +8,19 @@ Rails.application.config.action_mailer.default_url_options = {
 }
 
 Rails.application.config.x.product_name = "Memory"
+
+# Shown on the privacy page. Update it in the same change that adds or swaps a provider.
+Rails.application.config.x.subprocessors = [
+  {
+    name: "OpenAI",
+    purpose: "Embeds memory pages and searches for meaning, checks each submitted change, " \
+      "finds duplicates overnight and answers in-app chat",
+    url: "https://openai.com/policies/privacy-policy/"
+  },
+  {
+    name: "Fly.io",
+    purpose: "Runs the application and its PostgreSQL database, " \
+      "where all of the data above is stored",
+    url: "https://fly.io/legal/privacy-policy/"
+  }
+].freeze

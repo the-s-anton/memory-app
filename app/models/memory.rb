@@ -26,4 +26,8 @@ class Memory < ApplicationRecord
   def to_param
     slug
   end
+
+  def filename
+    "#{slug}.md"
+  end
 end

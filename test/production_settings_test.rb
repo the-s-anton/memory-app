@@ -13,7 +13,8 @@ class ProductionSettingsTest < Minitest::Test
     "MAILER_FROM" => "Starter <hello@example.com>",
     "SMTP_ADDRESS" => "smtp.example.com",
     "SMTP_USERNAME" => "example",
-    "SMTP_PASSWORD" => "not-a-real-password"
+    "SMTP_PASSWORD" => "not-a-real-password",
+    "OPENAI_API_KEY" => "not-a-real-key"
   }.freeze
 
   def boot(overrides)
@@ -26,6 +27,13 @@ class ProductionSettingsTest < Minitest::Test
     output, status = boot("SMTP_ADDRESS" => nil)
     refute status.success?
     assert_includes output, "Missing production settings: SMTP_ADDRESS"
+    refute_includes output, SETTINGS.fetch("SMTP_PASSWORD")
+  end
+
+  def test_missing_llm_key_fails_because_every_write_embeds_and_verifies
+    output, status = boot("OPENAI_API_KEY" => nil)
+    refute status.success?
+    assert_includes output, "Missing production settings: OPENAI_API_KEY"
     refute_includes output, SETTINGS.fetch("SMTP_PASSWORD")
   end
 

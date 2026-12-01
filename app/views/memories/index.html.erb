@@ -8,9 +8,13 @@
         <%= Current.account.personal? ? "Your personal memory. Only you can see it." : "Shared memory for everyone in this account." %>
       </p>
     </div>
-    <div class="flex gap-2">
+    <div class="flex flex-wrap gap-2">
       <%= link_to "Chat", account_chats_path(Current.account), class: ComponentsHelper::SECONDARY_BUTTON_CLASSES %>
       <%= link_to "Index", account_memory_index_path(Current.account), class: ComponentsHelper::SECONDARY_BUTTON_CLASSES %>
+      <% unless Current.account.personal? %>
+        <%= link_to "Members", account_invitations_path(Current.account), class: ComponentsHelper::SECONDARY_BUTTON_CLASSES %>
+      <% end %>
+      <%= link_to "Download all", account_download_path(Current.account), class: ComponentsHelper::SECONDARY_BUTTON_CLASSES %>
       <%= link_to "New memory", new_account_memory_path(Current.account), class: ComponentsHelper::PRIMARY_BUTTON_CLASSES %>
     </div>
   </div>
