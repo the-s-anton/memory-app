@@ -10,24 +10,24 @@ Every version of the product lives in this one repository and one Claude project
 
 | Version | Plan files | Status |
 | --- | --- | --- |
-| v1: core memory | `memory-v1-tech-plan.md`, `memory-v1-build-tasks.md` | Current |
-| v2: connectors | not written yet | Next |
+| v1: core memory | `memory-v1-tech-plan.md`, `memory-v1-build-tasks.md` | Current: built on main, waiting for the production deploy and pilot |
+| v2: connectors | `memory-v2-tech-plan.md`, `memory-v2-build-tasks.md` | Draft, awaiting Anton's approval; build only after approval and pilot evidence |
 
-To work on a version, read its two plan files. To switch the current version, change the Status column in a pull request the owner merges.
+To work on a version, read its two plan files. To switch the current version, change the Status column; only Anton approves that change.
 
 ## Now
 
-- **v1: core memory.** `memory-v1-tech-plan.md`, `memory-v1-build-tasks.md`. This covers accounts and members, memory pages with typed links and versions, keyword plus semantic search, the automated write pipeline, nightly maintenance, in-app chat and the MCP server.
+- **v1: core memory.** `memory-v1-tech-plan.md`, `memory-v1-build-tasks.md`. This covers accounts and members, memory pages with typed links and versions, keyword plus semantic search, the automated write pipeline, nightly maintenance, in-app chat and the MCP server. All eight milestones are on main (2026-12-01). Left: the production rehearsal and deploy, which wait on Anton's approval, accounts and secrets, then the pilot.
 
-## Next (not planned in detail yet)
+## Next
 
-- **v2: connectors.** One Gmail, Calendar, Drive and similar connection per account. They search the person's own data on demand, and only what the person chooses to share becomes memory.
+- **v2: connectors (drafted 2026-12-01, awaiting approval).** `memory-v2-tech-plan.md`, `memory-v2-build-tasks.md`. A member connects their own Google account (Gmail, Calendar, Drive, read-only) inside one memory account; assistants search and read it on demand with that person's token; nothing is stored; only what the person saves becomes memory. The plan recommends starting only once the pilot shows people need it beyond their assistant's built-in connectors, and calling Google directly instead of through Composio.
 - Pilot feedback decides the rest. Add items here only after real usage shows they are needed.
 
 ## How a new stage starts
 
-1. A planning thread writes `memory-vN-tech-plan.md` and `memory-vN-build-tasks.md` in the v1 format. It updates this file and opens a pull request.
-2. The owner reviews and merges that pull request by hand. Plans and this roadmap are protected paths.
+1. A planning thread writes `memory-vN-tech-plan.md` and `memory-vN-build-tasks.md` in the v1 format, marks them "Draft, awaiting Anton's approval", updates this file and pushes to main.
+2. Anton reviews the draft and approves or changes it; approval is recorded under Decisions and the version's Status becomes Current.
 3. Builder and reviewer threads then work through the new build tasks the same way as v1.
 
 ## Decisions
