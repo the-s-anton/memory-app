@@ -1,7 +1,10 @@
 <% content_for :title, "#{@version.title} version" %>
+<% breadcrumb "Memories", account_memories_path(Current.account) %>
+<% breadcrumb @memory.title, account_memory_path(Current.account, @memory) %>
+<% breadcrumb "History", account_memory_versions_path(Current.account, @memory) %>
+<% breadcrumb "Version" %>
 
-<section class="w-full max-w-3xl py-8 md:py-10">
-  <%= link_to "← History of #{@memory.title}", account_memory_versions_path(Current.account, @memory), class: ComponentsHelper::QUIET_LINK_CLASSES %>
+<section class="w-full max-w-3xl py-6 md:py-8">
   <div class="mt-4 flex flex-wrap items-start justify-between gap-4">
     <div>
       <h1 class="<%= ComponentsHelper::PAGE_TITLE_CLASSES %>"><%= @version.title %></h1>

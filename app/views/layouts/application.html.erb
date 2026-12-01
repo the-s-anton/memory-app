@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html data-theme="<%= theme %>">
   <head>
     <title><%= [ content_for(:title), Rails.configuration.x.product_name ].compact.join(" · ") %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -30,11 +30,17 @@
       <% if Current.account %>
         <%= turbo_stream_from Current.account, :memory %>
       <% end %>
-      <div class="flex min-h-svh flex-col md:flex-row">
+      <div class="group/sidebar-wrapper flex min-h-svh w-full" data-controller="sidebar"
+        data-sidebar-cookie-value="<%= LayoutHelper::SIDEBAR_COOKIE %>"
+        data-sidebar-state="<%= sidebar_state %>" data-sidebar-mobile="closed"
+        data-action="keydown.meta+b@window->sidebar#toggle keydown.ctrl+b@window->sidebar#toggle keydown.esc->sidebar#closeMobile">
         <%= render "layouts/sidebar" %>
-        <main class="mx-auto flex w-full max-w-6xl min-w-0 flex-1 px-4 md:px-8">
-          <%= yield %>
-        </main>
+        <div class="relative flex w-full min-w-0 flex-1 flex-col bg-background">
+          <%= render "layouts/header" %>
+          <main class="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 pb-12 md:px-6">
+            <%= yield %>
+          </main>
+        </div>
       </div>
     <% else %>
       <main class="mx-auto flex w-full max-w-5xl px-4 sm:px-6">

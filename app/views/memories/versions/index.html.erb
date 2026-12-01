@@ -1,7 +1,9 @@
 <% content_for :title, "History of #{@memory.title}" %>
+<% breadcrumb "Memories", account_memories_path(Current.account) %>
+<% breadcrumb @memory.title, account_memory_path(Current.account, @memory) %>
+<% breadcrumb "History" %>
 
-<section class="w-full max-w-3xl py-8 md:py-10">
-  <%= link_to "← #{@memory.title}", account_memory_path(Current.account, @memory), class: ComponentsHelper::QUIET_LINK_CLASSES %>
+<section class="w-full max-w-3xl py-6 md:py-8">
   <h1 class="mt-4 <%= ComponentsHelper::PAGE_TITLE_CLASSES %>">History of <%= @memory.title %></h1>
   <p class="mt-2 text-muted-foreground">Every change says where it came from and why. Each one keeps the page as it was before, so you can see what changed and restore it.</p>
 

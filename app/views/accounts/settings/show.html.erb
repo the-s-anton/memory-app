@@ -1,6 +1,7 @@
 <% content_for :title, "Settings · #{Current.account.name}" %>
+<% breadcrumb "Settings" %>
 
-<section class="w-full max-w-3xl py-8 md:py-10">
+<section class="w-full max-w-3xl py-6 md:py-8">
   <h1 class="<%= ComponentsHelper::PAGE_TITLE_CLASSES %>">Settings</h1>
   <p class="<%= ComponentsHelper::PAGE_DESCRIPTION_CLASSES %>">Connections and data for <%= Current.account.name %>.</p>
 

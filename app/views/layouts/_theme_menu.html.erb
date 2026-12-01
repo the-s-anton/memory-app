@@ -1,0 +1,20 @@
+<div class="relative" data-controller="disclosure theme" data-theme-cookie-value="<%= LayoutHelper::THEME_COOKIE %>"
+  data-action="keydown.esc->disclosure#close click@window->disclosure#closeOnOutsideClick">
+  <button type="button" aria-expanded="false" aria-controls="theme-menu" data-disclosure-target="trigger" data-action="disclosure#toggle"
+    class="<%= ComponentsHelper::ICON_BUTTON_CLASSES %> relative size-8">
+    <%= icon :sun, classes: "size-4 scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" %>
+    <%= icon :moon, classes: "absolute size-4 scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0" %>
+    <span class="sr-only">Theme</span>
+  </button>
+  <div id="theme-menu" role="menu" hidden data-disclosure-target="content" class="<%= ComponentsHelper::DROPDOWN_CONTENT_CLASSES %> top-full right-0 mt-1 min-w-36">
+    <% LayoutHelper::THEME_ICONS.each do |name, icon_name| %>
+      <button type="button" role="menuitemradio" aria-checked="<%= theme == name %>" data-theme-target="option"
+        data-theme-name-param="<%= name %>" data-action="theme#choose disclosure#close"
+        class="group <%= ComponentsHelper::DROPDOWN_ITEM_CLASSES %>">
+        <%= icon icon_name, classes: "size-4 text-muted-foreground" %>
+        <%= name.capitalize %>
+        <%= icon :check, classes: "ml-auto size-4 invisible group-aria-checked:visible" %>
+      </button>
+    <% end %>
+  </div>
+</div>

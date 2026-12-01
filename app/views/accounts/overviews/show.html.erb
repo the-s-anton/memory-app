@@ -1,6 +1,7 @@
 <% content_for :title, Current.account.name %>
+<% breadcrumb "Overview" %>
 
-<section class="w-full py-8 md:py-10">
+<section class="w-full py-6 md:py-8">
   <div class="flex flex-wrap items-start justify-between gap-4">
     <div>
       <h1 class="<%= ComponentsHelper::PAGE_TITLE_CLASSES %>"><%= Current.account.name %></h1>
@@ -28,8 +29,8 @@
           note: "Merges duplicates and repairs links nightly" %>
   </div>
 
-  <div class="mt-4 grid gap-4 lg:grid-cols-3">
-    <div class="<%= ComponentsHelper::CARD_CLASSES %> lg:col-span-2">
+  <div class="mt-4 flex flex-col gap-4">
+    <div class="<%= ComponentsHelper::CARD_CLASSES %>">
       <div class="<%= ComponentsHelper::CARD_HEADER_CLASSES %>">
         <h2 class="<%= ComponentsHelper::CARD_TITLE_CLASSES %>">Changes</h2>
         <p class="<%= ComponentsHelper::CARD_DESCRIPTION_CLASSES %>">
@@ -46,10 +47,10 @@
         <h2 class="<%= ComponentsHelper::CARD_TITLE_CLASSES %>">Pages by kind</h2>
         <p class="<%= ComponentsHelper::CARD_DESCRIPTION_CLASSES %>">What your memory is about</p>
       </div>
-      <ul class="<%= ComponentsHelper::CARD_CONTENT_CLASSES %> space-y-1 text-sm">
+      <ul class="<%= ComponentsHelper::CARD_CONTENT_CLASSES %> flex flex-wrap gap-2 text-sm">
         <% Memory.kinds.each_key do |kind| %>
           <li>
-            <%= link_to account_memories_path(Current.account, kind: kind), class: "flex items-center justify-between rounded-md px-2 py-1.5 hover:bg-accent #{ComponentsHelper::FOCUS_RING_CLASSES}" do %>
+            <%= link_to account_memories_path(Current.account, kind: kind), class: "#{ComponentsHelper::SECONDARY_BUTTON_CLASSES} h-8 px-3" do %>
               <span><%= kind.humanize.pluralize %></span>
               <span class="text-muted-foreground tabular-nums"><%= number_with_delimiter(@kind_counts.fetch(kind, 0)) %></span>
             <% end %>
@@ -57,10 +58,8 @@
         <% end %>
       </ul>
     </div>
-  </div>
 
-  <div class="mt-4 grid gap-4 lg:grid-cols-3">
-    <div class="<%= ComponentsHelper::CARD_CLASSES %> lg:col-span-2">
+    <div class="<%= ComponentsHelper::CARD_CLASSES %>">
       <div class="<%= ComponentsHelper::CARD_HEADER_CLASSES %> grid-cols-1 sm:grid-cols-2">
         <div class="grid gap-1.5">
           <h2 class="<%= ComponentsHelper::CARD_TITLE_CLASSES %>">Recent changes</h2>
@@ -81,17 +80,6 @@
       </div>
     </div>
 
-    <div id="connector" class="<%= ComponentsHelper::CARD_CLASSES %>">
-      <div class="<%= ComponentsHelper::CARD_HEADER_CLASSES %>">
-        <h2 class="<%= ComponentsHelper::CARD_TITLE_CLASSES %>">Connect an assistant</h2>
-        <p class="<%= ComponentsHelper::CARD_DESCRIPTION_CLASSES %>">
-          Add this URL as a custom connector in Claude, ChatGPT or Claude Code, then sign in once.
-          It reaches every account you belong to, including ones you join later.
-        </p>
-      </div>
-      <div class="<%= ComponentsHelper::CARD_CONTENT_CLASSES %>">
-        <%= render "accounts/connector_urls", account: Current.account %>
-      </div>
-    </div>
+    <%= render "assistants/copy_prompt", account: Current.account %>
   </div>
 </section>

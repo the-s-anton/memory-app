@@ -1,6 +1,7 @@
 <% content_for :title, "Maintenance · #{Current.account.name}" %>
+<% breadcrumb "Maintenance" %>
 
-<section class="w-full py-8 md:py-10">
+<section class="w-full py-6 md:py-8">
   <h1 class="<%= ComponentsHelper::PAGE_TITLE_CLASSES %>">Maintenance</h1>
   <p class="<%= ComponentsHelper::PAGE_DESCRIPTION_CLASSES %>">
     Each night, maintenance compares pages that look alike, merges true duplicates and repairs links,
@@ -15,7 +16,7 @@
     <%= link_to "See its changes", account_changes_path(Current.account, origin: "maintenance"), class: ComponentsHelper::LINK_CLASSES %>
   </p>
 
-  <div class="mt-6 grid gap-4 lg:grid-cols-2">
+  <div class="mt-6 flex flex-col gap-4">
     <div class="<%= ComponentsHelper::CARD_CLASSES %>">
       <div class="<%= ComponentsHelper::CARD_HEADER_CLASSES %>">
         <h2 class="<%= ComponentsHelper::CARD_TITLE_CLASSES %>">Merged pages</h2>

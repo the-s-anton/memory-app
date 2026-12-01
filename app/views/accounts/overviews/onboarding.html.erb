@@ -1,6 +1,7 @@
 <% content_for :title, Current.account.name %>
+<% breadcrumb "Set up" %>
 
-<section id="onboarding" class="mx-auto w-full max-w-2xl py-8 md:py-16">
+<section id="onboarding" class="mx-auto w-full max-w-2xl py-6 md:py-12">
   <h1 class="<%= ComponentsHelper::PAGE_TITLE_CLASSES %>">Set up <%= Current.account.name %></h1>
   <p class="<%= ComponentsHelper::PAGE_DESCRIPTION_CLASSES %>">
     <%= Current.account.personal? ? "Your personal memory. Only you can see it." : "Shared memory for everyone in #{Current.account.name}." %>

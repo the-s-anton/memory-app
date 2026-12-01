@@ -1,0 +1,29 @@
+<div class="relative" data-controller="disclosure" data-action="keydown.esc->disclosure#close click@window->disclosure#closeOnOutsideClick">
+  <button type="button" aria-expanded="false" aria-controls="user-menu" data-disclosure-target="trigger" data-action="disclosure#toggle"
+    title="<%= Current.user.email_address %>" class="<%= ComponentsHelper::SIDEBAR_MENU_BUTTON_LARGE_CLASSES %>">
+    <span aria-hidden="true" class="<%= ComponentsHelper::AVATAR_CLASSES %>"><%= initials(Current.user.email_address) %></span>
+    <span class="grid flex-1 text-left text-sm leading-tight">
+      <span class="truncate font-medium"><%= Current.user.email_address %></span>
+      <span class="truncate text-xs text-muted-foreground">Signed in</span>
+    </span>
+    <%= icon :chevrons_up_down, classes: "ml-auto size-4" %>
+    <span class="sr-only">Your menu</span>
+  </button>
+  <div id="user-menu" hidden data-disclosure-target="content"
+    class="<%= ComponentsHelper::DROPDOWN_CONTENT_CLASSES %> bottom-full left-0 mb-1 w-full md:bottom-0 md:left-full md:mb-0 md:ml-2 md:w-64">
+    <div class="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
+      <span aria-hidden="true" class="<%= ComponentsHelper::AVATAR_CLASSES %>"><%= initials(Current.user.email_address) %></span>
+      <span class="truncate font-medium"><%= Current.user.email_address %></span>
+    </div>
+    <% if Current.account %>
+      <div class="<%= ComponentsHelper::DROPDOWN_SEPARATOR_CLASSES %>"></div>
+      <%= link_to account_settings_path(Current.account), class: ComponentsHelper::DROPDOWN_ITEM_CLASSES do %>
+        <%= icon :settings, classes: "size-4 text-muted-foreground" %> Settings
+      <% end %>
+    <% end %>
+    <div class="<%= ComponentsHelper::DROPDOWN_SEPARATOR_CLASSES %>"></div>
+    <%= button_to session_path, method: :delete, class: ComponentsHelper::DROPDOWN_ITEM_CLASSES do %>
+      <%= icon :log_out, classes: "size-4 text-muted-foreground" %> Sign out
+    <% end %>
+  </div>
+</div>

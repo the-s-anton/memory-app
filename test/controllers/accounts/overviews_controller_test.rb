@@ -36,7 +36,7 @@ class Accounts::OverviewsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#recent-changes", /New person from the conversation/
     assert_select "#recent-changes", /secret: Looks like a credential/
     assert_select "#activity-chart rect", count: Memory::Change::ACTIVITY_DAYS
-    assert_select "#connector code", mcp_url
+    assert_select "#connect-assistant code", mcp_url
     assert_select "turbo-cable-stream-source[signed-stream-name=?]",
       Turbo::StreamsChannel.signed_stream_name([ @account, :memory ])
   end

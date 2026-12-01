@@ -1,6 +1,9 @@
 <% content_for :title, "Edit #{@memory.title_in_database}" %>
+<% breadcrumb "Memories", account_memories_path(Current.account) %>
+<% breadcrumb @memory.title_in_database, account_memory_path(Current.account, @memory) %>
+<% breadcrumb "Edit" %>
 
-<section class="w-full max-w-3xl py-8 md:py-10">
+<section class="w-full max-w-3xl py-6 md:py-8">
   <h1 class="<%= ComponentsHelper::PAGE_TITLE_CLASSES %>">Edit <%= @memory.title_in_database %></h1>
   <p class="mt-2 text-muted-foreground">The current page is kept in its history when you save.</p>
   <div class="mt-8"><%= render "form", memory: @memory %></div>

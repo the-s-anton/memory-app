@@ -1,25 +1,34 @@
-<div class="relative min-w-0" data-controller="disclosure" data-action="keydown.esc->disclosure#close click@window->disclosure#closeOnOutsideClick">
+<div class="relative" data-controller="disclosure" data-action="keydown.esc->disclosure#close click@window->disclosure#closeOnOutsideClick">
   <button type="button" aria-expanded="false" aria-controls="account-switcher" data-disclosure-target="trigger" data-action="disclosure#toggle"
-    class="group <%= ComponentsHelper::SECONDARY_BUTTON_CLASSES %> h-8 w-full max-w-xs justify-between px-3">
-    <span class="truncate"><%= Current.account&.name || "Accounts" %></span>
-    <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" class="size-4 text-muted-foreground group-aria-expanded:rotate-180"><path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"/></svg>
+    title="<%= Current.account&.name || "Accounts" %>" class="<%= ComponentsHelper::SIDEBAR_MENU_BUTTON_LARGE_CLASSES %>">
+    <span aria-hidden="true" class="flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sm font-semibold text-sidebar-primary-foreground"><%= Rails.configuration.x.product_name.first %></span>
+    <span class="grid flex-1 text-left text-sm leading-tight">
+      <span class="truncate font-medium"><%= Current.account&.name || "Accounts" %></span>
+      <span class="truncate text-xs text-muted-foreground">
+        <%= Current.account ? (Current.account.personal? ? "Personal memory" : "Shared memory") : Rails.configuration.x.product_name %>
+      </span>
+    </span>
+    <%= icon :chevrons_up_down, classes: "ml-auto size-4" %>
   </button>
   <div id="account-switcher" hidden data-disclosure-target="content"
-    class="absolute left-0 z-20 mt-2 w-64 rounded-md border bg-popover p-1 text-popover-foreground shadow-md">
-    <p class="px-2 py-1.5 text-xs font-medium text-muted-foreground">Switch account</p>
+    class="<%= ComponentsHelper::DROPDOWN_CONTENT_CLASSES %> top-full left-0 mt-1 w-full md:top-0 md:left-full md:mt-0 md:ml-2 md:w-64">
+    <p class="<%= ComponentsHelper::DROPDOWN_LABEL_CLASSES %>">Accounts</p>
     <ul>
       <% memberships.each do |membership| %>
         <li>
           <%= link_to account_root_path(membership.account),
                 aria: { current: (membership == Current.membership ? "page" : nil) },
-                class: "flex items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground aria-[current=page]:font-semibold #{ComponentsHelper::FOCUS_RING_CLASSES}" do %>
+                class: "#{ComponentsHelper::DROPDOWN_ITEM_CLASSES} justify-between" do %>
             <span class="truncate"><%= membership.account.name %></span>
             <span class="text-xs text-muted-foreground"><%= membership.owner? ? "Owner" : "Member" %></span>
           <% end %>
         </li>
       <% end %>
     </ul>
-    <div class="-mx-1 my-1 h-px bg-border"></div>
-    <%= link_to "New account", new_account_path, class: "block rounded-sm px-2 py-1.5 text-sm font-medium hover:bg-accent hover:text-accent-foreground #{ComponentsHelper::FOCUS_RING_CLASSES}" %>
+    <div class="<%= ComponentsHelper::DROPDOWN_SEPARATOR_CLASSES %>"></div>
+    <%= link_to new_account_path, class: ComponentsHelper::DROPDOWN_ITEM_CLASSES do %>
+      <span aria-hidden="true" class="flex size-6 items-center justify-center rounded-md border"><%= icon :plus %></span>
+      <span class="font-medium text-muted-foreground">New account</span>
+    <% end %>
   </div>
 </div>

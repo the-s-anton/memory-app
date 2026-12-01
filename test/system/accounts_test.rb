@@ -7,6 +7,7 @@ class AccountsTest < ApplicationSystemTestCase
     assert_button "Copied"
     click_on "Sign in with email"
     sign_in_with_emailed_link "linus@example.com"
+    find("button[aria-controls=user-menu]").click
     click_on "Sign out"
 
     sign_in_with_emailed_link "linus@example.com"
@@ -41,12 +42,28 @@ class AccountsTest < ApplicationSystemTestCase
       width: 390, height: 1000, deviceScaleFactor: 1, mobile: true
     )
     sign_in users(:ada)
+    click_on "Toggle sidebar"
     open_account_switcher
 
     assert_equal 390, page.evaluate_script("window.innerWidth")
     assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390
   ensure
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
+  test "the theme and the collapsed sidebar are remembered across pages" do
+    sign_in users(:ada)
+
+    click_on "Theme"
+    click_on "Dark"
+    assert_selector "html[data-theme=dark]"
+
+    click_on "Toggle sidebar"
+    assert_selector "[data-sidebar-state=collapsed]"
+
+    click_on "Memories"
+    assert_selector "html[data-theme=dark]"
+    assert_selector "[data-sidebar-state=collapsed]"
   end
 
   private

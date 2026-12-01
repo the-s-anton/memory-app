@@ -1,6 +1,7 @@
 <% content_for :title, "Activity · #{Current.account.name}" %>
+<% breadcrumb "Activity" %>
 
-<section class="w-full py-8 md:py-10">
+<section class="w-full py-6 md:py-8">
   <h1 class="<%= ComponentsHelper::PAGE_TITLE_CLASSES %>">Activity</h1>
   <p class="<%= ComponentsHelper::PAGE_DESCRIPTION_CLASSES %>">
     Every write to memory, from connected assistants, the web editor and nightly maintenance. Each one is checked
