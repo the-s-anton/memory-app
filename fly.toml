@@ -3,6 +3,9 @@ app = "replace-with-your-app-name"
 primary_region = "iad"
 kill_signal = "SIGTERM"
 kill_timeout = "30s"
+# Out of memory, a machine without swap thrashes forever instead of exiting, so Fly never
+# restarts it (the 512MB worker froze this way on 2026-12-01). Swap lets it slow down instead.
+swap_size_mb = 512
 
 [build]
   dockerfile = "Dockerfile"
@@ -18,7 +21,9 @@ kill_timeout = "30s"
 
 [processes]
   web = "bin/thrust bin/rails server"
-  worker = "bin/jobs"
+  # One bin/jobs process running worker, dispatcher and scheduler as threads, instead of four
+  # forked Rails processes that together outgrew the 512MB worker; its threads share one pool.
+  worker = "env SOLID_QUEUE_SUPERVISOR_MODE=async RAILS_MAX_THREADS=10 bin/jobs"
 
 [http_service]
   internal_port = 8080
