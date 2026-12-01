@@ -4,7 +4,8 @@ require "test_helper"
 #   EVAL_OPENAI_API_BASE=http://127.0.0.1:8765/v1 bin/rails test test/evals/retrieval_eval.rb
 #   OPENAI_API_KEY=... bin/rails test test/evals/retrieval_eval.rb   # live provider
 class RetrievalEval < ActiveSupport::TestCase
-  DIRECTORY = Rails.root.join("test/evals/retrieval")
+  # EVAL_SET=retrieval_hard runs the harder set in test/evals/retrieval_hard instead.
+  DIRECTORY = Rails.root.join("test/evals", ENV.fetch("EVAL_SET", "retrieval"))
   CUTOFF = 5
 
   parallelize(workers: 1)
@@ -36,8 +37,10 @@ class RetrievalEval < ActiveSupport::TestCase
 
   private
   def load_corpus
-    %w[ corpus.yml distractors.yml ].flat_map do |file|
-      YAML.load_file(DIRECTORY.join(file))
+    DIRECTORY.glob("*.yml").reject do |file|
+      file.basename.to_s == "questions.yml"
+    end.flat_map do |file|
+      YAML.load_file(file)
     end.each do |page|
       frontmatter = page.slice("title", "kind", "aliases").to_yaml
       memory = @membership.account.memories.create!(creator: @membership,
@@ -54,11 +57,15 @@ class RetrievalEval < ActiveSupport::TestCase
     end
   end
 
+  # A question marked all: true ranks at its last answer page, so it needs every one of them.
   def score(question)
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     slugs = @membership.account.memories.search(question.fetch("question")).results
       .map { |result| result.memory.slug }
-    rank = slugs.index { |slug| slug.in?(question.fetch("answers")) }&.succ
-    question.merge("rank" => rank, "top" => slugs.first(CUTOFF))
+    seconds = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+    ranks = question.fetch("answers").map { |answer| slugs.index(answer)&.succ }
+    rank = question["all"] ? (ranks.max unless ranks.include?(nil)) : ranks.compact.min
+    question.merge("rank" => rank, "top" => slugs.first(CUTOFF), "seconds" => seconds)
   end
 
   def report(rows)
@@ -68,6 +75,10 @@ class RetrievalEval < ActiveSupport::TestCase
         recall(group), mean_reciprocal_rank(group)
       )
     end
+    seconds = rows.map { |row| row["seconds"] }.sort
+    puts format("  search p50 %.2fs p95 %.2fs", seconds[seconds.size / 2],
+      seconds[(seconds.size * 0.95).floor]
+    )
     rows.reject { |row| row["rank"]&.<=(CUTOFF) }.each do |row|
       puts "  miss (rank #{row["rank"] || "-"}): #{row["question"]} -> #{row["top"].join(", ")}"
     end

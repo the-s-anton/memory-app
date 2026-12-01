@@ -94,12 +94,24 @@ def rerank(body):
     }
 
 
+def cross_encoder_rerank(body):
+    """llama-server's /v1/rerank wire shape, so other systems (GBrain) can share the reranker."""
+    documents = [d if isinstance(d, str) else d.get("text", "") for d in body["documents"]]
+    logits = list(reranker.rerank(body["query"], documents))
+    results = [{"index": i, "relevance_score": 1 / (1 + math.exp(-l))} for i, l in enumerate(logits)]
+    results.sort(key=lambda r: -r["relevance_score"])
+    top = body.get("top_n") or body.get("top_k")
+    return {"model": RERANK_MODEL, "results": results[:top] if top else results}
+
+
 class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         try:
             if self.path.endswith("/embeddings"):
                 answer, status = embeddings(body), 200
+            elif self.path.endswith("/rerank"):
+                answer, status = cross_encoder_rerank(body), 200
             elif self.path.endswith("/responses"):
                 answer, status = rerank(body), 200
             else:
