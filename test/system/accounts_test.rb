@@ -3,7 +3,9 @@ require "application_system_test_case"
 class AccountsTest < ApplicationSystemTestCase
   test "sign up, sign in, create a second account and switch between them" do
     visit root_path
-    click_on "Get started"
+    click_on "Copy prompt"
+    assert_button "Copied"
+    click_on "Sign in with email"
     sign_in_with_emailed_link "linus@example.com"
     click_on "Sign out"
 

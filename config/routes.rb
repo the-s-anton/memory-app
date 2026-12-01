@@ -15,6 +15,7 @@ Rails.application.routes.draw do
 
     resources :invitations, only: %i[ index create destroy ], module: :accounts
     resource :download, only: :show, module: :accounts
+    resource :settings, only: :show, module: :accounts
     resources :changes, only: :index, module: :accounts
     resource :maintenance, only: :show, module: :accounts
 
@@ -50,6 +51,12 @@ Rails.application.routes.draw do
   end
 
   resource :privacy_policy, path: "privacy", only: :show
+
+  # Public Markdown that teaches an assistant to connect and use memory; the Copy prompt links here.
+  scope module: :assistants, defaults: { format: :md }, format: false do
+    resource :setup, path: "setup.md", only: :show
+    resource :guide, path: "guide.md", only: :show
+  end
 
   get "up" => "rails/health#show", as: :rails_health_check
   root "home#index"
