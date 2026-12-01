@@ -1,0 +1,123 @@
+"""Local stand-in for the OpenAI endpoints the retrieval eval calls, so it runs offline.
+
+/v1/embeddings answers with nomic-embed-text-v1.5 (8k-token context, like
+text-embedding-3-small, so whole-page embeddings are not truncated), zero-padded to
+the requested dimensions: padding keeps cosine distances unchanged. Nomic expects a task
+prefix; search queries are squished to one line and page or chunk inputs always hold a
+blank line after the title, which tells the two apart.
+/v1/responses answers the search reranker's prompt with cross-encoder scores
+(ms-marco-MiniLM-L-12-v2 unless STAND_IN_RERANK_MODEL names another) scaled to 0-10.
+
+These are open models standing in for the production providers; numbers measured
+with them show the effect of a pipeline change, not production quality.
+
+    python3 -m venv /tmp/eval-venv && /tmp/eval-venv/bin/pip install fastembed
+    /tmp/eval-venv/bin/python test/evals/retrieval/stand_in_server.py 8765
+"""
+
+import html
+import json
+import math
+import os
+import re
+import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from fastembed import TextEmbedding
+from fastembed.rerank.cross_encoder import TextCrossEncoder
+
+EMBEDDING_MODEL = "nomic-ai/nomic-embed-text-v1.5"
+RERANK_MODEL = os.environ.get("STAND_IN_RERANK_MODEL", "Xenova/ms-marco-MiniLM-L-12-v2")
+QUERY = re.compile(r"<query>(.*?)</query>", re.S)
+PASSAGE = re.compile(r'<passage index="(\d+)">(.*?)</passage>', re.S)
+
+embedder = TextEmbedding(EMBEDDING_MODEL)
+reranker = TextCrossEncoder(RERANK_MODEL)
+
+
+def embeddings(body):
+    texts = body["input"] if isinstance(body["input"], list) else [body["input"]]
+    dimensions = body.get("dimensions", 1536)
+    prefixed = [
+        ("search_document: " if "\n\n" in text else "search_query: ") + text for text in texts
+    ]
+    data = []
+    for index, vector in enumerate(embedder.embed(prefixed)):
+        padded = list(map(float, vector)) + [0.0] * (dimensions - len(vector))
+        data.append({"object": "embedding", "index": index, "embedding": padded})
+    return {
+        "object": "list",
+        "model": EMBEDDING_MODEL,
+        "data": data,
+        "usage": {"prompt_tokens": 1, "total_tokens": 1},
+    }
+
+
+def prompt_text(body):
+    parts = []
+    for item in body.get("input", []):
+        content = item.get("content")
+        if isinstance(content, str):
+            parts.append(content)
+        else:
+            parts.extend(part.get("text", "") for part in content or [])
+    return "\n".join(parts)
+
+
+def rerank(body):
+    text = prompt_text(body)
+    query = QUERY.search(text)
+    passages = PASSAGE.findall(text)
+    if not query or not passages:
+        raise ValueError("not a rerank prompt")
+    documents = [html.unescape(passage) for _, passage in passages]
+    logits = list(reranker.rerank(html.unescape(query.group(1)), documents))
+    scores = [
+        {"index": int(index), "score": round(10 / (1 + math.exp(-logit)), 3)}
+        for (index, _), logit in zip(passages, logits)
+    ]
+    answer = json.dumps({"scores": scores})
+    return {
+        "id": "resp_stand_in",
+        "object": "response",
+        "model": RERANK_MODEL,
+        "status": "completed",
+        "output": [
+            {
+                "type": "message",
+                "id": "msg_stand_in",
+                "role": "assistant",
+                "content": [{"type": "output_text", "text": answer, "annotations": []}],
+            }
+        ],
+        "usage": {"input_tokens": 1, "output_tokens": 1, "total_tokens": 2},
+    }
+
+
+class Handler(BaseHTTPRequestHandler):
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        try:
+            if self.path.endswith("/embeddings"):
+                answer, status = embeddings(body), 200
+            elif self.path.endswith("/responses"):
+                answer, status = rerank(body), 200
+            else:
+                answer, status = {"error": {"message": f"unknown path {self.path}"}}, 404
+        except ValueError as error:
+            answer, status = {"error": {"message": str(error)}}, 400
+        payload = json.dumps(answer).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def log_message(self, *args):
+        pass
+
+
+if __name__ == "__main__":
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
+    print(f"stand-in OpenAI endpoints on http://127.0.0.1:{port}/v1", flush=True)
+    ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()

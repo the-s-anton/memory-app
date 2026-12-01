@@ -1,0 +1,1747 @@
+# Generated distractor pages (seeded), so the eval has realistic noise and near-misses.
+- title: Hugo Adeyemi
+  kind: person
+  aliases: []
+  content: |
+    Hugo Adeyemi is a site reliability engineer based in Dublin, who joined in April 2022. Before joining, Hugo worked as a frontend engineer at a same-day courier network. Hugo prefers short video walkthroughs over long documents.
+- title: Julia Costa
+  kind: person
+  aliases: []
+  content: |
+    Julia Costa is a product manager based in Lyon, who joined in January 2019. Before joining, Julia worked as a backend engineer at a trucking company. Julia likes decisions written down before meetings.
+- title: Hana Tanaka
+  kind: person
+  aliases: []
+  content: |
+    Hana Tanaka is an account executive based in Copenhagen, who joined in April 2025. Before joining, Hana worked as a product designer at a food distributor. Hana wants agendas a day ahead.
+- title: Rosa Zimmer
+  kind: person
+  aliases: []
+  content: |
+    Rosa Zimmer is a partnerships manager based in Porto, who joined in March 2025. Before joining, Rosa worked as a customer success manager at a wholesale distributor. Rosa likes decisions written down before meetings.
+- title: Nadia Yilmaz
+  kind: person
+  aliases: []
+  content: |
+    Nadia Yilmaz is a customer success manager based in Berlin, who joined in February 2025. Before joining, Nadia worked as a backend engineer at an industrial supplier. Nadia likes weekly one-to-ones on Wednesdays.
+- title: Wes Tanaka
+  kind: person
+  aliases: []
+  content: |
+    Wes Tanaka is a support engineer based in Porto, who joined in December 2026. Before joining, Wes worked as an office manager at a third-party logistics provider. Wes keeps Fridays free of meetings.
+- title: Farid Rossi
+  kind: person
+  aliases: []
+  content: |
+    Farid Rossi is a support engineer based in Montreal, who joined in October 2024. Before joining, Farid worked as a product manager at a trucking company. Farid prefers to pair on tricky problems.
+- title: Eva Bauer
+  kind: person
+  aliases: []
+  content: |
+    Eva Bauer is a QA engineer based in Warsaw, who joined in May 2020. Before joining, Eva worked as a partnerships manager at a trucking company. Eva likes weekly one-to-ones on Wednesdays.
+- title: Greta Moreau
+  kind: person
+  aliases: []
+  content: |
+    Greta Moreau is a support engineer based in Milan, who joined in November 2024. Before joining, Greta worked as a frontend engineer at an industrial supplier. Greta answers chat quickly but email slowly.
+- title: Nadia Varga
+  kind: person
+  aliases: []
+  content: |
+    Nadia Varga is a support engineer based in Nairobi, who joined in November 2020. Before joining, Nadia worked as a product manager at a rail freight operator. Nadia likes decisions written down before meetings.
+- title: Julia Xu
+  kind: person
+  aliases: []
+  content: |
+    Julia Xu is a product designer based in Madrid, who joined in August 2025. Before joining, Julia worked as a support engineer at a rail freight operator. Julia prefers to pair on tricky problems.
+- title: Kofi Haddad
+  kind: person
+  aliases: []
+  content: |
+    Kofi Haddad is a QA engineer based in Rotterdam, who joined in January 2022. Before joining, Kofi worked as a partnerships manager at a freight forwarder. Kofi likes weekly one-to-ones on Wednesdays.
+- title: Umar Moreau
+  kind: person
+  aliases: []
+  content: |
+    Umar Moreau is a support engineer based in Berlin, who joined in April 2024. Before joining, Umar worked as a product designer at a rail freight operator. Umar keeps Fridays free of meetings.
+- title: Anil Castillo
+  kind: person
+  aliases: []
+  content: |
+    Anil Castillo is a legal counsel based in Montreal, who joined in August 2021. Before joining, Anil worked as a support engineer at an air cargo handler. Anil likes decisions written down before meetings.
+- title: Kofi Rossi
+  kind: person
+  aliases: []
+  content: |
+    Kofi Rossi is a support engineer based in Nairobi, who joined in October 2025. Before joining, Kofi worked as a legal counsel at a port operator. Kofi keeps Fridays free of meetings.
+- title: Yara Haddad
+  kind: person
+  aliases: []
+  content: |
+    Yara Haddad is a frontend engineer based in Copenhagen, who joined in August 2020. Before joining, Yara worked as a marketing lead at a freight forwarder. Yara likes weekly one-to-ones on Wednesdays.
+- title: Hugo Eriksen
+  kind: person
+  aliases: []
+  content: |
+    Hugo Eriksen is a QA engineer based in Madrid, who joined in November 2025. Before joining, Hugo worked as a product manager at a third-party logistics provider. Hugo keeps Fridays free of meetings.
+- title: Zoe Tanaka
+  kind: person
+  aliases: []
+  content: |
+    Zoe Tanaka is a recruiter based in Copenhagen, who joined in May 2019. Before joining, Zoe worked as a QA engineer at a same-day courier network. Zoe prefers short video walkthroughs over long documents.
+- title: Julia Yilmaz
+  kind: person
+  aliases: []
+  content: |
+    Julia Yilmaz is a support engineer based in Montreal, who joined in June 2020. Before joining, Julia worked as a support engineer at a retail chain. Julia likes decisions written down before meetings.
+- title: Elif Adeyemi
+  kind: person
+  aliases: []
+  content: |
+    Elif Adeyemi is a site reliability engineer based in Nairobi, who joined in May 2021. Before joining, Elif worked as an office manager at a third-party logistics provider. Elif likes weekly one-to-ones on Wednesdays.
+- title: Tara Alvarez
+  kind: person
+  aliases: []
+  content: |
+    Tara Alvarez is a QA engineer based in Copenhagen, who joined in October 2022. Before joining, Tara worked as a frontend engineer at an industrial supplier. Tara likes weekly one-to-ones on Wednesdays.
+- title: Kenji Rossi
+  kind: person
+  aliases: []
+  content: |
+    Kenji Rossi is a marketing lead based in Copenhagen, who joined in January 2024. Before joining, Kenji worked as a recruiter at a freight forwarder. Kenji prefers short video walkthroughs over long documents.
+- title: Yara Castillo
+  kind: person
+  aliases: []
+  content: |
+    Yara Castillo is a partnerships manager based in Dublin, who joined in April 2019. Before joining, Yara worked as a product designer at a port operator. Yara prefers short video walkthroughs over long documents.
+- title: Farid Xu
+  kind: person
+  aliases: []
+  content: |
+    Farid Xu is a recruiter based in Berlin, who joined in September 2021. Before joining, Farid worked as a frontend engineer at a rail freight operator. Farid keeps Fridays free of meetings.
+- title: Kofi Fischer
+  kind: person
+  aliases: []
+  content: |
+    Kofi Fischer is a support engineer based in Copenhagen, who joined in October 2025. Before joining, Kofi worked as a product designer at a pharmaceutical distributor. Kofi likes weekly one-to-ones on Wednesdays.
+- title: Mateo Wagner
+  kind: person
+  aliases: []
+  content: |
+    Mateo Wagner is a support engineer based in Lyon, who joined in November 2024. Before joining, Mateo worked as a recruiter at a pharmaceutical distributor. Mateo keeps Fridays free of meetings.
+- title: Hugo Haddad
+  kind: person
+  aliases: []
+  content: |
+    Hugo Haddad is a product designer based in Berlin, who joined in June 2019. Before joining, Hugo worked as a product manager at a pharmaceutical distributor. Hugo likes decisions written down before meetings.
+- title: Marco Haddad
+  kind: person
+  aliases: []
+  content: |
+    Marco Haddad is an account executive based in Berlin, who joined in December 2019. Before joining, Marco worked as a product designer at a third-party logistics provider. Marco prefers short video walkthroughs over long documents.
+- title: Vera Costa
+  kind: person
+  aliases: []
+  content: |
+    Vera Costa is an office manager based in Warsaw, who joined in May 2026. Before joining, Vera worked as a product designer at a pharmaceutical distributor. Vera likes decisions written down before meetings.
+- title: Lena Schmidt
+  kind: person
+  aliases: []
+  content: |
+    Lena Schmidt is a recruiter based in Warsaw, who joined in August 2025. Before joining, Lena worked as a product designer at a third-party logistics provider. Lena prefers short video walkthroughs over long documents.
+- title: Chloe Lindqvist
+  kind: person
+  aliases: []
+  content: |
+    Chloe Lindqvist is a data analyst based in Lyon, who joined in August 2019. Before joining, Chloe worked as a QA engineer at a rail freight operator. Chloe prefers to pair on tricky problems.
+- title: Greta Bauer
+  kind: person
+  aliases: []
+  content: |
+    Greta Bauer is a data analyst based in Nairobi, who joined in June 2020. Before joining, Greta worked as a product designer at a trucking company. Greta likes decisions written down before meetings.
+- title: Julia Oliveira
+  kind: person
+  aliases: []
+  content: |
+    Julia Oliveira is a frontend engineer based in Lyon, who joined in March 2023. Before joining, Julia worked as a recruiter at a trucking company. Julia likes weekly one-to-ones on Wednesdays.
+- title: Eva Oliveira
+  kind: person
+  aliases: []
+  content: |
+    Eva Oliveira is a marketing lead based in Copenhagen, who joined in February 2019. Before joining, Eva worked as a QA engineer at a pharmaceutical distributor. Eva likes weekly one-to-ones on Wednesdays.
+- title: Aisha Costa
+  kind: person
+  aliases: []
+  content: |
+    Aisha Costa is a legal counsel based in Warsaw, who joined in March 2025. Before joining, Aisha worked as a recruiter at a food distributor. Aisha likes decisions written down before meetings.
+- title: Diego Fischer
+  kind: person
+  aliases: []
+  content: |
+    Diego Fischer is a data analyst based in Porto, who joined in July 2023. Before joining, Diego worked as a legal counsel at a food distributor. Diego answers chat quickly but email slowly.
+- title: Chloe Wagner
+  kind: person
+  aliases: []
+  content: |
+    Chloe Wagner is a site reliability engineer based in Copenhagen, who joined in November 2026. Before joining, Chloe worked as a frontend engineer at a trucking company. Chloe answers chat quickly but email slowly.
+- title: Nadia Bauer
+  kind: person
+  aliases: []
+  content: |
+    Nadia Bauer is a product manager based in Nairobi, who joined in September 2019. Before joining, Nadia worked as a site reliability engineer at an industrial supplier. Nadia prefers short video walkthroughs over long documents.
+- title: Diego Schmidt
+  kind: person
+  aliases: []
+  content: |
+    Diego Schmidt is a recruiter based in Copenhagen, who joined in September 2021. Before joining, Diego worked as an account executive at a pharmaceutical distributor. Diego prefers short video walkthroughs over long documents.
+- title: Lara Costa
+  kind: person
+  aliases: []
+  content: |
+    Lara Costa is a product manager based in Berlin, who joined in November 2022. Before joining, Lara worked as a data analyst at a third-party logistics provider. Lara wants agendas a day ahead.
+- title: Paula Schmidt
+  kind: person
+  aliases: []
+  content: |
+    Paula Schmidt is a product manager based in Porto, who joined in October 2020. Before joining, Paula worked as a data analyst at a rail freight operator. Paula wants agendas a day ahead.
+- title: Lena Quinn
+  kind: person
+  aliases: []
+  content: |
+    Lena Quinn is a customer success manager based in Dublin, who joined in April 2024. Before joining, Lena worked as a product designer at a wholesale distributor. Lena keeps Fridays free of meetings.
+- title: Ines Varga
+  kind: person
+  aliases: []
+  content: |
+    Ines Varga is a QA engineer based in Dublin, who joined in August 2024. Before joining, Ines worked as a legal counsel at a third-party logistics provider. Ines prefers short video walkthroughs over long documents.
+- title: Elif Tanaka
+  kind: person
+  aliases: []
+  content: |
+    Elif Tanaka is a product manager based in Berlin, who joined in February 2022. Before joining, Elif worked as an office manager at a wholesale distributor. Elif likes decisions written down before meetings.
+- title: Wes Castillo
+  kind: person
+  aliases: []
+  content: |
+    Wes Castillo is a backend engineer based in Warsaw, who joined in June 2023. Before joining, Wes worked as a frontend engineer at a food distributor. Wes likes weekly one-to-ones on Wednesdays.
+- title: Pioneer Couriers
+  kind: company
+  aliases: []
+  content: |
+    Pioneer Couriers is a same-day courier network using the product to track shipments across 6 sites.
+
+    ## Contract
+
+    - 2-year agreement worth 95 thousand dollars a year.
+    - Renews on February 4, 2027; either side can cancel with 30 days' written notice.
+    - Paid by wire transfer on net 45 terms.
+
+    ## People
+
+    - Greta Castillo, Logistics Manager, is the main contact.
+
+    ## History
+
+    In October 2026 dashboards loaded slowly at quarter end and they asked for a faster export.
+
+    ## Requests
+
+    - longer data history in reports
+    - per-warehouse permissions
+- title: Cobalt Rail
+  kind: company
+  aliases: []
+  content: |
+    Cobalt Rail is a rail freight operator using the product to track shipments across 29 sites.
+
+    ## Contract
+
+    - 1-year agreement worth 236 thousand dollars a year.
+    - Renews on February 21, 2028; either side can cancel with 90 days' written notice.
+    - Paid by wire transfer on net 60 terms.
+
+    ## People
+
+    - Quentin Castillo, Head of Operations, is the main contact.
+
+    ## History
+
+    In January 2026 an invoice was sent to the wrong billing contact and payment was delayed by a month.
+
+    ## Requests
+
+    - an API for invoices
+    - a Spanish translation of the interface
+- title: Redwood Couriers
+  kind: company
+  aliases: []
+  content: |
+    Redwood Couriers is a same-day courier network using the product to track shipments across 30 sites.
+
+    ## Contract
+
+    - 3-year agreement worth 131 thousand dollars a year.
+    - Renews on March 18, 2027; either side can cancel with 120 days' written notice.
+    - Paid by wire transfer on net 15 terms.
+
+    ## People
+
+    - Hugo Costa, IT Director, is the main contact.
+
+    ## History
+
+    In July 2026 dashboards loaded slowly at quarter end and they asked for a faster export.
+
+    ## Requests
+
+    - a bulk import from spreadsheets
+    - a Spanish translation of the interface
+- title: Crescent Freight
+  kind: company
+  aliases: []
+  content: |
+    Crescent Freight is a freight forwarder using the product to track shipments across 26 sites.
+
+    ## Contract
+
+    - 3-year agreement worth 109 thousand dollars a year.
+    - Renews on July 20, 2027; either side can cancel with 60 days' written notice.
+    - Paid by card on net 30 terms.
+
+    ## People
+
+    - Greta Lindqvist, IT Director, is the main contact.
+
+    ## History
+
+    In March 2026 their admin removed all users by mistake and support restored the accounts from the audit log.
+
+    ## Requests
+
+    - a bulk import from spreadsheets
+    - an API for invoices
+- title: Maple Supply
+  kind: company
+  aliases: []
+  content: |
+    Maple Supply is an industrial supplier using the product to track shipments across 27 sites.
+
+    ## Contract
+
+    - 3-year agreement worth 218 thousand dollars a year.
+    - Renews on February 13, 2027; either side can cancel with 120 days' written notice.
+    - Paid by wire transfer on net 30 terms.
+
+    ## People
+
+    - Rosa Fischer, IT Director, is the main contact.
+
+    ## History
+
+    In April 2026 their admin removed all users by mistake and support restored the accounts from the audit log.
+
+    ## Requests
+
+    - longer data history in reports
+    - a Spanish translation of the interface
+- title: Sunrise Trucking
+  kind: company
+  aliases: []
+  content: |
+    Sunrise Trucking is a trucking company using the product to track shipments across 10 sites.
+
+    ## Contract
+
+    - 1-year agreement worth 75 thousand dollars a year.
+    - Renews on May 12, 2028; either side can cancel with 30 days' written notice.
+    - Paid by direct debit on net 30 terms.
+
+    ## People
+
+    - Anil Kowalski, Logistics Manager, is the main contact.
+
+    ## History
+
+    In January 2026 their webhook endpoint returned errors for two days and they missed status updates until we replayed the events.
+
+    ## Requests
+
+    - a Spanish translation of the interface
+    - an API for invoices
+- title: Sterling Distribution
+  kind: company
+  aliases: []
+  content: |
+    Sterling Distribution is a wholesale distributor using the product to track shipments across 27 sites.
+
+    ## Contract
+
+    - 2-year agreement worth 27 thousand dollars a year.
+    - Renews on July 20, 2027; either side can cancel with 30 days' written notice.
+    - Paid by wire transfer on net 60 terms.
+
+    ## People
+
+    - Wes Xu, IT Director, is the main contact.
+
+    ## History
+
+    In May 2026 their webhook endpoint returned errors for two days and they missed status updates until we replayed the events.
+
+    ## Requests
+
+    - a Microsoft Teams notification channel
+    - a bulk import from spreadsheets
+- title: Horizon Pharma
+  kind: company
+  aliases: []
+  content: |
+    Horizon Pharma is a pharmaceutical distributor using the product to track shipments across 23 sites.
+
+    ## Contract
+
+    - 2-year agreement worth 193 thousand dollars a year.
+    - Renews on October 11, 2027; either side can cancel with 60 days' written notice.
+    - Paid by direct debit on net 45 terms.
+
+    ## People
+
+    - Chloe Costa, Logistics Manager, is the main contact.
+
+    ## History
+
+    In September 2026 an invoice was sent to the wrong billing contact and payment was delayed by a month.
+
+    ## Requests
+
+    - a Microsoft Teams notification channel
+    - longer data history in reports
+- title: Atlas Couriers
+  kind: company
+  aliases: []
+  content: |
+    Atlas Couriers is a same-day courier network using the product to track shipments across 14 sites.
+
+    ## Contract
+
+    - 3-year agreement worth 93 thousand dollars a year.
+    - Renews on December 6, 2028; either side can cancel with 60 days' written notice.
+    - Paid by wire transfer on net 30 terms.
+
+    ## People
+
+    - Bruno Varga, Head of Operations, is the main contact.
+
+    ## History
+
+    In May 2026 an invoice was sent to the wrong billing contact and payment was delayed by a month.
+
+    ## Requests
+
+    - per-warehouse permissions
+    - a Microsoft Teams notification channel
+- title: Riverside Marine
+  kind: company
+  aliases: []
+  content: |
+    Riverside Marine is a port operator using the product to track shipments across 23 sites.
+
+    ## Contract
+
+    - 1-year agreement worth 173 thousand dollars a year.
+    - Renews on September 16, 2027; either side can cancel with 90 days' written notice.
+    - Paid by direct debit on net 60 terms.
+
+    ## People
+
+    - Dmitri Oliveira, Head of Operations, is the main contact.
+
+    ## History
+
+    In May 2026 a carrier changed its tracking format and shipments showed as unknown for a weekend.
+
+    ## Requests
+
+    - longer data history in reports
+    - a customs document field on shipments
+- title: Cobalt Distribution
+  kind: company
+  aliases: []
+  content: |
+    Cobalt Distribution is a wholesale distributor using the product to track shipments across 9 sites.
+
+    ## Contract
+
+    - 2-year agreement worth 75 thousand dollars a year.
+    - Renews on October 28, 2027; either side can cancel with 60 days' written notice.
+    - Paid by wire transfer on net 30 terms.
+
+    ## People
+
+    - Ben Bauer, COO, is the main contact.
+
+    ## History
+
+    In November 2026 a carrier changed its tracking format and shipments showed as unknown for a weekend.
+
+    ## Requests
+
+    - per-warehouse permissions
+    - a Microsoft Teams notification channel
+- title: Emerald Retail
+  kind: company
+  aliases: []
+  content: |
+    Emerald Retail is a retail chain using the product to track shipments across 15 sites.
+
+    ## Contract
+
+    - 1-year agreement worth 80 thousand dollars a year.
+    - Renews on March 26, 2028; either side can cancel with 60 days' written notice.
+    - Paid by card on net 15 terms.
+
+    ## People
+
+    - Greta Yilmaz, IT Director, is the main contact.
+
+    ## History
+
+    In February 2026 their admin removed all users by mistake and support restored the accounts from the audit log.
+
+    ## Requests
+
+    - an API for invoices
+    - two-factor authentication enforcement for all users
+- title: Cobalt Pharma
+  kind: company
+  aliases: []
+  content: |
+    Cobalt Pharma is a pharmaceutical distributor using the product to track shipments across 25 sites.
+
+    ## Contract
+
+    - 3-year agreement worth 161 thousand dollars a year.
+    - Renews on July 27, 2028; either side can cancel with 90 days' written notice.
+    - Paid by card on net 60 terms.
+
+    ## People
+
+    - Oscar Alvarez, COO, is the main contact.
+
+    ## History
+
+    In August 2026 an invoice was sent to the wrong billing contact and payment was delayed by a month.
+
+    ## Requests
+
+    - per-warehouse permissions
+    - a Spanish translation of the interface
+- title: Quarry Pharma
+  kind: company
+  aliases: []
+  content: |
+    Quarry Pharma is a pharmaceutical distributor using the product to track shipments across 24 sites.
+
+    ## Contract
+
+    - 2-year agreement worth 142 thousand dollars a year.
+    - Renews on April 9, 2028; either side can cancel with 60 days' written notice.
+    - Paid by wire transfer on net 45 terms.
+
+    ## People
+
+    - Dmitri Costa, Head of Operations, is the main contact.
+
+    ## History
+
+    In March 2026 dashboards loaded slowly at quarter end and they asked for a faster export.
+
+    ## Requests
+
+    - per-warehouse permissions
+    - a Microsoft Teams notification channel
+- title: Delta Cargo
+  kind: company
+  aliases: []
+  content: |
+    Delta Cargo is an air cargo handler using the product to track shipments across 12 sites.
+
+    ## Contract
+
+    - 3-year agreement worth 198 thousand dollars a year.
+    - Renews on August 14, 2027; either side can cancel with 60 days' written notice.
+    - Paid by card on net 15 terms.
+
+    ## People
+
+    - Bruno Novak, COO, is the main contact.
+
+    ## History
+
+    In July 2026 a carrier changed its tracking format and shipments showed as unknown for a weekend.
+
+    ## Requests
+
+    - a bulk import from spreadsheets
+    - a Microsoft Teams notification channel
+- title: Emerald Freight
+  kind: company
+  aliases: []
+  content: |
+    Emerald Freight is a freight forwarder using the product to track shipments across 25 sites.
+
+    ## Contract
+
+    - 3-year agreement worth 108 thousand dollars a year.
+    - Renews on September 26, 2027; either side can cancel with 90 days' written notice.
+    - Paid by wire transfer on net 60 terms.
+
+    ## People
+
+    - Bruno Rossi, IT Director, is the main contact.
+
+    ## History
+
+    In May 2026 their admin removed all users by mistake and support restored the accounts from the audit log.
+
+    ## Requests
+
+    - two-factor authentication enforcement for all users
+    - a bulk import from spreadsheets
+- title: Atlas Supply
+  kind: company
+  aliases: []
+  content: |
+    Atlas Supply is an industrial supplier using the product to track shipments across 6 sites.
+
+    ## Contract
+
+    - 3-year agreement worth 189 thousand dollars a year.
+    - Renews on September 1, 2028; either side can cancel with 120 days' written notice.
+    - Paid by direct debit on net 30 terms.
+
+    ## People
+
+    - Elif Dahl, Head of Operations, is the main contact.
+
+    ## History
+
+    In February 2026 they disputed overage charges after a seasonal spike in shipments.
+
+    ## Requests
+
+    - a Microsoft Teams notification channel
+    - an API for invoices
+- title: Tidal Foods
+  kind: company
+  aliases: []
+  content: |
+    Tidal Foods is a food distributor using the product to track shipments across 8 sites.
+
+    ## Contract
+
+    - 2-year agreement worth 64 thousand dollars a year.
+    - Renews on June 11, 2028; either side can cancel with 30 days' written notice.
+    - Paid by wire transfer on net 45 terms.
+
+    ## People
+
+    - Zoe Kowalski, COO, is the main contact.
+
+    ## History
+
+    In May 2026 their webhook endpoint returned errors for two days and they missed status updates until we replayed the events.
+
+    ## Requests
+
+    - two-factor authentication enforcement for all users
+    - a bulk import from spreadsheets
+- title: Maple Pharma
+  kind: company
+  aliases: []
+  content: |
+    Maple Pharma is a pharmaceutical distributor using the product to track shipments across 22 sites.
+
+    ## Contract
+
+    - 1-year agreement worth 31 thousand dollars a year.
+    - Renews on January 8, 2027; either side can cancel with 90 days' written notice.
+    - Paid by card on net 30 terms.
+
+    ## People
+
+    - Eva Yilmaz, IT Director, is the main contact.
+
+    ## History
+
+    In April 2026 dashboards loaded slowly at quarter end and they asked for a faster export.
+
+    ## Requests
+
+    - two-factor authentication enforcement for all users
+    - a customs document field on shipments
+- title: Sterling Trucking
+  kind: company
+  aliases: []
+  content: |
+    Sterling Trucking is a trucking company using the product to track shipments across 21 sites.
+
+    ## Contract
+
+    - 3-year agreement worth 137 thousand dollars a year.
+    - Renews on December 4, 2027; either side can cancel with 90 days' written notice.
+    - Paid by wire transfer on net 45 terms.
+
+    ## People
+
+    - Kenji Tanaka, Head of Operations, is the main contact.
+
+    ## History
+
+    In October 2026 their webhook endpoint returned errors for two days and they missed status updates until we replayed the events.
+
+    ## Requests
+
+    - a Spanish translation of the interface
+    - a Microsoft Teams notification channel
+- title: Summit Logistics
+  kind: company
+  aliases: []
+  content: |
+    Summit Logistics is a third-party logistics provider using the product to track shipments across 23 sites.
+
+    ## Contract
+
+    - 3-year agreement worth 169 thousand dollars a year.
+    - Renews on February 26, 2027; either side can cancel with 60 days' written notice.
+    - Paid by wire transfer on net 15 terms.
+
+    ## People
+
+    - Tara Brandt, COO, is the main contact.
+
+    ## History
+
+    In November 2026 an invoice was sent to the wrong billing contact and payment was delayed by a month.
+
+    ## Requests
+
+    - a customs document field on shipments
+    - longer data history in reports
+- title: North Retail
+  kind: company
+  aliases: []
+  content: |
+    North Retail is a retail chain using the product to track shipments across 6 sites.
+
+    ## Contract
+
+    - 2-year agreement worth 228 thousand dollars a year.
+    - Renews on March 24, 2028; either side can cancel with 120 days' written notice.
+    - Paid by direct debit on net 15 terms.
+
+    ## People
+
+    - Elif Wagner, COO, is the main contact.
+
+    ## History
+
+    In August 2026 their admin removed all users by mistake and support restored the accounts from the audit log.
+
+    ## Requests
+
+    - a Spanish translation of the interface
+    - longer data history in reports
+- title: Tidal Trucking
+  kind: company
+  aliases: []
+  content: |
+    Tidal Trucking is a trucking company using the product to track shipments across 26 sites.
+
+    ## Contract
+
+    - 2-year agreement worth 230 thousand dollars a year.
+    - Renews on October 20, 2028; either side can cancel with 30 days' written notice.
+    - Paid by wire transfer on net 45 terms.
+
+    ## People
+
+    - Dmitri Haddad, Head of Operations, is the main contact.
+
+    ## History
+
+    In August 2026 an invoice was sent to the wrong billing contact and payment was delayed by a month.
+
+    ## Requests
+
+    - an API for invoices
+    - two-factor authentication enforcement for all users
+- title: Summit Supply
+  kind: company
+  aliases: []
+  content: |
+    Summit Supply is an industrial supplier using the product to track shipments across 21 sites.
+
+    ## Contract
+
+    - 3-year agreement worth 222 thousand dollars a year.
+    - Renews on May 18, 2027; either side can cancel with 90 days' written notice.
+    - Paid by direct debit on net 45 terms.
+
+    ## People
+
+    - Rosa Castillo, IT Director, is the main contact.
+
+    ## History
+
+    In February 2026 dashboards loaded slowly at quarter end and they asked for a faster export.
+
+    ## Requests
+
+    - a Microsoft Teams notification channel
+    - two-factor authentication enforcement for all users
+- title: Pioneer Trucking
+  kind: company
+  aliases: []
+  content: |
+    Pioneer Trucking is a trucking company using the product to track shipments across 2 sites.
+
+    ## Contract
+
+    - 1-year agreement worth 194 thousand dollars a year.
+    - Renews on May 8, 2028; either side can cancel with 120 days' written notice.
+    - Paid by direct debit on net 60 terms.
+
+    ## People
+
+    - Dmitri Zimmer, IT Director, is the main contact.
+
+    ## History
+
+    In May 2026 they disputed overage charges after a seasonal spike in shipments.
+
+    ## Requests
+
+    - longer data history in reports
+    - two-factor authentication enforcement for all users
+- title: Pioneer Pharma
+  kind: company
+  aliases: []
+  content: |
+    Pioneer Pharma is a pharmaceutical distributor using the product to track shipments across 16 sites.
+
+    ## Contract
+
+    - 2-year agreement worth 106 thousand dollars a year.
+    - Renews on May 9, 2027; either side can cancel with 120 days' written notice.
+    - Paid by card on net 45 terms.
+
+    ## People
+
+    - Wes Wagner, IT Director, is the main contact.
+
+    ## History
+
+    In June 2026 their webhook endpoint returned errors for two days and they missed status updates until we replayed the events.
+
+    ## Requests
+
+    - an API for invoices
+    - per-warehouse permissions
+- title: Summit Couriers
+  kind: company
+  aliases: []
+  content: |
+    Summit Couriers is a same-day courier network using the product to track shipments across 8 sites.
+
+    ## Contract
+
+    - 2-year agreement worth 141 thousand dollars a year.
+    - Renews on April 12, 2027; either side can cancel with 90 days' written notice.
+    - Paid by wire transfer on net 45 terms.
+
+    ## People
+
+    - Greta Alvarez, Head of Operations, is the main contact.
+
+    ## History
+
+    In December 2026 a carrier changed its tracking format and shipments showed as unknown for a weekend.
+
+    ## Requests
+
+    - an API for invoices
+    - a Spanish translation of the interface
+- title: Ridge Freight
+  kind: company
+  aliases: []
+  content: |
+    Ridge Freight is a freight forwarder using the product to track shipments across 29 sites.
+
+    ## Contract
+
+    - 1-year agreement worth 159 thousand dollars a year.
+    - Renews on October 10, 2028; either side can cancel with 90 days' written notice.
+    - Paid by wire transfer on net 30 terms.
+
+    ## People
+
+    - Gita Dubois, COO, is the main contact.
+
+    ## History
+
+    In June 2026 dashboards loaded slowly at quarter end and they asked for a faster export.
+
+    ## Requests
+
+    - a bulk import from spreadsheets
+    - a Spanish translation of the interface
+- title: Willow Foods
+  kind: company
+  aliases: []
+  content: |
+    Willow Foods is a food distributor using the product to track shipments across 20 sites.
+
+    ## Contract
+
+    - 3-year agreement worth 47 thousand dollars a year.
+    - Renews on November 2, 2027; either side can cancel with 30 days' written notice.
+    - Paid by card on net 60 terms.
+
+    ## People
+
+    - Gita Costa, Logistics Manager, is the main contact.
+
+    ## History
+
+    In February 2026 dashboards loaded slowly at quarter end and they asked for a faster export.
+
+    ## Requests
+
+    - a customs document field on shipments
+    - a Microsoft Teams notification channel
+- title: Orchid Marine
+  kind: company
+  aliases: []
+  content: |
+    Orchid Marine is a port operator using the product to track shipments across 16 sites.
+
+    ## Contract
+
+    - 2-year agreement worth 220 thousand dollars a year.
+    - Renews on October 14, 2028; either side can cancel with 60 days' written notice.
+    - Paid by direct debit on net 60 terms.
+
+    ## People
+
+    - Dmitri Dahl, Head of Operations, is the main contact.
+
+    ## History
+
+    In October 2026 they disputed overage charges after a seasonal spike in shipments.
+
+    ## Requests
+
+    - a customs document field on shipments
+    - per-warehouse permissions
+- title: Beacon Trucking
+  kind: company
+  aliases: []
+  content: |
+    Beacon Trucking is a trucking company using the product to track shipments across 19 sites.
+
+    ## Contract
+
+    - 1-year agreement worth 85 thousand dollars a year.
+    - Renews on March 1, 2028; either side can cancel with 30 days' written notice.
+    - Paid by wire transfer on net 30 terms.
+
+    ## People
+
+    - Paula Fischer, COO, is the main contact.
+
+    ## History
+
+    In May 2026 their webhook endpoint returned errors for two days and they missed status updates until we replayed the events.
+
+    ## Requests
+
+    - per-warehouse permissions
+    - a Spanish translation of the interface
+- title: Delta Distribution
+  kind: company
+  aliases: []
+  content: |
+    Delta Distribution is a wholesale distributor using the product to track shipments across 10 sites.
+
+    ## Contract
+
+    - 3-year agreement worth 197 thousand dollars a year.
+    - Renews on October 22, 2027; either side can cancel with 120 days' written notice.
+    - Paid by wire transfer on net 15 terms.
+
+    ## People
+
+    - Omar Dahl, Head of Operations, is the main contact.
+
+    ## History
+
+    In September 2026 dashboards loaded slowly at quarter end and they asked for a faster export.
+
+    ## Requests
+
+    - an API for invoices
+    - a Spanish translation of the interface
+- title: Sunrise Cargo
+  kind: company
+  aliases: []
+  content: |
+    Sunrise Cargo is an air cargo handler using the product to track shipments across 25 sites.
+
+    ## Contract
+
+    - 3-year agreement worth 36 thousand dollars a year.
+    - Renews on May 15, 2027; either side can cancel with 30 days' written notice.
+    - Paid by wire transfer on net 30 terms.
+
+    ## People
+
+    - Tara Tanaka, Logistics Manager, is the main contact.
+
+    ## History
+
+    In December 2026 their admin removed all users by mistake and support restored the accounts from the audit log.
+
+    ## Requests
+
+    - a Spanish translation of the interface
+    - two-factor authentication enforcement for all users
+- title: Falcon Logistics
+  kind: company
+  aliases: []
+  content: |
+    Falcon Logistics is a third-party logistics provider using the product to track shipments across 10 sites.
+
+    ## Contract
+
+    - 1-year agreement worth 171 thousand dollars a year.
+    - Renews on February 8, 2027; either side can cancel with 30 days' written notice.
+    - Paid by direct debit on net 60 terms.
+
+    ## People
+
+    - Umar Tanaka, Logistics Manager, is the main contact.
+
+    ## History
+
+    In October 2026 their webhook endpoint returned errors for two days and they missed status updates until we replayed the events.
+
+    ## Requests
+
+    - an API for invoices
+    - two-factor authentication enforcement for all users
+- title: Horizon Rail
+  kind: company
+  aliases: []
+  content: |
+    Horizon Rail is a rail freight operator using the product to track shipments across 22 sites.
+
+    ## Contract
+
+    - 2-year agreement worth 131 thousand dollars a year.
+    - Renews on February 16, 2028; either side can cancel with 90 days' written notice.
+    - Paid by wire transfer on net 30 terms.
+
+    ## People
+
+    - Marco Novak, Logistics Manager, is the main contact.
+
+    ## History
+
+    In June 2026 they disputed overage charges after a seasonal spike in shipments.
+
+    ## Requests
+
+    - a customs document field on shipments
+    - an API for invoices
+- title: Meridian Retail
+  kind: company
+  aliases: []
+  content: |
+    Meridian Retail is a retail chain using the product to track shipments across 26 sites.
+
+    ## Contract
+
+    - 3-year agreement worth 195 thousand dollars a year.
+    - Renews on January 15, 2027; either side can cancel with 120 days' written notice.
+    - Paid by wire transfer on net 45 terms.
+
+    ## People
+
+    - Anil Alvarez, Logistics Manager, is the main contact.
+
+    ## History
+
+    In June 2026 their webhook endpoint returned errors for two days and they missed status updates until we replayed the events.
+
+    ## Requests
+
+    - a Microsoft Teams notification channel
+    - a bulk import from spreadsheets
+- title: Falcon Retail
+  kind: company
+  aliases: []
+  content: |
+    Falcon Retail is a retail chain using the product to track shipments across 17 sites.
+
+    ## Contract
+
+    - 3-year agreement worth 31 thousand dollars a year.
+    - Renews on August 25, 2027; either side can cancel with 60 days' written notice.
+    - Paid by card on net 45 terms.
+
+    ## People
+
+    - Oscar Yilmaz, Logistics Manager, is the main contact.
+
+    ## History
+
+    In September 2026 dashboards loaded slowly at quarter end and they asked for a faster export.
+
+    ## Requests
+
+    - a Spanish translation of the interface
+    - two-factor authentication enforcement for all users
+- title: Union Couriers
+  kind: company
+  aliases: []
+  content: |
+    Union Couriers is a same-day courier network using the product to track shipments across 9 sites.
+
+    ## Contract
+
+    - 3-year agreement worth 142 thousand dollars a year.
+    - Renews on March 10, 2027; either side can cancel with 30 days' written notice.
+    - Paid by direct debit on net 15 terms.
+
+    ## People
+
+    - Nora Zimmer, COO, is the main contact.
+
+    ## History
+
+    In February 2026 dashboards loaded slowly at quarter end and they asked for a faster export.
+
+    ## Requests
+
+    - a customs document field on shipments
+    - two-factor authentication enforcement for all users
+- title: Willow Logistics
+  kind: company
+  aliases: []
+  content: |
+    Willow Logistics is a third-party logistics provider using the product to track shipments across 24 sites.
+
+    ## Contract
+
+    - 2-year agreement worth 183 thousand dollars a year.
+    - Renews on July 27, 2028; either side can cancel with 60 days' written notice.
+    - Paid by wire transfer on net 60 terms.
+
+    ## People
+
+    - Stefan Quinn, IT Director, is the main contact.
+
+    ## History
+
+    In August 2026 a carrier changed its tracking format and shipments showed as unknown for a weekend.
+
+    ## Requests
+
+    - an API for invoices
+    - a Microsoft Teams notification channel
+- title: Summit Marine
+  kind: company
+  aliases: []
+  content: |
+    Summit Marine is a port operator using the product to track shipments across 27 sites.
+
+    ## Contract
+
+    - 2-year agreement worth 148 thousand dollars a year.
+    - Renews on June 26, 2028; either side can cancel with 60 days' written notice.
+    - Paid by card on net 15 terms.
+
+    ## People
+
+    - Rosa Yilmaz, Logistics Manager, is the main contact.
+
+    ## History
+
+    In December 2026 an invoice was sent to the wrong billing contact and payment was delayed by a month.
+
+    ## Requests
+
+    - two-factor authentication enforcement for all users
+    - an API for invoices
+- title: Logscope
+  kind: company
+  aliases: []
+  content: |
+    Logscope is our log search vendor; it keeps logs for 14 days on our plan. The contract renews every August and costs 36 thousand dollars a year. Felix Lindqvist owns the account.
+- title: Pagerly
+  kind: company
+  aliases: []
+  content: |
+    Pagerly is our incident paging vendor; it routes alerts to the on-call engineer's phone. The contract renews every June and costs 37 thousand dollars a year. Julia Moreau owns the account.
+- title: Mailfern
+  kind: company
+  aliases: []
+  content: |
+    Mailfern is our transactional email vendor; it sends sign-in links and notifications. The contract renews every August and costs 22 thousand dollars a year. Zoe Haddad owns the account.
+- title: Buildkite Lite
+  kind: company
+  aliases: []
+  content: |
+    Buildkite Lite is our continuous integration vendor; it runs the test suite on every push. The contract renews every July and costs 4 thousand dollars a year. Umar Xu owns the account.
+- title: Statusbird
+  kind: company
+  aliases: []
+  content: |
+    Statusbird is our status page vendor; it hosts the public status page. The contract renews every August and costs 47 thousand dollars a year. Zoe Moreau owns the account.
+- title: Docuvault
+  kind: company
+  aliases: []
+  content: |
+    Docuvault is our contract signing vendor; it stores signed customer contracts. The contract renews every November and costs 52 thousand dollars a year. Jonas Petrov owns the account.
+- title: Payroo
+  kind: company
+  aliases: []
+  content: |
+    Payroo is our payroll vendor; it pays staff in Portugal and Germany. The contract renews every January and costs 10 thousand dollars a year. Hana Schmidt owns the account.
+- title: Cloudgrid
+  kind: company
+  aliases: []
+  content: |
+    Cloudgrid is our cloud hosting vendor; it hosts the product in Frankfurt and Virginia. The contract renews every June and costs 57 thousand dollars a year. Greta Brandt owns the account.
+- title: Tracelight
+  kind: company
+  aliases: []
+  content: |
+    Tracelight is our application performance monitoring vendor; it was evaluated in 2026 but not bought because of price. The contract renews every August and costs 8 thousand dollars a year. Ivan Dahl owns the account.
+- title: Hirepath
+  kind: company
+  aliases: []
+  content: |
+    Hirepath is our applicant tracking vendor; it manages job postings and interview feedback. The contract renews every August and costs 2 thousand dollars a year. Jonas Novak owns the account.
+- title: Sales pipeline review 2026-02-16
+  kind: note
+  aliases: []
+  content: |
+    Attendees: Farid Brandt, Vera Brandt, Umar Ueda.
+
+    - Discounts above 15 percent need approval from the Head of Sales.
+    - A competitor offered free onboarding to win a deal in Spain.
+    - The new demo environment cut the average sales cycle by 4 days.
+    - Two deals slipped because procurement asked for a security questionnaire.
+- title: Customer advisory board 2026-10-22
+  kind: note
+  aliases: []
+  content: |
+    Attendees: Omar Oliveira, Quentin Oliveira, Quentin Varga.
+
+    - Customers asked for a shared roadmap page with expected dates.
+    - One customer wants an on-premise version for a government contract.
+    - Several customers said onboarding takes too long without a dedicated contact.
+    - 16 customers attended; the most requested feature was better exception alerts.
+- title: Sales pipeline review 2026-10-26
+  kind: note
+  aliases: []
+  content: |
+    Attendees: Oscar Ito, Ines Ueda, Carla Jensen.
+
+    - Discounts above 15 percent need approval from the Head of Sales.
+    - Two deals slipped because procurement asked for a security questionnaire.
+    - A competitor offered free onboarding to win a deal in Spain.
+    - The pipeline for next quarter is 1744 thousand dollars across 50 opportunities.
+- title: Weekly ops sync 2026-07-01
+  kind: note
+  aliases: []
+  content: |
+    Attendees: Quentin Schmidt, Zoe Alvarez, Yara Dubois.
+
+    - Agreed to move the carrier status check from hourly to every ten minutes.
+    - Support volume was 343 tickets, 7 percent fewer than the week before.
+    - The warehouse team asked for a second shift of support coverage during the holiday peak.
+    - The status page incident from Tuesday needs a postmortem by Friday.
+- title: Weekly ops sync 2026-08-20
+  kind: note
+  aliases: []
+  content: |
+    Attendees: Nadia Oliveira, Yara Rossi, Wes Bauer.
+
+    - Cloud costs for the month are tracking 20 percent above forecast because of a load test that was left running.
+    - Agreed to move the carrier status check from hourly to every ten minutes.
+    - Support volume was 312 tickets, 16 percent fewer than the week before.
+    - The warehouse team asked for a second shift of support coverage during the holiday peak.
+- title: Sales pipeline review 2026-10-11
+  kind: note
+  aliases: []
+  content: |
+    Attendees: Ines Xu, Bruno Quinn, Hugo Xu.
+
+    - The pipeline for next quarter is 1118 thousand dollars across 44 opportunities.
+    - Two deals slipped because procurement asked for a security questionnaire.
+    - The new demo environment cut the average sales cycle by 9 days.
+    - A competitor offered free onboarding to win a deal in Spain.
+- title: Design review 2026-08-17
+  kind: note
+  aliases: []
+  content: |
+    Attendees: Kofi Xu, Nadia Novak, Dmitri Castillo.
+
+    - Icons will come from one set; the custom carrier logos stay.
+    - Usability tests with 352 customers showed the filter bar is hard to find.
+    - Reviewed the new shipment timeline view; contrast on status chips needs work.
+    - The empty state for new accounts should link to the import guide.
+- title: Engineering all-hands 2026-05-12
+  kind: note
+  aliases: []
+  content: |
+    Attendees: Omar Brandt, Hugo Yilmaz, Rosa Schmidt.
+
+    - The test suite now runs in 127 minutes after splitting it across machines.
+    - We retired the old job queue; all background work runs on the new one.
+    - Two engineers will rotate onto the integrations team next quarter.
+    - The team voted to try a quiet hours experiment on Wednesday afternoons.
+- title: Design review 2026-10-20
+  kind: note
+  aliases: []
+  content: |
+    Attendees: Farid Ito, Dmitri Varga, Chloe Petrov.
+
+    - Reviewed the new shipment timeline view; contrast on status chips needs work.
+    - Icons will come from one set; the custom carrier logos stay.
+    - Usability tests with 40 customers showed the filter bar is hard to find.
+    - The empty state for new accounts should link to the import guide.
+- title: Engineering all-hands 2026-11-26
+  kind: note
+  aliases: []
+  content: |
+    Attendees: Chloe Adeyemi, Eva Brandt, Umar Schmidt.
+
+    - Reminder that the staging database is reset every Sunday night.
+    - The test suite now runs in 178 minutes after splitting it across machines.
+    - We retired the old job queue; all background work runs on the new one.
+    - The team voted to try a quiet hours experiment on Wednesday afternoons.
+- title: Design review 2026-06-24
+  kind: note
+  aliases: []
+  content: |
+    Attendees: Quentin Gomez, Lara Tanaka, Jonas Yilmaz.
+
+    - Agreed to keep tables dense for power users and add a comfortable mode later.
+    - Icons will come from one set; the custom carrier logos stay.
+    - Reviewed the new shipment timeline view; contrast on status chips needs work.
+    - The empty state for new accounts should link to the import guide.
+- title: Engineering all-hands 2026-11-07
+  kind: note
+  aliases: []
+  content: |
+    Attendees: Diego Oliveira, Greta Zimmer, Vera Wagner.
+
+    - Reminder that the staging database is reset every Sunday night.
+    - The team voted to try a quiet hours experiment on Wednesday afternoons.
+    - Two engineers will rotate onto the integrations team next quarter.
+    - The test suite now runs in 53 minutes after splitting it across machines.
+- title: Weekly ops sync 2026-05-18
+  kind: note
+  aliases: []
+  content: |
+    Attendees: Chloe Quinn, Yara Adeyemi, Lara Gomez.
+
+    - Cloud costs for the month are tracking 34 percent above forecast because of a load test that was left running.
+    - Agreed to move the carrier status check from hourly to every ten minutes.
+    - Support volume was 95 tickets, 14 percent fewer than the week before.
+    - The status page incident from Tuesday needs a postmortem by Friday.
+- title: Customer advisory board 2026-04-12
+  kind: note
+  aliases: []
+  content: |
+    Attendees: Zoe Quinn, Ivan Novak, Kenji Alvarez.
+
+    - Feedback on pricing was mixed; smaller customers worry about usage-based bills.
+    - One customer wants an on-premise version for a government contract.
+    - Customers asked for a shared roadmap page with expected dates.
+    - Several customers said onboarding takes too long without a dedicated contact.
+- title: Customer advisory board 2026-08-20
+  kind: note
+  aliases: []
+  content: |
+    Attendees: Nadia Alvarez, Jonas Rossi, Tara Dubois.
+
+    - 36 customers attended; the most requested feature was better exception alerts.
+    - Feedback on pricing was mixed; smaller customers worry about usage-based bills.
+    - One customer wants an on-premise version for a government contract.
+    - Customers asked for a shared roadmap page with expected dates.
+- title: Design review 2026-01-12
+  kind: note
+  aliases: []
+  content: |
+    Attendees: Marco Xu, Vera Eriksen, Carla Lindqvist.
+
+    - Reviewed the new shipment timeline view; contrast on status chips needs work.
+    - The empty state for new accounts should link to the import guide.
+    - Icons will come from one set; the custom carrier logos stay.
+    - Usability tests with 194 customers showed the filter bar is hard to find.
+- title: Customer advisory board 2026-07-11
+  kind: note
+  aliases: []
+  content: |
+    Attendees: Yara Dahl, Ivan Ito, Chloe Tanaka.
+
+    - Customers asked for a shared roadmap page with expected dates.
+    - One customer wants an on-premise version for a government contract.
+    - Several customers said onboarding takes too long without a dedicated contact.
+    - Feedback on pricing was mixed; smaller customers worry about usage-based bills.
+- title: Sales pipeline review 2026-11-15
+  kind: note
+  aliases: []
+  content: |
+    Attendees: Lena Eriksen, Ivan Lindqvist, Rosa Haddad.
+
+    - Discounts above 15 percent need approval from the Head of Sales.
+    - A competitor offered free onboarding to win a deal in Spain.
+    - Two deals slipped because procurement asked for a security questionnaire.
+    - The pipeline for next quarter is 814 thousand dollars across 289 opportunities.
+- title: Sales pipeline review 2026-04-26
+  kind: note
+  aliases: []
+  content: |
+    Attendees: Elif Zimmer, Kofi Eriksen, Oscar Castillo.
+
+    - The new demo environment cut the average sales cycle by 7 days.
+    - The pipeline for next quarter is 351 thousand dollars across 221 opportunities.
+    - Two deals slipped because procurement asked for a security questionnaire.
+    - Discounts above 15 percent need approval from the Head of Sales.
+- title: Design review 2026-02-09
+  kind: note
+  aliases: []
+  content: |
+    Attendees: Oscar Rossi, Kenji Schmidt, Marco Eriksen.
+
+    - Agreed to keep tables dense for power users and add a comfortable mode later.
+    - The empty state for new accounts should link to the import guide.
+    - Reviewed the new shipment timeline view; contrast on status chips needs work.
+    - Icons will come from one set; the custom carrier logos stay.
+- title: Customer advisory board 2026-02-09
+  kind: note
+  aliases: []
+  content: |
+    Attendees: Zoe Brandt, Oscar Novak, Paula Brandt.
+
+    - One customer wants an on-premise version for a government contract.
+    - Customers asked for a shared roadmap page with expected dates.
+    - 135 customers attended; the most requested feature was better exception alerts.
+    - Several customers said onboarding takes too long without a dedicated contact.
+- title: Customer advisory board 2026-06-02
+  kind: note
+  aliases: []
+  content: |
+    Attendees: Stefan Costa, Dmitri Yilmaz, Kofi Ito.
+
+    - One customer wants an on-premise version for a government contract.
+    - 320 customers attended; the most requested feature was better exception alerts.
+    - Several customers said onboarding takes too long without a dedicated contact.
+    - Feedback on pricing was mixed; smaller customers worry about usage-based bills.
+- title: Customer advisory board 2026-01-12
+  kind: note
+  aliases: []
+  content: |
+    Attendees: Ben Tanaka, Felix Ito, Marco Schmidt.
+
+    - Several customers said onboarding takes too long without a dedicated contact.
+    - 68 customers attended; the most requested feature was better exception alerts.
+    - Customers asked for a shared roadmap page with expected dates.
+    - Feedback on pricing was mixed; smaller customers worry about usage-based bills.
+- title: Sales pipeline review 2026-05-18
+  kind: note
+  aliases: []
+  content: |
+    Attendees: Nadia Wagner, Gita Kowalski, Kofi Dahl.
+
+    - Discounts above 15 percent need approval from the Head of Sales.
+    - Two deals slipped because procurement asked for a security questionnaire.
+    - The new demo environment cut the average sales cycle by 40 days.
+    - A competitor offered free onboarding to win a deal in Spain.
+- title: Customer advisory board 2026-08-21
+  kind: note
+  aliases: []
+  content: |
+    Attendees: Diego Dahl, Farid Ueda, Lena Haddad.
+
+    - Customers asked for a shared roadmap page with expected dates.
+    - Several customers said onboarding takes too long without a dedicated contact.
+    - Feedback on pricing was mixed; smaller customers worry about usage-based bills.
+    - One customer wants an on-premise version for a government contract.
+- title: Sales pipeline review 2026-03-20
+  kind: note
+  aliases: []
+  content: |
+    Attendees: Greta Fischer, Ines Petrov, Paula Adeyemi.
+
+    - The new demo environment cut the average sales cycle by 27 days.
+    - A competitor offered free onboarding to win a deal in Spain.
+    - Discounts above 15 percent need approval from the Head of Sales.
+    - Two deals slipped because procurement asked for a security questionnaire.
+- title: Sales pipeline review 2026-04-22
+  kind: note
+  aliases: []
+  content: |
+    Attendees: Ivan Wagner, Lena Dubois, Kofi Castillo.
+
+    - A competitor offered free onboarding to win a deal in Spain.
+    - The pipeline for next quarter is 1668 thousand dollars across 71 opportunities.
+    - Discounts above 15 percent need approval from the Head of Sales.
+    - Two deals slipped because procurement asked for a security questionnaire.
+- title: Design review 2026-07-06
+  kind: note
+  aliases: []
+  content: |
+    Attendees: Dmitri Brandt, Farid Varga, Wes Dubois.
+
+    - Agreed to keep tables dense for power users and add a comfortable mode later.
+    - Usability tests with 249 customers showed the filter bar is hard to find.
+    - Icons will come from one set; the custom carrier logos stay.
+    - The empty state for new accounts should link to the import guide.
+- title: Weekly ops sync 2026-07-15
+  kind: note
+  aliases: []
+  content: |
+    Attendees: Hana Jensen, Lena Kowalski, Lena Tanaka.
+
+    - The warehouse team asked for a second shift of support coverage during the holiday peak.
+    - The status page incident from Tuesday needs a postmortem by Friday.
+    - Support volume was 188 tickets, 27 percent fewer than the week before.
+    - Agreed to move the carrier status check from hourly to every ten minutes.
+- title: Sales pipeline review 2026-05-07
+  kind: note
+  aliases: []
+  content: |
+    Attendees: Rosa Moreau, Nora Tanaka, Carla Brandt.
+
+    - Discounts above 15 percent need approval from the Head of Sales.
+    - The pipeline for next quarter is 696 thousand dollars across 72 opportunities.
+    - Two deals slipped because procurement asked for a security questionnaire.
+    - A competitor offered free onboarding to win a deal in Spain.
+- title: Expense policy
+  kind: topic
+  aliases: []
+  content: |
+    Submit expenses within 30 days with a receipt. Software purchases under 200 euros a year need only a manager's approval; anything above goes through finance. Home office equipment is reimbursed up to 500 euros every two years.
+- title: Parental leave
+  kind: topic
+  aliases: []
+  content: |
+    Parents get 20 weeks of fully paid leave, which can be split into two blocks within the child's first year. Tell your manager at least two months ahead when you can.
+- title: Holiday calendar
+  kind: topic
+  aliases: []
+  content: |
+    The company follows Portuguese public holidays for the Lisbon office and local holidays elsewhere. Everyone also gets the week between Christmas and New Year off, on top of 25 vacation days.
+- title: Brand guidelines
+  kind: topic
+  aliases: []
+  content: |
+    Use the dark blue logo on light backgrounds and the white logo on photos. Product screenshots must use the demo account, never real customer data.
+- title: Onboarding checklist
+  kind: topic
+  aliases: []
+  content: |
+    New hires get their laptop on day one, shadow support in week one, and ship a small change to production in week two. Their buddy checks in daily for the first two weeks.
+- title: Interview guidelines
+  kind: topic
+  aliases: []
+  content: |
+    Interviewers submit written feedback within 24 hours and before reading anyone else's. Take-home exercises are paid and should take no more than three hours.
+- title: Customer onboarding playbook
+  kind: topic
+  aliases: []
+  content: |
+    Kickoff call in week one, data import in week two, carrier connections in week three, and a training session before go-live. Large accounts get a named onboarding manager.
+- title: Carrier integrations
+  kind: topic
+  aliases: []
+  content: |
+    We connect to 46 carriers. Most send status updates by API; nine still send daily files over SFTP. New carriers take about three weeks to add.
+- title: Support macros
+  kind: topic
+  aliases: []
+  content: |
+    Saved replies live in the ticketing system. Never promise a delivery date for a feature; link to the public roadmap instead.
+- title: Remote work policy
+  kind: topic
+  aliases: []
+  content: |
+    Everyone can work remotely from any country where we have an entity. Working from another country for more than four weeks a year needs approval from people operations.
+- title: Security awareness training
+  kind: topic
+  aliases: []
+  content: |
+    Every employee completes phishing training when they join and once a year after that. Report suspicious emails with the report button rather than forwarding them.
+- title: Performance reviews
+  kind: topic
+  aliases: []
+  content: |
+    Reviews happen twice a year, in March and September. Calibration sessions keep ratings consistent across teams.
+- title: Project Beacon
+  kind: project
+  aliases: []
+  content: |
+    Project Beacon rebuilds billing on a new invoicing engine so usage-based plans can be charged correctly.
+
+    ## Goals
+
+    Reduce manual work for operations teams by 12 percent. Keep the existing behavior available behind a setting until customers have moved. Measure success by weekly active users of the new feature. Reduce manual work for operations teams by 6 percent. Measure success by weekly active users of the new feature.
+
+    ## Timeline
+
+    Discovery finished in December 2026. General availability is planned for February 2027. A private beta starts in May 2027. The old version will be removed three months after general availability. A private beta starts in September 2027.
+
+    ## Team
+
+    Two backend engineers and one frontend engineer work on it full time. Lena Alvarez leads the project. Support will be trained a month before launch. Support will be trained a month before launch. Paula Wagner owns the design.
+
+    ## Risks
+
+    Customers with custom integrations may need changes on their side. Translations for the new screens are not budgeted yet. The estimate assumes no new carrier formats. Translations for the new screens are not budgeted yet. Customers with custom integrations may need changes on their side.
+
+    ## Decisions
+
+    Data migrations run during the weekend maintenance window. We will not support the legacy CSV format in the new version. Feature flags control the rollout per account. Feature flags control the rollout per account. Pricing for the new feature will be decided separately.
+
+    ## Open questions
+
+    How to communicate the change to smaller customers. Whether to charge extra for the advanced options. Who owns the feature after launch. How to communicate the change to smaller customers. Who owns the feature after launch.
+- title: Project Comet
+  kind: project
+  aliases: []
+  content: |
+    Project Comet redesigns the shipment timeline and exception alerts.
+
+    ## Goals
+
+    Keep the existing behavior available behind a setting until customers have moved. Ship a first version to five design partners. Measure success by weekly active users of the new feature. Ship a first version to five design partners. Reduce manual work for operations teams by 7 percent.
+
+    ## Timeline
+
+    The old version will be removed three months after general availability. General availability is planned for May 2027. A private beta starts in October 2027. The old version will be removed three months after general availability. General availability is planned for March 2027.
+
+    ## Team
+
+    Support will be trained a month before launch. Hana Dubois owns the design. Two backend engineers and one frontend engineer work on it full time. Oscar Ueda owns the design. Support will be trained a month before launch.
+
+    ## Risks
+
+    Load testing has only covered half the expected peak volume. Translations for the new screens are not budgeted yet. The estimate assumes no new carrier formats. Load testing has only covered half the expected peak volume. The estimate assumes no new carrier formats.
+
+    ## Decisions
+
+    Feature flags control the rollout per account. Data migrations run during the weekend maintenance window. Pricing for the new feature will be decided separately. We will not support the legacy CSV format in the new version. Pricing for the new feature will be decided separately.
+
+    ## Open questions
+
+    Whether to charge extra for the advanced options. Whether the mobile web view is needed at launch. Who owns the feature after launch. Whether to charge extra for the advanced options. Whether the mobile web view is needed at launch.
+- title: Project Harbor
+  kind: project
+  aliases: []
+  content: |
+    Project Harbor adds customs documents and duty calculations for cross-border shipments.
+
+    ## Goals
+
+    Reduce manual work for operations teams by 27 percent. Ship a first version to five design partners. Keep the existing behavior available behind a setting until customers have moved. Ship a first version to five design partners. Measure success by weekly active users of the new feature.
+
+    ## Timeline
+
+    General availability is planned for January 2027. The old version will be removed three months after general availability. Discovery finished in February 2026. General availability is planned for April 2027. Discovery finished in July 2026.
+
+    ## Team
+
+    Two backend engineers and one frontend engineer work on it full time. Yara Gomez leads the project. Aisha Dahl owns the design. Support will be trained a month before launch. Carla Dahl leads the project.
+
+    ## Risks
+
+    Translations for the new screens are not budgeted yet. Load testing has only covered half the expected peak volume. The estimate assumes no new carrier formats. Translations for the new screens are not budgeted yet. Customers with custom integrations may need changes on their side.
+
+    ## Decisions
+
+    We will not support the legacy CSV format in the new version. Pricing for the new feature will be decided separately. Data migrations run during the weekend maintenance window. We will not support the legacy CSV format in the new version. Pricing for the new feature will be decided separately.
+
+    ## Open questions
+
+    Who owns the feature after launch. How to communicate the change to smaller customers. Whether to charge extra for the advanced options. Who owns the feature after launch. Whether the mobile web view is needed at launch.
+- title: Reporting rebuild
+  kind: project
+  aliases: []
+  content: |
+    Reporting rebuild replaces the old report builder with saved views and scheduled exports.
+
+    ## Goals
+
+    Keep the existing behavior available behind a setting until customers have moved. Reduce manual work for operations teams by 39 percent. Ship a first version to five design partners. Reduce manual work for operations teams by 18 percent. Ship a first version to five design partners.
+
+    ## Timeline
+
+    Discovery finished in December 2026. A private beta starts in December 2027. The old version will be removed three months after general availability. Discovery finished in February 2026. A private beta starts in August 2027.
+
+    ## Team
+
+    Support will be trained a month before launch. Julia Varga owns the design. Carla Quinn leads the project. Jonas Alvarez owns the design. Rosa Quinn leads the project.
+
+    ## Risks
+
+    Translations for the new screens are not budgeted yet. Customers with custom integrations may need changes on their side. The estimate assumes no new carrier formats. Load testing has only covered half the expected peak volume. The estimate assumes no new carrier formats.
+
+    ## Decisions
+
+    Pricing for the new feature will be decided separately. Data migrations run during the weekend maintenance window. Feature flags control the rollout per account. Feature flags control the rollout per account. Data migrations run during the weekend maintenance window.
+
+    ## Open questions
+
+    How to communicate the change to smaller customers. Who owns the feature after launch. Whether the mobile web view is needed at launch. Whether the mobile web view is needed at launch. Who owns the feature after launch.
+- title: Carrier status v2
+  kind: project
+  aliases: []
+  content: |
+    Carrier status v2 moves carrier status polling to event-driven updates.
+
+    ## Goals
+
+    Ship a first version to five design partners. Keep the existing behavior available behind a setting until customers have moved. Measure success by weekly active users of the new feature. Ship a first version to five design partners. Reduce manual work for operations teams by 23 percent.
+
+    ## Timeline
+
+    The old version will be removed three months after general availability. General availability is planned for January 2027. A private beta starts in May 2027. The old version will be removed three months after general availability. General availability is planned for November 2027.
+
+    ## Team
+
+    Hugo Novak leads the project. Two backend engineers and one frontend engineer work on it full time. Support will be trained a month before launch. Two backend engineers and one frontend engineer work on it full time. Aisha Varga leads the project.
+
+    ## Risks
+
+    Customers with custom integrations may need changes on their side. Load testing has only covered half the expected peak volume. The estimate assumes no new carrier formats. Translations for the new screens are not budgeted yet. Load testing has only covered half the expected peak volume.
+
+    ## Decisions
+
+    Feature flags control the rollout per account. Data migrations run during the weekend maintenance window. Pricing for the new feature will be decided separately. Pricing for the new feature will be decided separately. We will not support the legacy CSV format in the new version.
+
+    ## Open questions
+
+    Whether the mobile web view is needed at launch. How to communicate the change to smaller customers. Who owns the feature after launch. Who owns the feature after launch. Whether the mobile web view is needed at launch.
+- title: Offsite 2025
+  kind: note
+  aliases:
+  - Porto offsite
+  content: |
+    Notes from the 2025 planning offsite in Porto. The group set the 2026 infrastructure budget at 330 thousand dollars and agreed to hire four engineers. The mobile app was moved to 2026. Customer success asked for a health score, which Maria designed later that year. Bugsnare was renewed for one more year. Pricing stayed per seat.

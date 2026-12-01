@@ -1,0 +1,153 @@
+# Each question lists the pages that answer it; finding any one of them counts.
+# Kinds: buried (a fact deep inside a long page, without naming the page),
+# paraphrase (no shared keywords with the answer), lookup (names the subject).
+- question: How much can we spend on infrastructure next year?
+  answers: [ q3-planning-offsite ]
+  kind: buried
+- question: Why did we pick a new error tracking tool?
+  answers: [ q3-planning-offsite, glitchwatch ]
+  kind: paraphrase
+- question: When does the sales hiring freeze end?
+  answers: [ q3-planning-offsite, hiring-plan-2027 ]
+  kind: buried
+- question: Is the phone app still happening?
+  answers: [ q3-planning-offsite ]
+  kind: paraphrase
+- question: What share of users open the product on mobile?
+  answers: [ q3-planning-offsite ]
+  kind: buried
+- question: How fast do enterprise customers get a first reply from support?
+  answers: [ q3-planning-offsite, maria-okafor ]
+  kind: buried
+- question: Who owns the customer communication plan for the pricing change?
+  answers: [ q3-planning-offsite ]
+  kind: buried
+- question: How many initiatives was engineering running before the offsite?
+  answers: [ q3-planning-offsite ]
+  kind: buried
+- question: When is the final budget spreadsheet due?
+  answers: [ q3-planning-offsite ]
+  kind: buried
+- question: What happens if a customer's bill goes up a lot under usage tiers?
+  answers: [ pricing, q3-planning-offsite ]
+  kind: paraphrase
+- question: What duplicated millions of rows during the backfill?
+  answers: [ project-atlas ]
+  kind: buried
+- question: When do customer reports switch to the new warehouse?
+  answers: [ project-atlas ]
+  kind: buried
+- question: How long is the old cluster kept after cutover in case we need to go back?
+  answers: [ project-atlas ]
+  kind: buried
+- question: How many dbt models are being migrated?
+  answers: [ project-atlas ]
+  kind: buried
+- question: Why do some legacy reports show different daily totals?
+  answers: [ project-atlas ]
+  kind: buried
+- question: How much cheaper will the analytics warehouse be?
+  answers: [ project-atlas ]
+  kind: paraphrase
+- question: How are replayed rows kept from creating duplicates?
+  answers: [ project-atlas ]
+  kind: buried
+- question: How much notice does Bluefin need to give to cancel?
+  answers: [ bluefin-logistics ]
+  kind: lookup
+- question: What payment terms does our largest freight forwarder customer have?
+  answers: [ bluefin-logistics ]
+  kind: paraphrase
+- question: Who is the new CFO reviewing vendor contracts at Bluefin?
+  answers: [ bluefin-logistics ]
+  kind: lookup
+- question: Why did a customer portal show stale arrival estimates in May?
+  answers: [ bluefin-logistics, api-rate-limits ]
+  kind: buried
+- question: Which customer goes down for maintenance every Sunday night?
+  answers: [ bluefin-logistics ]
+  kind: buried
+- question: When does Bluefin's fiscal year start?
+  answers: [ bluefin-logistics ]
+  kind: buried
+- question: What discount did Bluefin get?
+  answers: [ bluefin-logistics ]
+  kind: lookup
+- question: How long before a page escalates to the secondary on-call engineer?
+  answers: [ engineering-handbook ]
+  kind: buried
+- question: Can I deploy on Friday afternoon?
+  answers: [ engineering-handbook ]
+  kind: paraphrase
+- question: What counts as a SEV2 incident?
+  answers: [ engineering-handbook ]
+  kind: buried
+- question: How many approvals does a billing change need?
+  answers: [ engineering-handbook ]
+  kind: buried
+- question: When must an old feature flag be removed?
+  answers: [ engineering-handbook ]
+  kind: buried
+- question: How often do work computers get replaced?
+  answers: [ engineering-handbook ]
+  kind: paraphrase
+- question: Do we get time off after a rough on-call week?
+  answers: [ engineering-handbook ]
+  kind: buried
+- question: What was the most serious finding of the pentest?
+  answers: [ security-review-2026 ]
+  kind: buried
+- question: When is the SOC 2 observation window?
+  answers: [ security-review-2026, clearline ]
+  kind: lookup
+- question: How long did the last backup restore test take?
+  answers: [ security-review-2026 ]
+  kind: buried
+- question: How often are production secrets rotated?
+  answers: [ security-review-2026 ]
+  kind: buried
+- question: Who ran our penetration test?
+  answers: [ security-review-2026 ]
+  kind: lookup
+- question: Which customer gets the security summary letter each year?
+  answers: [ security-review-2026, bluefin-logistics ]
+  kind: buried
+- question: What food can't Maria eat?
+  answers: [ maria-okafor, team-dinner-ideas ]
+  kind: lookup
+- question: When does Maria prefer to receive status updates?
+  answers: [ maria-okafor ]
+  kind: buried
+- question: Which languages does the head of customer success speak?
+  answers: [ maria-okafor ]
+  kind: paraphrase
+- question: Who leads the data platform team?
+  answers: [ priya-raman, project-atlas ]
+  kind: lookup
+- question: When does month-end close finish?
+  answers: [ tomas-ferreira ]
+  kind: lookup
+- question: Where does our error monitoring vendor keep data?
+  answers: [ glitchwatch, q3-planning-offsite ]
+  kind: paraphrase
+- question: What does Harborline need before buying?
+  answers: [ harborline-shipping ]
+  kind: lookup
+- question: How much does the Team plan cost?
+  answers: [ pricing ]
+  kind: lookup
+- question: What is the referral bonus?
+  answers: [ hiring-plan-2027 ]
+  kind: lookup
+- question: How much can I spend on meals when travelling for work?
+  answers: [ office-and-travel-policy ]
+  kind: paraphrase
+- question: How many times do we retry a failed webhook?
+  answers: [ webhooks ]
+  kind: lookup
+- question: When is the v1 API turned off?
+  answers: [ weekly-product-sync ]
+  kind: lookup
+- question: How long do we have before the money runs out?
+  answers: [ board-meeting-november-2026 ]
+  kind: paraphrase

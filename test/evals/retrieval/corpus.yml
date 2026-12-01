@@ -1,0 +1,364 @@
+# A fictional team's memory for the retrieval eval: six long pages (several chunks each,
+# facts buried mid-page) and eighteen short ones, with deliberate near-duplicates and
+# distractors. Questions live in questions.yml and name pages by slug.
+- title: Q3 planning offsite
+  kind: note
+  aliases: [ "Lisbon offsite", "September offsite" ]
+  content: |
+    Notes from the two-day planning offsite held in Lisbon on September 18 and 19, 2026. Everyone from the leadership group attended in person except Tomás Ferreira, who joined remotely for the budget session on the first morning.
+
+    ## Attendees
+
+    - Elena Brooks (CEO), who chaired both days.
+    - Maria Okafor, Head of Customer Success.
+    - Priya Raman, data platform lead.
+    - Sam Ortiz, VP Engineering.
+    - Leo Hartmann, Head of Sales.
+    - Tomás Ferreira, finance controller (remote for the budget session only).
+
+    ## Context
+
+    Elena opened with the state of the business. Annual recurring revenue crossed four million dollars in August, growth slowed in the mid-market segment, and two of the five largest customers are up for renewal within twelve months. The goal of the offsite was to agree on where to spend in 2027, which projects to stop, and what customers should notice first. She asked the group to argue with numbers rather than anecdotes and to leave with owners for every decision.
+
+    The group agreed that the company had been trying to do too many things at once. Engineering had eleven active initiatives for a team of twenty-two people, and nobody could say which three mattered most. The first afternoon was spent cutting that list down.
+
+    ## Budget
+
+    Tomás presented the draft 2027 budget. Cloud spending grew 31 percent year over year while revenue grew 24 percent, mostly because of the old analytics warehouse and duplicate staging environments. After a long discussion the group capped total infrastructure spending for 2027 at 410 thousand dollars, including the data warehouse, observability tooling and all non-production environments. Anything above that cap needs Elena's sign-off. Sam pointed out that the cap only works if the warehouse migration lands on time; Priya agreed to report progress against the cap every month.
+
+    Marketing keeps its 2026 budget flat. Travel is limited to customer visits and one company-wide gathering. Tomás will circulate the final spreadsheet by October 3.
+
+    ## Hiring
+
+    Leo asked for three more account executives. The group declined: the pipeline does not justify it until the new pricing proves out. Sales hiring is frozen until the end of the first quarter of 2027, with one exception, a solutions engineer to support enterprise evaluations, which can be opened immediately. Engineering will hire two backend engineers and one data engineer in the first half of 2027. Maria gets one additional customer success manager focused on accounts above one hundred thousand dollars a year.
+
+    ## Product roadmap
+
+    The native mobile app is postponed to the second half of 2027. Usage data shows fewer than six percent of active users open the product on a phone, and the responsive web app covers most of what they do there. The freed capacity goes to the reporting rebuild and to the integrations customers keep asking for: custom webhook retry schedules, an SAP connector, and SCIM provisioning on top of the Okta single sign-on work that shipped in June.
+
+    Dark mode stays on the roadmap because it is nearly finished. The public v1 API will be deprecated; Sam will propose a date at the weekly product sync.
+
+    ## Pricing
+
+    The group agreed to move from per-seat pricing to usage tiers based on monthly shipments tracked. New customers get the new tiers from January 15, 2027. Existing customers keep their current plan for six months after that and then move to the closest tier, with a credit if their bill would rise by more than ten percent. Leo owns the customer communication plan and Maria owns the renewal conversations it triggers.
+
+    ## Vendors
+
+    Error monitoring was the longest vendor discussion. The current tool, Bugsnare, stores all event data in the United States, which two European customers flagged in security questionnaires this year. The group chose Glitchwatch as the replacement because it offers an EU data region in Frankfurt and costs slightly less at our event volume. Sam owns the switch, which must be finished before the Bugsnare contract ends on December 31. The group also agreed to keep the current status page provider and to drop the second log aggregation tool, which duplicated what Glitchwatch now covers.
+
+    ## Customer success
+
+    Maria walked through the health score model. Three enterprise accounts are red, including Bluefin Logistics, where a new chief financial officer is reviewing every vendor contract. The group agreed that enterprise customers will get a first response to support tickets within four business hours, written into contracts from January. Maria will run quarterly business reviews with every account above one hundred thousand dollars a year.
+
+    ## Action items
+
+    - Tomás: final 2027 budget spreadsheet by October 3.
+    - Priya: monthly report on infrastructure spending against the cap.
+    - Sam: Glitchwatch migration before December 31; propose the v1 API deprecation date.
+    - Leo: pricing communication plan by November 1.
+    - Maria: renewal plan for the three red enterprise accounts by October 15.
+    - Elena: open the solutions engineer role this week.
+
+- title: Project Atlas
+  kind: project
+  aliases: [ "Atlas", "warehouse migration" ]
+  content: |
+    Project Atlas moves the analytics warehouse from the old Redshift cluster to ClickHouse, rebuilds the transformation layer on dbt, and retires the nightly batch jobs that feed customer-facing reports. Priya Raman owns the project; Sam Ortiz is the executive sponsor.
+
+    ## Why we are doing it
+
+    The Redshift cluster is the single largest line in the infrastructure bill and the reason customer reports are a day old. Queries that power the shipment analytics dashboard routinely take more than forty seconds at month end. The migration is expected to cut warehouse cost by roughly 38 percent and bring report freshness down to fifteen minutes. It is also the main lever for staying under the 2027 infrastructure cap agreed at the offsite.
+
+    ## Scope
+
+    In scope: all 214 dbt models, the shipment analytics dashboard, the finance dashboards used for board reporting, and the export API that reads from the warehouse. Out of scope: the product database itself, which stays on PostgreSQL, and the machine learning features, which will move in a later phase.
+
+    ## Architecture
+
+    Change data capture streams rows from the product database into Kafka. A small consumer writes them into ClickHouse staging tables every minute. dbt runs incremental models every fifteen minutes and full refreshes nightly for the slowly changing dimensions. Every staging row carries an idempotency key built from the source table, primary key and log sequence number, so replays never create duplicates. Reports read from materialized views that dbt rebuilds after each run.
+
+    ## Timeline
+
+    - July 2026: design review approved.
+    - August 2026: change data capture running in shadow mode.
+    - October 2026: dual-write period begins; both warehouses receive data.
+    - January 2027: finance dashboards verified on ClickHouse.
+    - March 3, 2027: cutover. Customer reports switch to ClickHouse.
+    - April 2, 2027: Redshift decommissioned.
+
+    ## Rollback plan
+
+    For thirty days after cutover the old Redshift cluster stays running in read-only mode. If a customer-facing report is wrong and cannot be fixed within a day, the export API and dashboards switch back to Redshift with a single feature flag. After thirty days without a rollback the cluster is deleted, and the final snapshot is kept for one year in cold storage.
+
+    ## Incidents
+
+    On October 12, 2026 the historical backfill duplicated about 2.1 million shipment rows. The backfill job had been written before the idempotency key existed and inserted rows without checking for earlier copies. Customer reports were not affected because they still read from Redshift, but the shadow dashboards showed inflated shipment counts for two days. The fix added the idempotency key to the backfill, deleted the duplicates, and added a nightly reconciliation that compares row counts per day between the two warehouses and alerts when they differ by more than 0.1 percent.
+
+    ## Risks
+
+    - Timezone handling: several legacy reports compute daily totals in the warehouse's UTC day instead of the customer's local day. Reproducing that behavior exactly is harder than fixing it, and some customers have built spreadsheets around the old numbers. We will keep the old behavior for existing reports and add the correct one as a new option.
+    - Finance dashboards: Tomás Ferreira must sign off that board reporting numbers match to the cent before cutover. Month-end close cannot slip because of the migration.
+    - Team capacity: two of the four data engineers are also on call for the product. Priya asked to be excused from the on-call rotation from February to the end of March.
+
+    ## Open questions
+
+    - Whether to keep a small Redshift instance for the machine learning team until their phase starts.
+    - How long to keep raw change data capture events in Kafka; the current proposal is seven days.
+
+- title: Bluefin Logistics
+  kind: company
+  aliases: [ "Bluefin" ]
+  content: |
+    Bluefin Logistics is a regional freight forwarder and one of our five largest customers. They use the product to track inbound container shipments across eleven warehouses and push status updates into their own customer portal through our webhooks.
+
+    ## Contract
+
+    - Three-year agreement signed September 1, 2024, worth 186 thousand dollars in annual recurring revenue.
+    - Renews automatically on August 31, 2027 unless either side gives written notice of termination at least 90 days before the renewal date.
+    - They received a 12 percent multi-year discount on list price.
+    - Invoiced annually, paid by wire transfer on net 45 terms.
+    - The contract includes a data processing addendum and a commitment that their data stays in our EU region.
+
+    ## People
+
+    - Dana Whitfield, VP Operations, is our champion and signed the original deal.
+    - Raj Mehta from their IT team runs the annual security review and asks about penetration test results every year.
+    - A new chief financial officer, Karen Liu, joined in July 2026 and is reviewing every vendor contract above fifty thousand dollars.
+
+    ## History
+
+    Onboarding took nine weeks, longer than planned, because their warehouse codes did not match the carriers' location codes. Priya's team wrote a one-off mapping table that is still in use.
+
+    In May 2026 Bluefin escalated after their customer portal showed shipment arrival estimates that were several hours stale. The root cause was that their integration polled our API far more often than needed, hit the per-token rate limit during their morning peak, and silently stopped updating. We raised their limit temporarily, helped them move to webhooks for status changes, and later added rate-limit headers to every API response so integrations can back off. Dana described the response as the reason they still trust us.
+
+    In June 2026 they were the first customer to switch on single sign-on through Okta, which they had asked for during the original sale.
+
+    ## Requests
+
+    - Custom webhook retry schedules: their portal goes down for maintenance every Sunday night, and our standard retry window gives up before it returns.
+    - SCIM provisioning so new warehouse staff get accounts automatically.
+    - A dedicated sandbox environment for testing integration changes.
+
+    ## Health
+
+    The account is marked red in the customer health score. Product usage is high and support tickets are low, but the new chief financial officer has asked for a cost comparison against two competitors, and the pricing move to usage tiers could raise their bill. Maria Okafor owns the renewal and plans an executive business review in the first quarter of 2027 with Dana and Karen. The renewal plan includes the custom webhook retry feature, which is the request they raise most often.
+
+    ## Notes for calls
+
+    Dana prefers a phone call to email for anything urgent. Raj needs at least two weeks' notice before any change to authentication. Their fiscal year starts in April, so budget decisions for the following year happen in February.
+
+- title: Engineering handbook
+  kind: topic
+  aliases: [ "eng handbook", "engineering practices" ]
+  content: |
+    How the engineering team works day to day. Sam Ortiz owns this page; propose changes at the Tuesday product sync.
+
+    ## On-call
+
+    One primary and one secondary engineer are on call each week. The rotation changes every Monday at 10:00 Lisbon time, with a written handoff in the on-call channel listing open incidents, noisy alerts and anything risky that shipped that week. If the primary does not acknowledge a page within 15 minutes, it escalates to the secondary, and after another 15 minutes to the VP Engineering. On-call engineers get one day off after a week with more than two overnight pages.
+
+    ## Incident severity
+
+    - SEV1: the product is down or data is being lost or exposed for many customers. Page immediately, open an incident channel, post on the status page within 30 minutes, and send customer updates every hour.
+    - SEV2: a major feature is broken or badly degraded for some customers, with no data loss. Page during working hours; status page update if it lasts longer than an hour.
+    - SEV3: a minor bug or a single customer affected with a workaround. Ticket, no page.
+
+    Every SEV1 and SEV2 gets a written postmortem within five business days. Postmortems are blameless: they describe what the system allowed to happen, not who made a mistake. Action items get owners and due dates and are reviewed at the weekly product sync until closed.
+
+    ## Deploys
+
+    We deploy to production many times a day from the main branch after the test suite passes. Two exceptions: no deploys after 14:00 on Fridays, and a full deploy freeze during the last week of December. Emergency fixes during a freeze need approval from the on-call primary and the VP Engineering. Database migrations that rewrite large tables run outside European business hours.
+
+    ## Code review
+
+    Every change needs one approving review before it merges. Changes that touch billing, authentication or database migrations on the billing tables need two approvals, one of them from someone who has worked on that area in the last six months. Reviewers should answer within one working day; if a review is blocking you, ask in the team channel rather than waiting.
+
+    ## Feature flags
+
+    New behavior that customers will notice ships behind a feature flag. A flag that has been fully on for thirty days must be removed, along with the old code path. The weekly flag report lists flags past that age and their owners.
+
+    ## Laptops and accounts
+
+    Company laptops must have full-disk encryption and automatic screen lock after five minutes. Laptops are replaced every three years, or sooner if they fail. Multi-factor authentication is required for every company account. Production access goes through single sign-on and short-lived credentials; nobody keeps long-lived production keys on their laptop.
+
+    ## Documentation
+
+    Architecture decisions are written up as short decision records in the repository. Runbooks for every alert live next to the alert definition. If you get paged for something without a runbook, writing it is part of closing the incident.
+
+- title: Security review 2026
+  kind: project
+  aliases: [ "pentest 2026", "SOC 2 preparation" ]
+  content: |
+    This page tracks the 2026 external penetration test, the findings that came out of it, and the preparation for the SOC 2 Type II audit. Sam Ortiz owns security; Raj Mehta at Bluefin Logistics and two other enterprise customers receive the summary letter each year.
+
+    ## Penetration test
+
+    Northgate Security ran a two-week test in September 2026 covering the web app, the public API, the MCP endpoint and the admin console. They tested as an anonymous user, as a regular member and as an account owner, and had read access to the source code.
+
+    ## Findings
+
+    1. High: an insecure direct object reference on the report export endpoint. A signed-in member could download an export from another account by guessing its numeric identifier. Exports now use random identifiers and check account membership on every download. Fixed and verified by Northgate on September 30.
+    2. Medium: session cookies for the admin console did not set the SameSite attribute to strict, which made some cross-site request attacks easier. Fixed on October 6.
+    3. Medium: password reset emails for the legacy admin login did not expire. The legacy login was removed entirely.
+    4. Low: some API error responses included stack traces and internal hostnames. Error responses now return a generic message and a request identifier.
+    5. Informational: the content security policy allowed inline scripts on two marketing pages. Scheduled for the website rebuild.
+
+    The summary letter for customers is ready and was sent to Raj on October 20.
+
+    ## SOC 2 Type II
+
+    The audit observation window runs from January 1 to June 30, 2027. Clearline is the auditor. Evidence collection is automated where possible: access reviews, deploy approvals and background checks are exported monthly into the evidence folder.
+
+    Controls we added this year:
+
+    - Multi-factor authentication has been mandatory for every staff account since July 2026.
+    - Production secrets rotate every 90 days, tracked in the secrets inventory.
+    - Access reviews happen quarterly; managers confirm every person's production access.
+    - Backups are restored into an isolated environment every quarter to prove they work. The last restore test, in October, took 47 minutes from start to a verified copy.
+    - New vendors that handle customer data go through a security questionnaire before contract signature.
+
+    ## Open items
+
+    - Write the vendor management policy before December 15.
+    - Decide whether to buy a dedicated compliance automation tool or keep the spreadsheet process through the first audit.
+    - Run a tabletop exercise for a data breach scenario with the leadership team in January.
+
+- title: Maria Okafor
+  kind: person
+  aliases: [ "Maria" ]
+  content: |
+    Maria Okafor is Head of Customer Success. She joined in February 2024 after six years running support and success teams at a logistics software company, and she leads a team of six customer success managers and support engineers.
+
+    ## Role
+
+    Maria owns every renewal above one hundred thousand dollars a year and the customer health score that decides which accounts get attention first. She designed the health score in 2025: it combines product usage, support ticket volume and survey scores, and her team reviews it monthly. She also owns the support process, including the enterprise first-response commitment of four business hours agreed at the Lisbon offsite.
+
+    She runs quarterly business reviews with the largest accounts and is the main contact for Bluefin Logistics, together with Dana Whitfield on their side.
+
+    ## Working with Maria
+
+    - She prefers written async updates, ideally by Thursday afternoon, over status meetings.
+    - She blocks Monday mornings for her team's one-to-ones and rarely accepts meetings then.
+    - For escalations she wants the customer's own words, not a summary: paste the ticket or the email.
+    - She is allergic to shellfish, which matters for team dinners and customer events.
+
+    ## Background
+
+    Maria grew up in Lagos and moved to Amsterdam in 2019, where she still lives; she works from the Lisbon office one week a month. She speaks English, Yoruba and Dutch. Before customer success she worked as an operations analyst at a container shipping company, which is why customers in freight trust her quickly.
+
+    ## Timeline
+
+    - 2026-10: Built the renewal plan for the three red enterprise accounts, including Bluefin Logistics.
+    - 2026-09: Presented the health score review at the Lisbon offsite; got approval for one additional customer success manager.
+    - 2026-05: Led the response to the Bluefin rate-limit escalation with Priya's team.
+    - 2025-11: Launched the customer health score.
+    - 2025-03: Moved support from email to the shared ticketing system and introduced satisfaction surveys after every closed ticket.
+    - 2024-02: Joined as Head of Customer Success.
+
+- title: Priya Raman
+  kind: person
+  aliases: [ "Priya" ]
+  content: |
+    Priya Raman leads the data platform team of four engineers and owns Project Atlas, the warehouse migration to ClickHouse. She is based in Toronto and works mostly European mornings. Before joining in 2023 she built payment data pipelines at a fintech. She is vegetarian. She reports monthly on infrastructure spending against the 2027 cap.
+
+- title: Tomás Ferreira
+  kind: person
+  aliases: [ "Tomas" ]
+  content: |
+    Tomás Ferreira is the finance controller, based in the Lisbon office. He owns the board reporting dashboards, the annual budget and vendor payments. Month-end close finishes by the fifth business day of each month, and he asks that nobody changes finance dashboards during close. He must sign off on the Atlas migration of finance numbers before cutover.
+
+- title: Dana Whitfield
+  kind: person
+  aliases: [ "Dana" ]
+  content: |
+    Dana Whitfield is VP Operations at Bluefin Logistics and our champion there; she signed the original three-year deal. We met her at a freight technology conference in 2024. She prefers phone calls for anything urgent and reads email in batches at the end of the day.
+
+- title: Glitchwatch
+  kind: company
+  aliases: []
+  content: |
+    Glitchwatch is our error monitoring vendor from late 2026, chosen at the Lisbon offsite to replace Bugsnare. It stores event data in its EU region in Frankfurt. The annual contract is 14 thousand dollars for our event volume. Sam Ortiz owns the account and the migration, due before December 31, 2026.
+
+- title: Bugsnare
+  kind: company
+  aliases: []
+  content: |
+    Bugsnare was our error monitoring tool from 2022 to 2026. It keeps all event data in the United States, which European customers questioned in security reviews. The contract ends on December 31, 2026 and will not be renewed.
+
+- title: Harborline Shipping
+  kind: company
+  aliases: [ "Harborline" ]
+  content: |
+    Harborline Shipping is a prospect evaluating the product for its North Sea container routes. The opportunity is about 90 thousand dollars a year. Their main requirement is an SAP connector for purchase orders. Cargobase is the competitor in the deal. Leo Hartmann owns the opportunity; a technical evaluation with the new solutions engineer is planned for January.
+
+- title: Pricing
+  kind: topic
+  aliases: [ "plans", "price list" ]
+  content: |
+    Current plans: Starter at 49 dollars a month, Team at 399 dollars a month, and Enterprise with custom pricing and an annual contract. From January 15, 2027 new customers buy usage tiers based on monthly shipments tracked instead of seats. Existing customers keep their plan for six months after that, then move to the closest tier with a credit if their bill would rise by more than ten percent.
+
+- title: Hiring plan 2027
+  kind: project
+  aliases: []
+  content: |
+    Open roles for the first half of 2027: two backend engineers, one data engineer, one customer success manager for large accounts, and one solutions engineer. Account executive hiring is frozen until the end of the first quarter. Interviews have four stages: recruiter screen, hiring manager call, a paid take-home exercise, and a final panel. Employees get a referral bonus of 3,000 dollars after the new hire's third month.
+
+- title: Office and travel policy
+  kind: topic
+  aliases: [ "travel policy" ]
+  content: |
+    The Lisbon office has hot desks for everyone and two bookable meeting rooms. Book travel through TripDesk. Flights under six hours are economy; longer flights may be premium economy. The daily meal allowance on business trips is 60 euros. Travel in 2027 is limited to customer visits and one company-wide gathering.
+
+- title: Customer health score
+  kind: topic
+  aliases: [ "health score" ]
+  content: |
+    The health score ranks accounts from 0 to 100. Product usage counts for 50 percent, support ticket volume and severity for 20 percent, and survey scores for 30 percent. Accounts below 40 are red and get a renewal plan; 40 to 70 is yellow. Maria Okafor's team reviews the scores monthly.
+
+- title: Okta SSO integration
+  kind: project
+  aliases: [ "single sign-on", "SAML" ]
+  content: |
+    SAML single sign-on through Okta shipped in June 2026; Bluefin Logistics asked for it first and switched it on the same month. Next step is SCIM provisioning so customers can create and remove accounts automatically from their identity provider. Azure AD support uses the same SAML code and is in beta.
+
+- title: Webhooks
+  kind: topic
+  aliases: []
+  content: |
+    Webhooks notify customers about shipment status changes. Every delivery is signed with HMAC-SHA256 using the endpoint's signing secret. Failed deliveries are retried with exponential backoff, at most eight attempts over 24 hours, after which the event is dropped and shown in the delivery log. Several customers have asked for custom retry schedules.
+
+- title: Weekly product sync
+  kind: note
+  aliases: [ "product sync" ]
+  content: |
+    The product sync meets every Tuesday at 11:00 Lisbon time. Agenda: shipped last week, blocked work, decisions, and open postmortem action items. Recent decisions: dark mode shipped to everyone on November 10, and the public v1 API will be turned off on March 31, 2027, with emails to affected customers at 90, 30 and 7 days before.
+
+- title: API rate limits
+  kind: topic
+  aliases: [ "rate limiting" ]
+  content: |
+    Each API token may make 600 requests per minute with bursts of up to 100 requests. Enterprise customers can have the limit raised to 3,000 requests per minute. Every response includes rate-limit headers showing the remaining allowance and the reset time, and a request over the limit gets HTTP 429 with a retry-after header.
+
+- title: Data retention policy
+  kind: topic
+  aliases: [ "retention" ]
+  content: |
+    Application logs are kept for 30 days and database backups for 35 days. When an account is deleted, its data is purged from the product within 60 days and ages out of backups after that. Customers on the EU region have all data, including backups, stored in Frankfurt.
+
+- title: Team dinner ideas
+  kind: note
+  aliases: []
+  content: |
+    Places for team dinners in Lisbon. The seafood place by the river is great but Maria cannot eat shellfish, so book it only with a set menu that has other options. The Indian restaurant near the office works for Priya, who is vegetarian. Book at least a week ahead for groups over ten.
+
+- title: Clearline
+  kind: company
+  aliases: []
+  content: |
+    Clearline is the audit firm for our SOC 2 Type II report. The engagement costs 38 thousand dollars and covers the observation window from January to June 2027. Our contact is their audit manager, who expects evidence uploads monthly.
+
+- title: Board meeting November 2026
+  kind: note
+  aliases: [ "November board meeting" ]
+  content: |
+    Board meeting on November 12, 2026. Annual recurring revenue was 4.2 million dollars, net revenue retention 112 percent, monthly net burn 310 thousand dollars, giving 26 months of runway. The board asked for a review of the enterprise pipeline at the next meeting and supported the move to usage-based pricing.
