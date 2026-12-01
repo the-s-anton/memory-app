@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/chart";
 
 const chartConfig = {
-  count: { label: "Changes", color: "var(--chart-2)" },
+  count: { label: "Changes", color: "var(--primary)" },
 } satisfies ChartConfig;
 
 // Changes per day, from the design system's interactive bar chart.

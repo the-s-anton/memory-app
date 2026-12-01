@@ -7,7 +7,7 @@ module MemoriesHelper
   }.freeze
   CHANGE_ORIGIN_LABELS = {
     "mcp" => "an assistant",
-    "chat" => "the in-app chat (since removed)",
+    "chat" => "the old in-app chat",
     "web" => "the web editor",
     "maintenance" => "nightly maintenance"
   }.freeze
@@ -33,6 +33,11 @@ module MemoriesHelper
     sanitize Commonmarker.to_html(markdown)
   end
 
+  # Plain text shown outside a page (summaries, snippets, reasons) reads [[acme]] as acme.
+  def readable_references(text)
+    text&.gsub(Memory::Linkable::REFERENCE, '\\1')
+  end
+
   # A page as a row in a list or a search result.
   def memory_item_props(memory)
     {
@@ -41,7 +46,7 @@ module MemoriesHelper
       slug: memory.slug,
       kind: memory.kind,
       kind_label: memory.kind.humanize,
-      summary: memory.summary,
+      summary: readable_references(memory.summary),
       updated_at: memory.updated_at.iso8601,
       updated_ago: time_ago(memory.updated_at),
       path: account_memory_path(memory.account_id, memory)
@@ -110,7 +115,8 @@ module MemoriesHelper
 
   # The snippet split into plain and highlighted runs, so the page renders <mark> without HTML.
   def snippet_segments(snippet)
-    snippet.split(HIGHLIGHT_SPLIT).each_slice(2).flat_map do |text, highlighted|
+    segments = readable_references(snippet).split(HIGHLIGHT_SPLIT)
+    segments.each_slice(2).flat_map do |text, highlighted|
       [ { text: text, highlight: false }, ({ text: highlighted, highlight: true } if highlighted) ]
     end.compact.reject { |segment| segment[:text].empty? }
   end
@@ -120,6 +126,7 @@ module MemoriesHelper
       id: change.id,
       status: change.status,
       status_label: change.status.humanize,
+      kind: change.kind,
       kind_label: change.kind&.humanize,
       memory: (memory_link_props(change.memory) if change.memory),
       target_slug: change.target_slug,
@@ -127,7 +134,7 @@ module MemoriesHelper
       origin_label: CHANGE_ORIGIN_LABELS.fetch(change.origin),
       created_at: change.created_at.iso8601,
       created_ago: time_ago(change.created_at),
-      reason: change.decision_reason,
+      reason: readable_references(change.decision_reason),
       submitted: (change.markdown.squish.truncate(160) if change.rejected? && change.memory.nil?),
       source_url: change.source_url,
       version_path: (if change.version

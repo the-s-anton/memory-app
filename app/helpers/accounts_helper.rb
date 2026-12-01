@@ -1,6 +1,6 @@
 # Props for the account's own pages: the overview, onboarding, settings and the assistant prompt.
 module AccountsHelper
-  RECENT_CHANGES = 8
+  RECENT_CHANGES = 5
 
   def overview_props(account)
     changes = account.memory_changes.newest_first.includes(:memory, :version).limit(RECENT_CHANGES)

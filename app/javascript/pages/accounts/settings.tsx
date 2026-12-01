@@ -31,7 +31,7 @@ export default function Settings() {
               Every active page as a Markdown file, in one zip. The files are plain Markdown, so
               they open in any editor.
             </CardDescription>
-            <CardAction className="col-start-1 row-start-3 mt-2 sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:mt-0">
+            <CardAction className="col-start-1 row-start-3 mt-2 justify-self-start sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:mt-0 sm:justify-self-end">
               {/* A file download, not an Inertia visit. */}
               <Button variant="outline" asChild>
                 <a href={props.download_path} download>

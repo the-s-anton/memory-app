@@ -41,7 +41,7 @@ export function AccountSwitcher({
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
               <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary font-semibold text-sidebar-primary-foreground">
-                {productInitial}
+                {(account?.name ?? "").charAt(0).toUpperCase() || productInitial}
               </div>
               <div className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-medium">{account?.name ?? "Choose an account"}</span>

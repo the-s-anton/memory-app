@@ -36,7 +36,8 @@ class Accounts::OverviewsControllerTest < ActionDispatch::IntegrationTest
     }
     changes = inertia.props[:recent_changes]
     assert_equal 3, changes.size
-    assert_match "Merged into [[acme]]", changes.first[:reason]
+    assert_equal "Merged into acme", changes.first[:reason],
+      "references read as plain words outside a page"
     assert_equal [ "New person from the conversation", "secret: Looks like a credential" ],
       changes.drop(1).map { |change| change[:reason] }.sort
     assert_equal Memory::Change::ACTIVITY_DAYS, inertia.props[:daily_counts].size

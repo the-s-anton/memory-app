@@ -33,7 +33,7 @@ export function CopyPromptCard({ prompt, accountName }: { prompt: Prompt; accoun
           Paste this prompt into Claude, ChatGPT, Claude Code or another assistant. It adds the
           connector and teaches the assistant when to search memory and what to save.
         </CardDescription>
-        <CardAction className="col-start-1 row-start-3 mt-2 sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:mt-0">
+        <CardAction className="col-start-1 row-start-3 mt-2 justify-self-start sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:mt-0 sm:justify-self-end">
           <Button onClick={() => copy(prompt.text)}>
             {copied ? <Check /> : <Copy />}
             {copied ? "Copied" : "Copy prompt"}

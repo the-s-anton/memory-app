@@ -67,6 +67,7 @@ export interface Change {
   id: string;
   status: "applied" | "rejected" | "pending";
   status_label: string;
+  kind: "create" | "append" | "edit" | "merge" | "archive" | null;
   kind_label: string | null;
   memory: MemoryLink | null;
   target_slug: string | null;
