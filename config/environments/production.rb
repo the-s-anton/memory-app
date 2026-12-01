@@ -8,9 +8,8 @@ Rails.application.configure do
       SECRET_KEY_BASE
       APP_HOST
       MAILER_FROM
-      SMTP_ADDRESS
-      SMTP_USERNAME
-      SMTP_PASSWORD
+      TWILIO_API_KEY_SID
+      TWILIO_API_KEY_SECRET
       OPENAI_API_KEY
     ]
     missing = required.select { |key| ENV[key].blank? }
@@ -39,15 +38,11 @@ Rails.application.configure do
   config.cache_store = :solid_cache_store
   config.active_job.queue_adapter = :solid_queue
   config.active_storage.service = :s3
-  config.action_mailer.delivery_method = :smtp
+  config.action_mailer.delivery_method = :twilio_email
   config.action_mailer.raise_delivery_errors = true
-  config.action_mailer.smtp_settings = {
-    address: ENV["SMTP_ADDRESS"],
-    port: ENV.fetch("SMTP_PORT", "587").to_i,
-    user_name: ENV["SMTP_USERNAME"],
-    password: ENV["SMTP_PASSWORD"],
-    authentication: :plain,
-    enable_starttls: true
+  config.action_mailer.twilio_email_settings = {
+    api_key_sid: ENV["TWILIO_API_KEY_SID"],
+    api_key_secret: ENV["TWILIO_API_KEY_SECRET"]
   }
   config.i18n.fallbacks = true
   config.active_record.dump_schema_after_migration = false

@@ -46,7 +46,7 @@ See [AGENTS.md](AGENTS.md) for the small agent entry point and topic map.
 and [deployment](docs/deployment.md) covers the Fly production runbook.
 
 The starter includes deployment configuration, not a provisioned production service.
-Each app needs its own Fly name, managed PostgreSQL, secrets, SMTP provider and
+Each app needs its own Fly name, managed PostgreSQL, secrets, email provider and
 upload storage if used. No deployment runs automatically.
 
 ## Agent onboarding

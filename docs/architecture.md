@@ -15,7 +15,7 @@ Read this once on first orientation, then inspect only the relevant owner and ca
 | Browser behavior and presentation | `app/views/`, `app/javascript/controllers/`, `app/assets/tailwind/` | Browser/system tests, desktop and mobile review |
 | Retryable asynchronous work | `app/jobs/`, `config/queue.yml`, `bin/jobs` | Job tests; separate production worker rehearsal |
 | AI conversations and attempts | `Chat` (one membership's private chat), `Message`, `ApplicationAgent`, `MemoryAgent` with tools in `app/tools/memory_agent/` answering through the MCP tools, `ChatsController`, `Chats::MessagesController`, `Chats::ReplyJob` (streams through `MemoryAgent`), `chat_message_controller.ts`, RubyLLM support tables | `test/agents/memory_agent_test.rb`, `test/jobs/chats/`, chat controller tests, `test/system/chats_test.rb`; [AI guide](ai-applications.md) |
-| Email | `app/mailers/`, `lib/tasks/development.rake` | Mailer tests/previews; `bin/rails dev:email` locally |
+| Email | `app/mailers/`, `lib/twilio_email/delivery.rb` (production delivery), `lib/tasks/development.rake` | Mailer tests/previews; `bin/rails dev:email` locally |
 | Runtime settings | `config/initializers/app_settings.rb`, `config/environments/` | `test/production_settings_test.rb` |
 | File uploads | `config/storage.yml`, Active Storage tables | Integration tests once a product upload flow exists |
 | Database/schema | `db/migrate/`, `db/schema.rb`, `config/database.yml` | Disposable database preparation and focused behavior tests |
@@ -33,7 +33,7 @@ PostgreSQL holds application and Solid adapter tables.
 Development uses all three Solid adapters, a separate bin/jobs worker and Letter
 Opener. Test uses test
 job/mail adapters and WebMock. Production uses a separate Solid Queue worker,
-SMTP and optional S3-compatible uploads. Production-only behavior needs a rehearsal;
+Twilio Email and optional S3-compatible uploads. Production-only behavior needs a rehearsal;
 a test adapter does not establish worker or provider success.
 
 External IO belongs behind a concrete adapter only when that integration exists.

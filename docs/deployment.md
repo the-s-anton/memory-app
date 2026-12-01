@@ -37,9 +37,10 @@ Set via Fly secrets or an approved secret manager; do not paste values into logs
 - SECRET_KEY_BASE: generate a unique value per app with `bin/rails secret`.
 - APP_HOST: hostname only, such as app-name.fly.dev.
 - MAILER_FROM: sender verified with your mail provider.
-- SMTP_ADDRESS, SMTP_USERNAME, SMTP_PASSWORD; SMTP_PORT defaults to 587. The provider is
-  Twilio SendGrid (Anton, 2026-12-01): smtp.sendgrid.net, username `apikey`, password a
-  SendGrid API key (`SG.`, Mail Send scope). A Twilio API key (`SK`) cannot send mail.
+- TWILIO_API_KEY_SID, TWILIO_API_KEY_SECRET: a Twilio API key (`SK...` and its secret) for
+  Twilio Email (Anton, 2026-12-01), sent by `TwilioEmail::Delivery` to comms.twilio.com.
+  Twilio Email has no SMTP relay. MAILER_FROM must be on a domain set up for sending in
+  Twilio, and Twilio renders the HTML and text as Liquid templates.
 - OPENAI_API_KEY: embeddings, the write verifier, nightly maintenance and chat. Optional
   AI_MODEL picks another chat model (with ANTHROPIC_API_KEY for a Claude model); a new
   provider must also be added to `config.x.subprocessors` for the privacy page.
@@ -63,7 +64,7 @@ fly logs -a YOUR_APP
 ```
 
 Request https://YOUR_APP/up, then exercise a real page, database write, queued job
-and SMTP message to an authorized test recipient. /up is process liveness, not
+and email to an authorized test recipient. /up is process liveness, not
 database or worker readiness. Inspect failed jobs in SolidQueue::FailedExecution
 and configure alerts for job failures, queue delay and application exceptions.
 
@@ -72,7 +73,7 @@ separate disposable database before relying on production. Never restore over th
 live database as a test. Define recovery objectives and repeat the drill regularly.
 App rollback does not reverse schema/data migrations; prefer compatible migrations.
 
-Fly resources, live SMTP acceptance, backups, load capacity and hosted operation
+Fly resources, live email acceptance, backups, load capacity and hosted operation
 are deployment acceptance tasks. Local checks cannot prove them.
 
 ## Repository publication

@@ -11,9 +11,8 @@ class ProductionSettingsTest < Minitest::Test
     "SECRET_KEY_BASE" => "f" * 128,
     "APP_HOST" => "starter.example.com",
     "MAILER_FROM" => "Starter <hello@example.com>",
-    "SMTP_ADDRESS" => "smtp.example.com",
-    "SMTP_USERNAME" => "example",
-    "SMTP_PASSWORD" => "not-a-real-password",
+    "TWILIO_API_KEY_SID" => "SKexample",
+    "TWILIO_API_KEY_SECRET" => "not-a-real-secret",
     "OPENAI_API_KEY" => "not-a-real-key"
   }.freeze
 
@@ -24,17 +23,17 @@ class ProductionSettingsTest < Minitest::Test
   end
 
   def test_missing_settings_fail_without_printing_secret_values
-    output, status = boot("SMTP_ADDRESS" => nil)
+    output, status = boot("TWILIO_API_KEY_SID" => nil)
     refute status.success?
-    assert_includes output, "Missing production settings: SMTP_ADDRESS"
-    refute_includes output, SETTINGS.fetch("SMTP_PASSWORD")
+    assert_includes output, "Missing production settings: TWILIO_API_KEY_SID"
+    refute_includes output, SETTINGS.fetch("TWILIO_API_KEY_SECRET")
   end
 
   def test_missing_llm_key_fails_because_every_write_embeds_and_verifies
     output, status = boot("OPENAI_API_KEY" => nil)
     refute status.success?
     assert_includes output, "Missing production settings: OPENAI_API_KEY"
-    refute_includes output, SETTINGS.fetch("SMTP_PASSWORD")
+    refute_includes output, SETTINGS.fetch("TWILIO_API_KEY_SECRET")
   end
 
   def test_non_postgres_database_is_rejected

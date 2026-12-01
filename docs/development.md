@@ -49,7 +49,7 @@ Development uses Solid Queue, Solid Cache and Solid Cable in the application
 PostgreSQL database, with a separate bin/jobs process started by bin/dev. Queued
 work survives web restarts. The sample email delivers synchronously for immediate
 feedback. Tests use test mail/job/cable adapters; production uses the same Solid
-adapters as development and delivers email through SMTP.
+adapters as development and delivers email through Twilio Email.
 
 ## Starting the real app
 

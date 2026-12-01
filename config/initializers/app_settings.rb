@@ -25,7 +25,7 @@ Rails.application.config.x.subprocessors = [
     url: "https://fly.io/legal/privacy-policy/"
   },
   {
-    name: "Twilio SendGrid",
+    name: "Twilio",
     purpose: "Delivers sign-in links and invitations to your email address",
     url: "https://www.twilio.com/en-us/legal/privacy"
   }
