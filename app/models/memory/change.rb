@@ -69,7 +69,7 @@ class Memory::Change < ApplicationRecord
   def apply(budget: JOB_BUDGET)
     return unless pending?
 
-    if (violation = self.class.violation_in(markdown))
+    if (violation = rule_violation)
       self.markdown = self.class.without_secrets(markdown) if violation.rule == "secret"
       reject(violation.rule, violation.message)
     else
@@ -93,6 +93,16 @@ class Memory::Change < ApplicationRecord
   end
 
   private
+  # A page decided before it arrives is saved as submitted, so it must meet every rule; a
+  # submission only needs what the writer can't fix.
+  def rule_violation
+    if pre_decided?
+      self.class.violation_in(markdown)
+    else
+      self.class.submission_violation_in(markdown)
+    end
+  end
+
   def decide(budget)
     return submitted_decision if pre_decided?
 

@@ -199,13 +199,27 @@ class Memory::ChangeTest < ActiveSupport::TestCase
     assert_empty @jane.versions
   end
 
-  test "a rule failure rejects before the writer is asked" do
+  test "a secret rejects before the writer is asked" do
     stub_replies RuntimeError.new("The writer must not be called")
 
-    change = submit(about_jane("Jane.\n\n## Facts\n- [role] CTO at Acme"))
+    key = "sk_live_51Hx9QeLkjT3uP0aZbR7mN2vW8yC4dF6gH1jK3lM5nP7"
+    change = submit(about_jane("Jane's key is #{key}"))
 
     assert change.rejected?
-    assert_match(/\Amissing_source: /, change.decision_reason)
+    assert_match(/\Asecret: /, change.decision_reason)
+  end
+
+  test "a submission with page-shaped Markdown the writer will fix still reaches the writer" do
+    submission = "---\ntitle: Jane D.\nkind: person\ntags: [cto]\n---\nJane.\n\n" \
+      "## Facts\n- [hobby] Rows on weekends\n\n## Relations\n- likes [[acme]]\n"
+    hobby = "- [hobby] Rows on weekends [Source: ada via MCP, 2026-12-01]\n"
+    stub_decision "append", "jane-doe", JANE.sub("\n## Timeline", "#{hobby}\n## Timeline"),
+      "Added a hobby"
+
+    change = submit(submission)
+
+    assert change.applied?, change.decision_reason
+    assert_includes @jane.reload.body, "Rows on weekends"
   end
 
   test "writer output off the schema, breaking a rule, off the candidates or unsure is rejected" do

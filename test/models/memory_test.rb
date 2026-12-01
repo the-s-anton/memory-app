@@ -84,6 +84,12 @@ class MemoryTest < ActiveSupport::TestCase
     assert_equal "jane-doe", memory.slug
   end
 
+  test "a title in a script without a Latin transliteration keeps its own letters in the slug" do
+    assert_equal "иван-петров", create_memory(markdown(title: "Иван Петров", text: "Ок.")).slug
+    assert_equal "東京オフィス", create_memory(markdown(title: "東京オフィス", text: "Ok.")).slug
+    assert_equal "jose-muller", create_memory(markdown(title: "José Müller", text: "Ok.")).slug
+  end
+
   test "a taken slug gets the next free number within the account only" do
     assert_equal "acme-2", create_memory(markdown(title: "Acme", text: "Another.")).slug
     assert_equal "acme-3", create_memory(markdown(title: "ACME!", text: "A third.")).slug

@@ -29,14 +29,20 @@ module Memory::Change::Validatable
   class_methods do
     # The first write rule the Markdown breaks, or nil when it passes them all.
     def violation_in(markdown)
+      submission_violation_in(markdown) || frontmatter_violation(markdown) ||
+        relation_violation(markdown) || source_violation(markdown)
+    end
+
+    # The rules a submission the writer will rewrite must already meet: size and no secrets. Its
+    # shape (frontmatter keys, sources, relations) is the writer's job, checked on what it returns.
+    def submission_violation_in(markdown)
       if markdown.length > Memory::BODY_LENGTH_LIMIT
         return violation(:too_large,
           "Pages are limited to #{Memory::BODY_LENGTH_LIMIT} characters"
         )
       end
 
-      secret_violation(markdown) || frontmatter_violation(markdown) ||
-        relation_violation(markdown) || source_violation(markdown)
+      secret_violation(markdown)
     end
 
     # The Markdown with every secret-looking match replaced, so a rejected secret isn't kept.

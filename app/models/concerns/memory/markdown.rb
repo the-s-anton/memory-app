@@ -39,8 +39,15 @@ module Memory::Markdown
   end
 
   class_methods do
+    # Latin titles transliterate to ASCII ("José Müller" -> "jose-muller"); a title in a script
+    # with no transliteration (Cyrillic, CJK) keeps its own letters instead of becoming "memory".
     def slugify(text)
-      text.parameterize.presence || FALLBACK_SLUG
+      slug = if I18n.transliterate(text).include?("?") && !text.include?("?")
+        text.downcase.gsub(/[^\p{L}\p{N}]+/, "-").delete_prefix("-").delete_suffix("-")
+      else
+        text.parameterize
+      end
+      slug.presence || FALLBACK_SLUG
     end
 
     # The frontmatter of Markdown as a hash ({} without one), or nil when it isn't a YAML mapping.
