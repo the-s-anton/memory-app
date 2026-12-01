@@ -1,13 +1,18 @@
 <% content_for :title, "Connect #{@pre_auth.client.name}" %>
-<% account = current_resource_owner.account %>
 <%# The host this request's code goes to, beside the self-declared name, so a client can't pass as another. %>
 <% returning_to = URI.parse(@pre_auth.redirect_uri).host %>
+<% accounts = connector_memberships.map(&:account) %>
 
-<%= render layout: "auth_card", locals: { title: "Connect #{@pre_auth.client.name} to #{account.name}" } do %>
+<%= render layout: "auth_card", locals: { title: "Connect #{@pre_auth.client.name} to #{connector_account ? connector_account.name : "your memory"}" } do %>
   <p class="text-sm text-muted-foreground">
     <strong class="font-medium text-foreground"><%= @pre_auth.client.name %></strong>
     (returning to <code><%= returning_to %></code>) is asking to use
-    your <strong class="font-medium text-foreground"><%= account.name %></strong> memory. It will not reach your other accounts.
+    <% if connector_account %>
+      your <strong class="font-medium text-foreground"><%= connector_account.name %></strong> memory. It will not reach your other accounts.
+    <% else %>
+      the memory of every account you belong to, now and later:
+      <strong class="font-medium text-foreground"><%= accounts.map(&:name).to_sentence %></strong>.
+    <% end %>
   </p>
 
   <ul class="mt-6 space-y-2 text-sm text-foreground">

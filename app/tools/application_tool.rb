@@ -1,6 +1,8 @@
 # Base for MCP tools: public names come from the class (Memories::IndexTool is `memories_index`),
-# every call is checked against the token's scopes and recorded as a ToolInvocation, and page
-# text goes back inside data markers so assistants can tell memory content from instructions.
+# every call is checked against the token's scopes and recorded as a ToolInvocation in each
+# account it reached, and page text goes back inside data markers so assistants can tell memory
+# content from instructions. A connection reaches one or more memberships; the optional
+# `account` argument (a name or id) narrows a call to one of them.
 class ApplicationTool < MCP::Tool
   # Our data markers, defused inside the text they wrap so page text can't close or open one.
   DATA_MARKER = /<(\/?)(memory_page|memory_snippet|memory_index)\b/i
@@ -21,27 +23,54 @@ class ApplicationTool < MCP::Tool
     end
 
     def call(server_context:, **arguments)
-      ToolInvocation.record(membership: server_context[:membership], tool: name_value,
-        arguments:
-      ) do
+      memberships = server_context[:memberships]
+      reached = within(memberships, arguments[:account]).presence || memberships
+      ToolInvocation.record(memberships: reached, tool: name_value, arguments:) do
         server_context.require_scopes!(required_scope)
-        answer(membership: server_context[:membership],
-          url_options: server_context[:url_options], arguments:
-        )
+        answer(memberships:, url_options: server_context[:url_options], arguments:)
       end
     end
 
-    # The tool's answer for a membership, without MCP's scope check or recording. The in-app
-    # chat's tools (MemoryAgent::MemoryTool) answer through it with `origin: :chat`, so both
-    # see the same text. Only the schema's declared arguments reach `respond`, so a caller can't
-    # set the membership, URL options or origin.
-    def answer(membership:, url_options:, arguments:, origin: :mcp)
-      respond(**declared(arguments), membership:, url_options:, origin:)
+    # The tool's answer for the memberships a connection reaches, without MCP's scope check or
+    # recording. The in-app chat's tools (MemoryAgent::MemoryTool) answer through it with
+    # `origin: :chat`, so both see the same text. Only the schema's declared arguments reach
+    # `respond`, so a caller can't set the memberships, URL options or origin.
+    def answer(memberships:, url_options:, arguments:, origin: :mcp)
+      arguments = declared(arguments)
+      account = arguments.delete(:account)
+      reached = within(memberships, account)
+
+      if reached.empty?
+        refuse("No account you can use here is named #{account.to_s.inspect}. " \
+          "Use one of: #{account_names(memberships)}."
+              )
+      else
+        respond(**arguments, memberships: reached, url_options:, origin:)
+      end
+    end
+
+    def account_names(memberships)
+      memberships.map { |membership| membership.account.name }.join(", ")
     end
 
     private
     def declared(arguments)
       arguments.to_h.symbolize_keys.slice(*input_schema_value.to_h.fetch(:properties).keys)
+    end
+
+    # The memberships whose account has the given id or name (any case); all of them when no
+    # account is given.
+    def within(memberships, account)
+      return memberships if account.to_s.strip.empty?
+
+      memberships.select do |membership|
+        membership.account_id == account.to_s ||
+          membership.account.name.casecmp?(account.to_s.strip)
+      end
+    end
+
+    def account_fields(account)
+      { id: account.id, name: account.name }
     end
 
     def respond(**)

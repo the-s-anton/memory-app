@@ -36,7 +36,7 @@ class Accounts::OverviewsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#recent-changes", /New person from the conversation/
     assert_select "#recent-changes", /secret: Looks like a credential/
     assert_select "#activity-chart rect", count: Memory::Change::ACTIVITY_DAYS
-    assert_select "code", account_mcp_url(@account)
+    assert_select "#connector code", mcp_url
   end
 
   test "a new account's overview says how memory gets written" do

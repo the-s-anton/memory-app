@@ -4,6 +4,9 @@ Rails.application.routes.draw do
   resource :session, only: %i[ create destroy ]
 
   resources :accounts, only: %i[ new create ]
+  # The person-wide MCP server, reaching every account its user belongs to. Each account's own
+  # MCP URL below still serves that account alone.
+  resource :mcp, only: %i[ show create ], controller: "mcp"
   scope "accounts/:account_id", as: :account do
     root "accounts/overviews#show"
     resource :memory_index, path: "index", only: :show, controller: "memory_indexes"
@@ -44,6 +47,8 @@ Rails.application.routes.draw do
   scope ".well-known" do
     resource :oauth_authorization_server, path: "oauth-authorization-server", only: :show,
       controller: "oauth/authorization_servers"
+    get "oauth-protected-resource/mcp", to: "mcp/protected_resources#show",
+      as: :mcp_protected_resource
     get "oauth-protected-resource/accounts/:account_id/mcp",
       to: "accounts/mcp/protected_resources#show", as: :account_mcp_protected_resource
   end

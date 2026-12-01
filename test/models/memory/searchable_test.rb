@@ -44,6 +44,28 @@ class Memory::SearchableTest < ActiveSupport::TestCase
     assert_not_includes results.map(&:memory), theirs
   end
 
+  test "one semantic search spans the accounts searched and no others" do
+    mine = create_memory("Telescope budget", "Lenses cost more this year.",
+      embedding: synthetic_vector(0, 1)
+    )
+    work = memberships(:ada_analytical_engine)
+    ours = work.account.memories.create!(creator: work,
+      body: "---\ntitle: Orbit notes\nkind: note\n---\nPlanets move.\n"
+    )
+    embed_synthetically(ours, synthetic_vector(0))
+    grace = memberships(:grace_personal)
+    theirs = grace.account.memories.create!(creator: grace,
+      body: "---\ntitle: Star notes\nkind: note\n---\nStars shine.\n"
+    )
+    embed_synthetically(theirs, synthetic_vector(0))
+    stub_embeddings("where do the planets go" => synthetic_vector(0))
+
+    search = Memory.where(account: [ @account, work.account ]).search("where do the planets go")
+
+    assert_not search.keyword_only?
+    assert_equal [ ours, mine ], search.results.map(&:memory)
+  end
+
   test "keyword search finds a page by the words it holds after an edit, not before" do
     page = create_memory("Café supplier", "We buy beans from Lisbon.")
     stub_embedding_outage

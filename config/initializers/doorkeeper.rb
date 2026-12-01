@@ -1,5 +1,6 @@
 # OAuth for MCP connectors (docs/plans/memory-v1-tech-plan.md, "MCP server"). The resource owner
-# is the membership of the account whose MCP URL the client named in `resource`.
+# is the signed-in user; `account_id` binds a token made from one account's MCP URL to that
+# account and is empty for the person-wide URL (OAuth::AuthorizationsController).
 # Scope names are protocol identifiers shared by Doorkeeper, discovery documents and the tools.
 Rails.application.config.x.oauth_scopes = { read: "memory:read", write: "memory:write" }.freeze
 # Desktop clients such as Claude Code redirect to a loopback address over plain HTTP.
@@ -13,11 +14,13 @@ Doorkeeper.configure do
 
   # Runs inside OAuth::AuthorizationsController, after sign-in.
   resource_owner_authenticator do
-    connector_membership
+    connector_owner
   end
 
   # MCP forbids access tokens in query strings, where URLs carry them into logs and history.
   access_token_methods :from_bearer_authorization
+
+  custom_access_token_attributes [ :account_id ]
 
   grant_flows %w[ authorization_code ]
   force_pkce

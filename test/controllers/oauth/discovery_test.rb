@@ -25,4 +25,11 @@ class OAuth::DiscoveryTest < ActionDispatch::IntegrationTest
     assert_equal account_mcp_url(account), response.parsed_body["resource"]
     assert_equal [ root_url.chomp("/") ], response.parsed_body["authorization_servers"]
   end
+
+  test "the person-wide MCP URL has its own protected resource metadata" do
+    get mcp_protected_resource_path
+
+    assert_response :success
+    assert_equal mcp_url, response.parsed_body["resource"]
+  end
 end

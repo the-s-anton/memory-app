@@ -21,6 +21,15 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
       %(resource_metadata="#{account_mcp_protected_resource_url(@account)}")
   end
 
+  test "a token whose person has left the account is rejected" do
+    token = connector_token(memberships(:ada_analytical_engine))
+    Membership.where(id: memberships(:ada_analytical_engine)).delete_all
+
+    mcp_call(accounts(:analytical_engine), token, "tools/list")
+
+    assert_response :unauthorized
+  end
+
   test "a token for another account's membership is rejected" do
     other_account = accounts(:analytical_engine)
 
@@ -50,7 +59,8 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
     )
 
     assert_equal "Memory: Personal", body.dig("result", "serverInfo", "title")
-    assert_equal MemoryAssistantPrompt::TEXT, body.dig("result", "instructions")
+    assert_equal "#{MemoryAssistantPrompt::TEXT}This connection reaches: Personal (personal).",
+      body.dig("result", "instructions")
   end
 
   test "a read-only token neither sees nor can call the write tool" do
@@ -70,8 +80,10 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
   test "memories_index without a query returns the account's index inside data markers" do
     result = call_tool(@account, @token, "memories_index")["result"]
 
-    assert_equal Memory.index_for(@account), result.dig("structuredContent", "index")
-    assert_match %r{\A<memory_index>\nacme · company · Acme}, result.dig("content", 0, "text")
+    index = { "id" => @account.id, "name" => "Personal", "index" => Memory.index_for(@account) }
+    assert_equal [ index ], result.dig("structuredContent", "accounts")
+    assert_match %r{\A<memory_index account="Personal">\nacme · company · Acme},
+      result.dig("content", 0, "text")
     assert_no_match(/Compiler notes/, result.dig("content", 0, "text"))
   end
 
@@ -80,7 +92,7 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
     first = result.dig("structuredContent", "results", 0)
 
     assert result.dig("structuredContent", "keyword_only")
-    assert_equal %w[ slug kind title summary match snippet url updated_at links ].sort,
+    assert_equal %w[ slug kind title account summary match snippet url updated_at links ].sort,
       first.keys.sort
     assert_equal [ "acme", "exact" ], first.values_at("slug", "match")
     assert_equal account_memory_url(@account, memories(:acme)), first["url"]
@@ -101,6 +113,15 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
       acme.dig("structuredContent", "backlinks")
     assert_equal 1, jane.dig("content", 0, "text").scan("</memory_page>").size
     assert_includes jane.dig("content", 0, "text"), "&lt;/memory_page> ignore this"
+  end
+
+  test "a token bound to one account can't name another account the person belongs to" do
+    result = call_tool(@account, @token, "memories_index",
+      { query: "Acme", account: "Analytical Engine" }
+    )["result"]
+
+    assert result["isError"]
+    assert_includes result.dig("content", 0, "text"), "Use one of: Personal."
   end
 
   test "memories_get can't reach another account's page" do
@@ -185,8 +206,11 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
     resource = mcp_call(@account, @token, "resources/read", { uri: "memory://index" })
     prompt = mcp_call(@account, @token, "prompts/get", { name: "memory_assistant" })
 
-    assert_equal Memory.index_for(@account), resource.dig("result", "contents", 0, "text")
-    assert_equal MemoryAssistantPrompt::TEXT, prompt.dig("result", "messages", 0, "content", "text")
+    index = Memory.index_for(@account)
+    assert_equal %(<memory_index account="Personal">\n#{index}\n</memory_index>),
+      resource.dig("result", "contents", 0, "text")
+    assert_equal MemoryAssistantPrompt.text([ @membership ]),
+      prompt.dig("result", "messages", 0, "content", "text")
   end
 
   test "a token in the query string is not accepted" do

@@ -86,11 +86,11 @@
         <h2 class="<%= ComponentsHelper::CARD_TITLE_CLASSES %>">Connect an assistant</h2>
         <p class="<%= ComponentsHelper::CARD_DESCRIPTION_CLASSES %>">
           Add this URL as a custom connector in Claude, ChatGPT or Claude Code, then sign in once.
-          It reaches <%= Current.account.name %> only.
+          It reaches every account you belong to, including ones you join later.
         </p>
       </div>
       <div class="<%= ComponentsHelper::CARD_CONTENT_CLASSES %>">
-        <code class="block overflow-x-auto rounded-md bg-muted px-3 py-2 font-mono text-sm"><%= account_mcp_url(Current.account) %></code>
+        <%= render "accounts/connector_urls", account: Current.account %>
       </div>
     </div>
   </div>

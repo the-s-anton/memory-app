@@ -39,8 +39,9 @@ class InvitedMemberTest < ActionDispatch::IntegrationTest
 
     token = connector_token(membership)
     result = call_tool(@work, token, "memories_index")["result"]
-    assert_includes result.dig("structuredContent", "index"), "Roadmap"
-    assert_not_includes result.dig("structuredContent", "index"), "Acme"
+    index = result.dig("structuredContent", "accounts").sole.fetch("index")
+    assert_includes index, "Roadmap"
+    assert_not_includes index, "Acme"
 
     markdown = "---\ntitle: Jane Doe\nkind: person\n---\nJane leads the engine pilot.\n"
     stub_replies({

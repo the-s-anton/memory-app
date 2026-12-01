@@ -1,16 +1,25 @@
 # Tokens and JSON-RPC calls for MCP endpoint tests.
 module McpTestHelper
-  def connector_token(membership, scopes: "memory:read memory:write")
+  # A user's token reaches every account they belong to, as a connector made from the
+  # person-wide MCP URL; a membership's token is bound to that one account, as a connector made
+  # from the account's own URL.
+  def connector_token(owner, scopes: "memory:read memory:write")
     application = OAuth::Application.create!(name: "Claude", redirect_uri: "https://claude.ai/api/mcp/auth_callback",
       confidential: false
     )
-    Doorkeeper::AccessToken.create!(application: application, resource_owner_id: membership.id,
-      scopes: scopes, expires_in: 2.hours
+    binding = if owner.is_a?(Membership)
+      { resource_owner_id: owner.user_id, account_id: owner.account_id }
+    else
+      { resource_owner_id: owner.id }
+    end
+    Doorkeeper::AccessToken.create!(application: application, scopes: scopes, expires_in: 2.hours,
+      **binding
     ).plaintext_token
   end
 
+  # `account` nil calls the person-wide endpoint.
   def mcp_call(account, token, method, params = {})
-    post account_mcp_path(account),
+    post account ? account_mcp_path(account) : mcp_path,
       params: { jsonrpc: "2.0", id: 1, method: method, params: params }.to_json,
       headers: {
         "Authorization" => "Bearer #{token}",

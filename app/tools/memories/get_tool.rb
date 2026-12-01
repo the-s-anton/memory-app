@@ -8,6 +8,10 @@ class Memories::GetTool < ApplicationTool
       slug: {
         type: "string",
         description: "The page's slug, as the index or search shows it"
+      },
+      account: {
+        type: "string",
+        description: "The account's name or id, when more than one account has this slug"
       }
     },
     required: %w[ slug ]
@@ -16,21 +20,34 @@ class Memories::GetTool < ApplicationTool
 
   class << self
     private
-    def respond(membership:, url_options:, slug:, **)
-      memory = membership.account.memories.find_by(slug: slug)
-      unless memory
-        return refuse("No page has the slug #{slug.inspect}. Search or read the index for slugs.")
-      end
+    def respond(memberships:, url_options:, slug:, **)
+      memories = Memory.where(account_id: memberships.map(&:account_id), slug: slug).to_a
 
-      fields = page_fields(memory, url_options)
-      reply(page_text(memory, fields), fields)
+      if memories.empty?
+        refuse("No page has the slug #{slug.inspect}. Search or read the index for slugs.")
+      elsif memories.many?
+        holders = memberships.select do |membership|
+          membership.account_id.in?(memories.map(&:account_id))
+        end
+        refuse("#{account_names(holders)} each have a page #{slug.inspect}. " \
+          "Pass `account` to choose one."
+              )
+      else
+        memory = memories.sole
+        account = memberships.find do |membership|
+          membership.account_id == memory.account_id
+        end.account
+        fields = page_fields(memory, account, url_options)
+        reply(page_text(memory, fields), fields)
+      end
     end
 
-    def page_fields(memory, url_options)
+    def page_fields(memory, account, url_options)
       {
         slug: memory.slug,
         kind: memory.kind,
         title: memory.title,
+        account: account_fields(account),
         status: memory.status,
         merged_into: memory.merged_into&.slug,
         url: page_url(memory, url_options),
@@ -52,7 +69,7 @@ class Memories::GetTool < ApplicationTool
       backlinks = fields[:backlinks].map { |link| "#{link[:slug]} #{link[:relation]} this page" }
       merged = ", merged into #{fields[:merged_into]}" if fields[:merged_into]
       [
-        "#{memory.slug} · #{memory.kind} · #{memory.title} " \
+        "#{memory.slug} · #{memory.kind} · #{memory.title} · #{fields.dig(:account, :name)} " \
           "(updated #{fields[:updated_at].first(10)})",
         ("Archived#{merged}." if memory.archived?),
         wrap(:memory_page, memory.body, slug: memory.slug),

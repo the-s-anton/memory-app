@@ -3,13 +3,15 @@ class Memories::IndexResource < MCP::Resource
   uri "memory://index"
   resource_name "memory_index"
   title "Memory index"
-  description "Every active page in this account as `slug · kind · title · summary`, newest first"
+  description "Every active page in each account as `slug · kind · title · summary`, newest first"
   mime_type "text/plain"
 
   def self.contents(server_context:)
     [
       MCP::Resource::TextContents.new(uri: uri, mime_type: mime_type_value,
-        text: Memory.index_for(server_context[:membership].account)
+        text: Memories::IndexTool.answer(memberships: server_context[:memberships],
+          url_options: server_context[:url_options], arguments: {}
+        ).content.sole[:text]
       )
     ]
   end

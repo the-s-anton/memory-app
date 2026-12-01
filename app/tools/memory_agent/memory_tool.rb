@@ -15,9 +15,11 @@ class MemoryAgent::MemoryTool < RubyLLM::Tool
       mcp_tool.name_value
     end
 
-    # The MCP tool's argument schema, without the dialect URI providers don't expect.
+    # The MCP tool's argument schema, without the dialect URI providers don't expect and without
+    # `account`: a chat belongs to one account.
     def input_schema
-      mcp_tool.input_schema_value.to_h.except(:"$schema")
+      schema = mcp_tool.input_schema_value.to_h.except(:"$schema")
+      schema.merge(properties: schema.fetch(:properties).except(:account))
     end
   end
 
@@ -27,7 +29,7 @@ class MemoryAgent::MemoryTool < RubyLLM::Tool
   end
 
   def execute(**arguments)
-    response = self.class.mcp_tool.answer(membership: @membership, url_options:, origin: :chat,
+    response = self.class.mcp_tool.answer(memberships: [ @membership ], url_options:, origin: :chat,
       arguments:
     )
     text = response.content.pluck(:text).join("\n\n")

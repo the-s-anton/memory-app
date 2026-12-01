@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_063123) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_191041) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -237,6 +237,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_063123) do
     t.datetime "revoked_at"
     t.string "code_challenge"
     t.string "code_challenge_method"
+    t.uuid "account_id"
+    t.index ["account_id"], name: "index_oauth_access_grants_on_account_id"
     t.index ["application_id"], name: "index_oauth_access_grants_on_application_id"
     t.index ["resource_owner_id"], name: "index_oauth_access_grants_on_resource_owner_id"
     t.index ["token"], name: "index_oauth_access_grants_on_token", unique: true
@@ -252,6 +254,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_063123) do
     t.datetime "created_at", null: false
     t.datetime "revoked_at"
     t.string "previous_refresh_token", default: "", null: false
+    t.uuid "account_id"
+    t.index ["account_id"], name: "index_oauth_access_tokens_on_account_id"
     t.index ["application_id"], name: "index_oauth_access_tokens_on_application_id"
     t.index ["refresh_token"], name: "index_oauth_access_tokens_on_refresh_token", unique: true
     t.index ["resource_owner_id"], name: "index_oauth_access_tokens_on_resource_owner_id"
@@ -656,10 +660,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_063123) do
   add_foreign_key "memory_versions", "memories"
   add_foreign_key "memory_versions", "memory_changes", column: "change_id"
   add_foreign_key "messages", "chats"
-  add_foreign_key "oauth_access_grants", "memberships", column: "resource_owner_id", on_delete: :cascade
+  add_foreign_key "oauth_access_grants", "accounts", on_delete: :cascade
   add_foreign_key "oauth_access_grants", "oauth_applications", column: "application_id", on_delete: :cascade
-  add_foreign_key "oauth_access_tokens", "memberships", column: "resource_owner_id", on_delete: :cascade
+  add_foreign_key "oauth_access_grants", "users", column: "resource_owner_id", on_delete: :cascade
+  add_foreign_key "oauth_access_tokens", "accounts", on_delete: :cascade
   add_foreign_key "oauth_access_tokens", "oauth_applications", column: "application_id", on_delete: :cascade
+  add_foreign_key "oauth_access_tokens", "users", column: "resource_owner_id", on_delete: :cascade
   add_foreign_key "sessions", "users"
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade
   add_foreign_key "solid_queue_batch_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade

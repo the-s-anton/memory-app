@@ -2,8 +2,10 @@ class Memories::CreateTool < ApplicationTool
   description <<~TEXT.squish
     Save durable facts the user stated or confirmed, about one subject per call, as Markdown.
     The write checks decide whether it creates a page or updates an existing one, and may
-    reject it (for example a secret, a missing source or an unclear subject). Report what this
-    returns: applied (with the page's slug) or rejected (with the reason). Never assume it saved.
+    reject it (for example a secret, a missing source or an unclear subject). When you can use
+    more than one account, name the one the facts belong to in `account`: personal facts in the
+    personal account, a team's facts in that team's account. Report what this returns: applied
+    (with the page's slug) or rejected (with the reason). Never assume it saved.
   TEXT
   input_schema(
     properties: {
@@ -16,7 +18,11 @@ class Memories::CreateTool < ApplicationTool
         type: "string",
         description: "The page these facts belong to, when you know it"
       },
-      source_url: { type: "string", description: "Where the facts came from (http or https URL)" }
+      source_url: { type: "string", description: "Where the facts came from (http or https URL)" },
+      account: {
+        type: "string",
+        description: "The account to save to, by name or id; required when you can use several"
+      }
     },
     required: %w[ markdown ]
   )
@@ -27,7 +33,14 @@ class Memories::CreateTool < ApplicationTool
 
   class << self
     private
-    def respond(membership:, url_options:, origin:, markdown:, target_slug: nil, source_url: nil)
+    def respond(memberships:, url_options:, origin:, markdown:, target_slug: nil, source_url: nil)
+      if memberships.many?
+        return refuse("Nothing was saved. Name the account these facts belong to in `account`: " \
+          "#{account_names(memberships)}."
+                     )
+      end
+
+      membership = memberships.sole
       change = membership.account.memory_changes.submit(origin:, submitted_by: membership,
         markdown: markdown, target_slug: target_slug.presence, source_url: source_url.presence
       )

@@ -1,0 +1,76 @@
+# An MCP server over stateless Streamable HTTP. The bearer token's user decides which memberships
+# the server reaches (`reachable_memberships`, set by the including controller); its scopes decide
+# which tools are listed and callable.
+module McpEndpoint
+  extend ActiveSupport::Concern
+
+  TOOLS = [ Memories::IndexTool, Memories::GetTool, Memories::CreateTool ].freeze
+
+  included do
+    include Doorkeeper::Rails::Helpers
+
+    # Assistants call from shared provider addresses, so the limit is per token, not per IP.
+    rate_limit to: 120, within: 1.minute, only: :create,
+      by: -> { Digest::SHA256.hexdigest(request.authorization.to_s) },
+      with: -> { head :too_many_requests }
+    before_action :authenticate_token, only: :create
+  end
+
+  def show
+    head :method_not_allowed, allow: "POST"
+  end
+
+  def create
+    reply = server.handle_json(request.raw_post, auth_info: auth_info)
+
+    if reply
+      render json: reply
+    else
+      head :accepted
+    end
+  end
+
+  private
+  def authenticate_token
+    @memberships = reachable_memberships.to_a if doorkeeper_token&.accessible?
+    challenge if @memberships.blank?
+  end
+
+  def challenge
+    error = %(, error="invalid_token") if request.authorization.present?
+    response.headers["WWW-Authenticate"] =
+      %(Bearer resource_metadata="#{resource_metadata_url}") +
+      %(, scope="#{Doorkeeper.config.scopes}"#{error})
+    head :unauthorized
+  end
+
+  def server
+    MCP::Server.new(
+      name: Rails.configuration.x.product_name.parameterize,
+      title: server_title,
+      instructions: MemoryAssistantPrompt.text(@memberships),
+      tools: TOOLS.select { |tool| doorkeeper_token.includes_scope?(tool.required_scope) },
+      prompts: [ MemoryAssistantPrompt ],
+      resources: readable? ? [ Memories::IndexResource ] : [],
+      server_context: {
+        memberships: @memberships,
+        url_options: {
+          host: request.host,
+          port: request.optional_port,
+          protocol: request.protocol
+        }
+      }
+    )
+  end
+
+  def readable?
+    doorkeeper_token.includes_scope?(Rails.configuration.x.oauth_scopes.fetch(:read))
+  end
+
+  def auth_info
+    MCP::Server::OAuth::AccessToken.new(token: doorkeeper_token.id,
+      client_id: doorkeeper_token.application.uid, scopes: doorkeeper_token.scopes.to_a,
+      expires_at: doorkeeper_token.expires_at&.to_i
+    )
+  end
+end

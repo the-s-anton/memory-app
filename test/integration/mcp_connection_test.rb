@@ -42,6 +42,55 @@ class McpConnectionTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
+  test "a client connects once to every account through the person-wide URL" do
+    client_id = register_client
+    sign_in_as @user
+
+    get oauth_authorization_path(authorize_params(client_id, resource: mcp_url))
+    assert_select "h1", "Connect Claude to your memory"
+    assert_select "p strong", "Personal and Analytical Engine"
+
+    token = exchange(client_id, resource: mcp_url).fetch("access_token")
+
+    assert_equal "Memory", mcp_call(nil, token, "initialize",
+      { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } }
+    ).dig("result", "serverInfo", "title")
+    mcp_call(@account, token, "tools/list")
+    assert_response :unauthorized
+  end
+
+  test "the account a token reaches comes from resource, never from a parameter the client sends" do
+    client_id = register_client
+    sign_in_as @user
+
+    tokens = [
+      authorize_params(client_id).merge(account_id: nil),
+      authorize_params(client_id, resource: mcp_url).merge(account_id: @account.id),
+      authorize_params(client_id).merge(account_id: accounts(:ada_personal).id)
+    ].map do |forged|
+      post oauth_authorization_path, params: forged
+      Doorkeeper::AccessGrant.order(:created_at).last.account_id
+    end
+
+    assert_equal [ @account.id, nil, @account.id ], tokens
+  end
+
+  test "a refreshed token stays bound to its account" do
+    client_id = register_client
+    sign_in_as @user
+    refresh_token = exchange(client_id).fetch("refresh_token")
+
+    post oauth_token_path, params: {
+      grant_type: "refresh_token", refresh_token: refresh_token, client_id: client_id
+    }
+    token = response.parsed_body.fetch("access_token")
+
+    mcp_call(@account, token, "tools/list")
+    assert_response :success
+    mcp_call(nil, token, "tools/list")
+    assert_response :unauthorized
+  end
+
   test "PKCE is required" do
     client_id = register_client
     sign_in_as @user
@@ -93,7 +142,7 @@ class McpConnectionTest < ActionDispatch::IntegrationTest
     get oauth_authorization_path(authorize_params(client_id).merge(resource: other_resource))
 
     assert_response :bad_request
-    assert_select "h1", "This connector isn't for one of your accounts"
+    assert_select "h1", "This connector isn't for your memory"
   end
 
   test "signing in first returns to the consent screen" do
@@ -139,7 +188,22 @@ class McpConnectionTest < ActionDispatch::IntegrationTest
     response.parsed_body.fetch("client_id")
   end
 
-  def authorize_params(client_id)
+  # Consents and exchanges the code, returning the token response.
+  def exchange(client_id, resource: account_mcp_url(@account))
+    post oauth_authorization_path, params: authorize_params(client_id, resource:)
+    code = Rack::Utils.parse_query(URI.parse(response.location).query).fetch("code")
+    post oauth_token_path, params: {
+      grant_type: "authorization_code",
+      code: code,
+      client_id: client_id,
+      redirect_uri: REDIRECT_URI,
+      code_verifier: @verifier,
+      resource: resource
+    }
+    response.parsed_body
+  end
+
+  def authorize_params(client_id, resource: account_mcp_url(@account))
     {
       client_id: client_id,
       redirect_uri: REDIRECT_URI,
@@ -148,7 +212,7 @@ class McpConnectionTest < ActionDispatch::IntegrationTest
       scope: "memory:read memory:write",
       code_challenge: @challenge,
       code_challenge_method: "S256",
-      resource: account_mcp_url(@account)
+      resource: resource
     }
   end
 end

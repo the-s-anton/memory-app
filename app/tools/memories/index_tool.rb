@@ -1,9 +1,10 @@
 class Memories::IndexTool < ApplicationTool
   description <<~TEXT.squish
-    Without a query: the map of this account's memory, one `slug · kind · title · summary` line per
-    page, newest first. With a query: hybrid keyword and semantic search returning up to
-    #{Memory::RESULT_LIMIT} pages with a snippet, how each matched, and their linked pages.
-    Read the index first; search before answering about people, companies or projects.
+    Without a query: the map of each account's memory, one `slug · kind · title · summary` line
+    per page, newest first. With a query: hybrid keyword and semantic search across the accounts,
+    returning up to #{Memory::RESULT_LIMIT} pages with their account, a snippet, how each
+    matched, and their linked pages. Read the index first; search before answering about people,
+    companies or projects.
   TEXT
   input_schema(
     properties: {
@@ -11,6 +12,10 @@ class Memories::IndexTool < ApplicationTool
         type: "string",
         maxLength: Memory::QUERY_LENGTH_LIMIT,
         description: "Words or a question to search for; omit for the index"
+      },
+      account: {
+        type: "string",
+        description: "One account's name or id, to read or search only that account; omit for all"
       }
     }
   )
@@ -18,23 +23,35 @@ class Memories::IndexTool < ApplicationTool
 
   class << self
     private
-    def respond(membership:, url_options:, query: nil, **)
+    def respond(memberships:, url_options:, query: nil, **)
       if query.to_s.strip.empty?
-        index_of(membership.account)
+        index_of(memberships.map(&:account))
       else
-        search(membership.account, query, url_options)
+        search(memberships.map(&:account), query, url_options)
       end
     end
 
-    def index_of(account)
-      index = Memory.index_for(account)
-      text = index.empty? ? "This account's memory has no pages yet." : wrap(:memory_index, index)
-      reply(text, { index: index })
+    def index_of(accounts)
+      indexes = accounts.map do |account|
+        account_fields(account).merge(index: Memory.index_for(account))
+      end
+      text = indexes.map do |index|
+        if index[:index].empty?
+          "#{index[:name]} has no pages yet."
+        else
+          wrap(:memory_index, index[:index], account: index[:name])
+        end
+      end
+      reply(text.join("\n\n"), { accounts: indexes })
     end
 
-    def search(account, query, url_options)
-      search = account.memories.search(query)
-      results = search.results.map { |result| result_fields(result, url_options) }
+    # One ranking across the accounts, so the best page wins wherever it lives.
+    def search(accounts, query, url_options)
+      search = Memory.where(account: accounts).search(query)
+      accounts = accounts.index_by(&:id)
+      results = search.results.map do |result|
+        result_fields(result, accounts.fetch(result.memory.account_id), url_options)
+      end
 
       lines = results.each_with_index.map { |result, position| result_text(result, position) }
       lines.unshift("No pages match #{query.inspect}.") if results.empty?
@@ -46,12 +63,13 @@ class Memories::IndexTool < ApplicationTool
       )
     end
 
-    def result_fields(result, url_options)
+    def result_fields(result, account, url_options)
       memory = result.memory
       {
         slug: memory.slug,
         kind: memory.kind,
         title: memory.title,
+        account: account_fields(account),
         summary: memory.summary,
         match: result.match,
         snippet: highlighted(result.snippet),
@@ -74,7 +92,8 @@ class Memories::IndexTool < ApplicationTool
         "#{link[:relation]} #{arrow} #{link[:slug]}"
       end
       [
-        "#{position + 1}. #{result[:slug]} · #{result[:kind]} · #{result[:title]} " \
+        "#{position + 1}. #{result[:slug]} · #{result[:kind]} · #{result[:title]} · " \
+          "#{result.dig(:account, :name)} " \
           "(#{result[:match]} match, updated #{result[:updated_at].first(10)})",
         wrap(:memory_snippet, result[:snippet], slug: result[:slug]),
         ("Links: #{links.join(", ")}" if links.any?)

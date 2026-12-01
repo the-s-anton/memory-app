@@ -1,0 +1,185 @@
+require "test_helper"
+require "ruby_llm/test_helper"
+
+# The person-wide MCP server: one connector reaches every account its person belongs to.
+class McpControllerTest < ActionDispatch::IntegrationTest
+  include RubyLLM::TestHelper
+
+  setup do
+    @user = users(:ada)
+    @personal = accounts(:ada_personal)
+    @work = accounts(:analytical_engine)
+    @work_membership = memberships(:ada_analytical_engine)
+    @token = connector_token(@user)
+    @work.memories.create!(creator: @work_membership,
+      body: "---\ntitle: Acme deal\nkind: project\n---\nThe Acme deal closes in March.\n"
+    )
+    stub_embedding_outage
+  end
+
+  test "a request without a token is challenged with the person-wide resource metadata" do
+    post mcp_path, params: { jsonrpc: "2.0", id: 1, method: "tools/list" }.to_json,
+      headers: { "Content-Type" => "application/json" }
+
+    assert_response :unauthorized
+    assert_includes response.headers["WWW-Authenticate"],
+      %(resource_metadata="#{mcp_protected_resource_url}")
+  end
+
+  test "a token bound to one account can't reach every account" do
+    mcp_call(nil, connector_token(memberships(:ada_personal)), "tools/list")
+
+    assert_response :unauthorized
+    assert_includes response.headers["WWW-Authenticate"], %(error="invalid_token")
+  end
+
+  test "a person-wide token isn't accepted at one account's URL" do
+    mcp_call(@personal, @token, "tools/list")
+
+    assert_response :unauthorized
+  end
+
+  test "initialize names every account the connection reaches" do
+    body = mcp_call(nil, @token, "initialize",
+      { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } }
+    )
+
+    assert_equal "Memory", body.dig("result", "serverInfo", "title")
+    instructions = body.dig("result", "instructions")
+    assert_includes instructions, "Personal (personal), Analytical Engine"
+    assert_includes instructions, "pass `account` to memories_create"
+  end
+
+  test "memories_index without a query returns each account's index under its name" do
+    result = call_tool(nil, @token, "memories_index")["result"]
+    text = result.dig("content", 0, "text")
+
+    assert_includes text, %(<memory_index account="Personal">\nacme · company · Acme)
+    assert_includes text, %(<memory_index account="Analytical Engine">\nacme-deal · project)
+    assert_no_match(/Compiler notes/, text)
+    assert_equal [ "Personal", "Analytical Engine" ],
+      result.dig("structuredContent", "accounts").pluck("name")
+  end
+
+  test "memories_index searches every account in one ranking and labels each result" do
+    result = call_tool(nil, @token, "memories_index", { query: "Acme" })["result"]
+    results = result.dig("structuredContent", "results")
+
+    assert_equal [ [ "acme", "Personal" ], [ "acme-deal", "Analytical Engine" ] ],
+      results.map { |found| [ found["slug"], found.dig("account", "name") ] }
+    assert_equal account_memory_url(@work, "acme-deal"), results.last["url"]
+    assert_includes result.dig("content", 0, "text"),
+      "2. acme-deal · project · Acme deal · Analytical Engine"
+  end
+
+  test "memories_index searches only the named account" do
+    result = call_tool(nil, @token, "memories_index",
+      { query: "Acme", account: "analytical engine" }
+    )["result"]
+
+    assert_equal [ "acme-deal" ], result.dig("structuredContent", "results").pluck("slug")
+  end
+
+  test "an account the person doesn't belong to is refused, naming the accounts they can use" do
+    result = call_tool(nil, @token, "memories_index",
+      { query: "Compiler", account: accounts(:grace_personal).id }
+    )["result"]
+
+    assert result["isError"]
+    text = result.dig("content", 0, "text")
+    assert_includes text, "Personal, Analytical Engine"
+    assert_no_match(/Only Grace/, text)
+  end
+
+  test "memories_get finds a slug in whichever account holds it" do
+    result = call_tool(nil, @token, "memories_get", { slug: "acme-deal" })["result"]
+
+    assert_equal "Analytical Engine", result.dig("structuredContent", "account", "name")
+    assert_includes result.dig("content", 0, "text"),
+      "acme-deal · project · Acme deal · Analytical Engine"
+  end
+
+  test "memories_get asks for the account when two accounts hold the slug" do
+    @work.memories.create!(creator: @work_membership,
+      body: "---\ntitle: Acme\nkind: company\n---\nAcme is our client.\n"
+    )
+
+    ambiguous = call_tool(nil, @token, "memories_get", { slug: "acme" })["result"]
+    work = call_tool(nil, @token, "memories_get", { slug: "acme", account: @work.id })["result"]
+
+    assert ambiguous["isError"]
+    assert_includes ambiguous.dig("content", 0, "text"), "Personal, Analytical Engine"
+    assert_includes work.dig("structuredContent", "markdown"), "our client"
+  end
+
+  test "memories_get can't reach an account the person doesn't belong to" do
+    result = call_tool(nil, @token, "memories_get", { slug: "compiler-notes" })["result"]
+
+    assert result["isError"]
+    assert_no_match(/Only Grace/, result.dig("content", 0, "text"))
+  end
+
+  test "memories_create needs an account when the person has several, and saves nothing" do
+    assert_no_difference -> { Memory::Change.count } do
+      result = call_tool(nil, @token, "memories_create",
+        { markdown: "---\ntitle: Jane\nkind: person\n---\nJane is CTO at Acme.\n" }
+      )["result"]
+
+      assert result["isError"]
+      assert_includes result.dig("content", 0, "text"), "Personal, Analytical Engine"
+    end
+  end
+
+  test "memories_create saves into the named account as the person's membership there" do
+    markdown = "---\ntitle: Jane Doe\nkind: person\n---\nJane is CTO at Acme.\n"
+    stub_replies({
+      decision: "create",
+      target_slug: nil,
+      markdown: markdown,
+      reason: "New person",
+      confidence: 0.9
+    }.to_json
+                )
+
+    result = call_tool(nil, @token, "memories_create",
+      { markdown: markdown, account: "Analytical Engine" }
+    )["result"]
+
+    assert_equal account_memory_url(@work, "jane-doe"), result.dig("structuredContent", "url")
+    change = Memory::Change.last
+    assert_equal [ @work, @work_membership, "mcp" ],
+      [ change.account, change.submitted_by, change.origin ]
+  end
+
+  test "a search is recorded in every account it read and a save only in its account" do
+    assert_difference -> { @personal.tool_invocations.count } => 1,
+      -> { @work.tool_invocations.count } => 2 do
+      call_tool(nil, @token, "memories_index", { query: "Acme" })
+      call_tool(nil, @token, "memories_create",
+        { markdown: "---\ntitle: K\n---\nsk-live-#{"a" * 32}", account: "Analytical Engine" }
+      )
+    end
+  end
+
+  test "an account the person leaves drops out of the connection at once" do
+    grace = users(:grace)
+    membership = @work.memberships.create!(user: grace)
+    token = connector_token(grace)
+    assert_equal [ "acme-deal" ], call_tool(nil, token, "memories_index",
+      { query: "Acme" }
+    ).dig("result", "structuredContent", "results").pluck("slug")
+
+    membership.destroy!
+
+    result = call_tool(nil, token, "memories_index", { query: "Acme" })["result"]
+    assert_empty result.dig("structuredContent", "results")
+  end
+
+  test "the index resource covers every account" do
+    resource = mcp_call(nil, @token, "resources/read", { uri: "memory://index" })
+
+    text = resource.dig("result", "contents", 0, "text")
+    assert_includes text, %(<memory_index account="Personal">)
+    assert_includes text, %(<memory_index account="Analytical Engine">)
+  end
+end

@@ -1,8 +1,8 @@
 <% content_for :title, "Connection failed" %>
 
-<%= render layout: "auth_card", locals: { title: "This connector isn't for one of your accounts" } do %>
+<%= render layout: "auth_card", locals: { title: "This connector isn't for your memory" } do %>
   <p class="text-sm text-muted-foreground">
-    The assistant didn't name the MCP URL of an account you belong to. Copy the connector URL
-    from the account in <%= Rails.configuration.x.product_name %> and add it again.
+    The assistant didn't name a <%= Rails.configuration.x.product_name %> MCP URL you can use.
+    Copy the connector URL from <%= Rails.configuration.x.product_name %> and add it again.
   </p>
 <% end %>

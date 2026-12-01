@@ -3,7 +3,7 @@
 Source of truth for what v1 builds. Exported from the planning doc on 2026-11-30. Build order lives in `memory-v1-build-tasks.md`.
 
 
-v1 is one Rails app: a **shared memory** of Markdown pages with simple typed links, searched by keyword and by meaning, and reachable from Claude, ChatGPT or any MCP client through **one MCP connector per account**. Connectors to Gmail, Calendar and other tools are **deferred to v2**; people keep using their assistant's built-in connectors alongside our memory. Final version for the build agent, November 30, 2026.
+v1 is one Rails app: a **shared memory** of Markdown pages with simple typed links, searched by keyword and by meaning, and reachable from Claude, ChatGPT or any MCP client through **one MCP connector per person** that reaches every account they belong to (changed 2026-12-01 from one connector per account; see ROADMAP). Connectors to Gmail, Calendar and other tools are **deferred to v2**; people keep using their assistant's built-in connectors alongside our memory. Final version for the build agent, November 30, 2026.
 
 Architecture (diagram in the planning doc): Claude, ChatGPT and other MCP clients (one connector per account) and the web app (chat, memory, history, account switcher) both go through the Rails app, which resolves the account from the URL and checks it against the session or the MCP token. Inside one account: search (keyword + semantic, fused) reads memory; every write goes through the write checks (validate, verify, version) before it reaches memory; nightly maintenance reads memory and submits merges and link fixes through the same checks.
 
@@ -11,11 +11,11 @@ Assistants and the web app go through the same three memory tools and the same a
 
 ## v1 scope and principles
 
-**What v1 does.** A person signs up, gets a personal account, can create or join other accounts (for example a work account), and adds the app as a connector in Claude or ChatGPT once per account. From then on the assistant can search that account's memory, read pages with their links, and save new memories, which are checked and applied automatically. The web app adds a chat, a memory browser with page history, and an account switcher.
+**What v1 does.** A person signs up, gets a personal account, can create or join other accounts (for example a work account), and adds the app as a connector in Claude or ChatGPT once. From then on the assistant can search the memory of every account they belong to, read pages with their links, and save new memories, which are checked and applied automatically. The web app adds a chat, a memory browser with page history, and an account switcher.
 
 **Principles**
 
-1. **Accounts are the boundary.** Memory, members and MCP access belong to one account. Nothing crosses between a personal and a work account.
+1. **Accounts are the boundary.** Memory and members belong to one account, and nothing is stored across accounts. A person's one MCP connector reads every account they belong to, labelling each page's account, and writes only to the account it names (2026-12-01, Anton): reading spans accounts, writing never does silently.
 2. **Every write is checked automatically.** Assistants and people submit changes; the app validates, verifies and applies them without anyone reviewing a queue. Bad changes are rejected with a reason.
 3. **Every write can be undone.** A version snapshot is taken before any change, so automation can be bold without losing history.
 4. **Markdown in Postgres, not files.** Each memory is a Markdown page in a `body` column. Export to `.md` is a download, not the source of truth.
@@ -69,7 +69,7 @@ A person has one `User` and many accounts through `Membership`. Every person get
 - **Account switcher:** a menu of the user's memberships in the header. No session-stored "current account", so two browser tabs on two accounts can't interfere.
 - **Roles:** `owner` and `member`. Owners invite, remove members, rename and delete the account. Every member can search, add and edit memory in that account.
 - **Invitations:** an owner invites by email; the invitee signs in or signs up through a one-time link and gets a `member` membership. (Milestone 7; v1 can start with personal accounts only.)
-- **One MCP connector per account.** Each account has its own MCP URL, `/accounts/:account_id/mcp`. A person who wants both personal and work memory in Claude adds two connectors. Each OAuth token is bound to the membership for that URL's account, and every call checks that the token's account matches the URL. Using a separate URL per account avoids depending on Claude or ChatGPT accepting the same URL twice with different logins, which isn't confirmed.
+- **One MCP connector per person** (2026-12-01, replacing one connector per account). The person-wide URL `/mcp` reaches every account the token's user belongs to at the moment of each call. Each account's own URL, `/accounts/:account_id/mcp`, still works and reaches that account alone, for someone who wants a work-only connector. OAuth tokens belong to the user; a token made from an account's URL carries that `account_id` and is accepted only there, and a person-wide token (no `account_id`) only at `/mcp`.
 
 ## Data model
 
@@ -89,7 +89,7 @@ Nine application tables, plus what the generators add (sessions, chats, messages
 | `Memory::PairDecision` (`memory_pair_decisions`) | `account_id`, `memory_id`, `other_memory_id`, `outcome` (`merged`, `related`, `distinct`), `evidence_digest`, `reason` | What maintenance decided about two look-alike pages. Unique on the ordered pair; a pair is checked again only when its evidence digest (kind, titles, identifiers) changes |
 | `ToolInvocation` (`tool_invocations`) | `account_id`, `membership_id`, `tool`, `status`, `duration_ms`, `arguments` (filtered) | Audit trail of MCP and in-app tool calls, without results |
 | `Chat`, `Message` (+ RubyLLM tables) | `account_id`, `membership_id`, `reply_error` on `chats` | From RubyLLM's installer, already in the starter |
-| Doorkeeper tables | registered clients, grants, tokens; resource owner = membership | A token is valid only for its membership's account |
+| Doorkeeper tables | registered clients, grants, tokens; resource owner = user; `account_id` on grants and tokens | `account_id` binds a token to one account's URL; empty means the person-wide URL. Every call re-checks membership |
 
 `memories.search_document` stores each page's weighted words (title A, aliases B, body C; English dictionary, accents removed) with a GIN index; `Memory::Searchable` rebuilds it on save. Building it per query took 0.6 s per keyword list at 1,000 pages and 13 s at 25,000.
 
@@ -279,12 +279,12 @@ Ideas taken from GBrain's maintenance code (MIT, `src/core/entities/duplicates.t
 
 ## MCP server
 
-One endpoint per account, three tools. A person adds `https://<app host>/accounts/<account id>/mcp` as a custom connector in Claude or ChatGPT, signs in once, and the assistant can search, read and add to memory in that account.
+One endpoint per person, three tools. A person adds `https://<app host>/mcp` as a custom connector in Claude or ChatGPT, signs in once, and the assistant can search, read and add to memory in every account they belong to. Each account's `/accounts/<account id>/mcp` URL still serves that account alone.
 
 **Endpoint and auth**
 
-- `Accounts::McpController#create` hands each request to the official `mcp` gem's server in stateless mode (`handle_json`). A controller rather than a bare Rack mount keeps Rails' `rate_limit`, authentication and `Current` in one place.
-- Doorkeeper issues authorization-code tokens with PKCE (S256) required. The resource owner is the `Membership` for the account in the URL; the consent screen names that account. Every call rejects a token whose membership belongs to a different account.
+- `McpController#create` (person-wide) and `Accounts::McpController#create` (one account) share `McpEndpoint`, which hands each request to the official `mcp` gem's server in stateless mode (`handle_json`). A controller rather than a bare Rack mount keeps Rails' `rate_limit`, authentication and `Current` in one place.
+- Doorkeeper issues authorization-code tokens with PKCE (S256) required. The resource owner is the user; the grant's and token's `account_id` (a Doorkeeper custom token attribute, copied to refreshed tokens) is set from the `resource` URL by `OAuth::AuthorizationsController`, never from a client parameter. The consent screen names the one account, or every account for `/mcp`. Each call resolves the memberships from the token's user at that moment, so leaving an account cuts it off at once.
 - Client registration: support Dynamic Client Registration (a small `OAuth::RegistrationsController`, since Doorkeeper doesn't implement it) and client ID metadata documents. Claude and ChatGPT use one or the other.
 - Discovery: `/.well-known/oauth-authorization-server`, and protected-resource metadata for each account's MCP URL. Check that Doorkeeper's own metadata route doesn't shadow ours.
 - Scopes: `memory:read` and `memory:write`. A read-only token can't write.
@@ -303,6 +303,8 @@ The index is also published as an MCP resource (`memory://index`) for clients th
 The server also publishes a short prompt for assistants: read the index first; search memory before answering about people, companies or projects in this account; cite pages by slug; save durable facts the user stated or confirmed, one subject per call, with a source link when there is one; report what the save returned (applied or rejected) instead of assuming.
 
 **Done means** it works end to end as a custom connector in Claude, in ChatGPT and in Claude Code, checked by hand and noted in the pull request.
+
+**One connection across accounts (2026-12-01).** Every tool takes an optional `account` (name, any case, or id) that narrows the call to one reached account; an account the person can't use is refused with the list of accounts they can. `memories_index` without a query returns each account's index wrapped as `<memory_index account="Name">`; with a query it runs one hybrid search over all reached accounts (one ranking, one reranker call) and labels every result with its account. `memories_get` finds the slug in whichever account holds it and asks for `account` when several do. `memories_create` refuses, saving nothing, when the connection reaches several accounts and no `account` is named, so team facts never land in a personal account (or the reverse) by default; it submits as the person's membership in the named account. A call is recorded as a `ToolInvocation` in each account it reached (all of them for an unnarrowed search). The server instructions list the reached accounts and the routing rule for writes. The in-app chat stays one account: its tools drop the `account` argument. The web app shows `/mcp` as the connector URL, with the account's own URL under "Connect this account only".
 
 **As built in milestone 4.** The client names the account in the RFC 8707 `resource` parameter (the account's MCP URL, which MCP clients must send); `OAuth::AuthorizationsController` resolves it to the signed-in person's membership there, or refuses with a page explaining the connector isn't for one of their accounts. Tokens last 2 hours with refresh tokens; token and client secrets are stored hashed; memberships cascade-delete their grants and tokens. Dynamic registration accepts `none`, `client_secret_post` and `client_secret_basic`; an `https://` client_id is treated as a client ID metadata document and fetched on first use (HTTPS on 443 only, every resolved address public, connection pinned to the checked address, no redirects, 16 KB cap, refreshed after a day). Since the 2026-12-01 test deploy the authorization server metadata no longer advertises `client_id_metadata_document_supported`: claude.ai answered 403 to the document fetch from Fly, so Claude now registers dynamically instead. The consent screen shows the client's redirect host beside its self-declared name. Doorkeeper defines no well-known routes, so nothing shadows ours. A read-only token isn't shown `memories_create` and can't call it. The MCP rate limit is keyed by a hash of the bearer token, because assistants call from shared provider addresses. The assistant prompt is also sent as the server's `instructions`, since assistants rarely use a server nobody told them about (GBrain's README makes the same point). Tool text wraps page content in `<memory_page>`, `<memory_snippet>` and `<memory_index>` markers that page text cannot open or close; search highlights show as `«…»`; results also carry `structuredContent`. `ToolInvocation` stores arguments with submitted Markdown filtered (it lives on the change). The connector URL is shown on the account's Index page. Not yet built: revoking a connector in the web app (tokens end with the membership or on expiry).
 
@@ -323,8 +325,8 @@ Ideas taken from the reference designs here: search memory before answering and 
 
 ## Security
 
-- **Isolation.** Every account-owned query goes through `Current.account`, set from the URL through the signed-in user's memberships or from the MCP token's membership. Tests cover cross-account access for every controller and tool.
-- **Tokens.** One Doorkeeper token reaches one account's memory, nothing else. Revoking it in the web app cuts the assistant off immediately. Scopes separate read from write.
+- **Isolation.** Every account-owned query goes through `Current.account`, set from the URL through the signed-in user's memberships, or, for MCP, through the memberships the token's user holds (narrowed to one account for account tokens). Tests cover cross-account access for every controller and tool.
+- **Tokens.** A person-wide token reaches the accounts its user belongs to at the time of each call; an account token reaches that one account. Neither is accepted at the other's URL. Scopes separate read from write.
 - **Writes are checked and reversible.** Every write goes through validation and verification, is recorded as a `Memory::Change` with its reason, and is preceded by a version snapshot. Nothing is hard-deleted.
 - **Prompt injection.** Pages can quote untrusted text. Tool results return page content inside clear data markers; the verifier treats submitted text as data, and a write can only change the one subject it names.
 - **Secrets.** The validator rejects anything that looks like an API key, password or card number, so memory never becomes a password store. Our own LLM keys live in Rails credentials or Fly secrets.
