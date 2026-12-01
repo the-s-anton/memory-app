@@ -57,6 +57,15 @@ class MemoryTest < ActiveSupport::TestCase
       memory.summary
   end
 
+  test "an initial does not end the summary" do
+    memory = create_memory(markdown(title: "P. Raman",
+      text: "P. Raman is CTO of Fernhill. She is vegetarian."
+    )
+                          )
+
+    assert_equal "P. Raman is CTO of Fernhill.", memory.summary
+  end
+
   test "a long first sentence is cut to the summary length" do
     memory = create_memory(markdown(title: "Long", text: "word " * 100))
 
