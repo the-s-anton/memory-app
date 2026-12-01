@@ -2,10 +2,16 @@ default: &default
   dispatchers:
     - polling_interval: 1
       batch_size: 500
+  # Model calls on the ai queue get their own threads, so a burst of embeddings or writes never
+  # holds up a sign-in email.
   workers:
-    - queues: "*"
+    - queues: "ai"
       threads: 3
       processes: <%= ENV.fetch("JOB_CONCURRENCY", 1) %>
+      polling_interval: 1
+    - queues: "*"
+      threads: 1
+      processes: 1
       polling_interval: 1
 
 development:
