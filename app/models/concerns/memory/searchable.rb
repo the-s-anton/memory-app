@@ -4,6 +4,12 @@ module Memory::Searchable
   # Starting values, to tune against real questions.
   QUERY_LENGTH_LIMIT = 500
   CANDIDATE_LIMIT = 20
+  # Query words weighed by rarity; a longer question keeps its first words.
+  RARE_TERM_LIMIT = 12
+  # Nearest chunks read per query; a long page can hold several of them.
+  CHUNK_CANDIDATE_LIMIT = 100
+  # Fused candidates the reranker reorders before the results are cut to RESULT_LIMIT.
+  RERANK_CANDIDATE_LIMIT = 20
   RESULT_LIMIT = 10
   FUSION_CONSTANT = 60
   TRIGRAM_THRESHOLD = 0.3
@@ -44,8 +50,9 @@ module Memory::Searchable
 
   class_methods do
     # Hybrid keyword and semantic search over the active pages in scope (an account's memories).
-    def search(query)
-      Memory::Search.new(active, query)
+    # rerank: false skips the reranker's model call, for callers that judge candidates themselves.
+    def search(query, rerank: true)
+      Memory::Search.new(active, query, rerank:)
     end
 
     # The account's map for assistants: one `slug · kind · title · summary` line per active page.

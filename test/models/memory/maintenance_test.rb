@@ -246,10 +246,7 @@ class Memory::MaintenanceTest < ActiveSupport::TestCase
     travel(2.hours) { maintain }
 
     travel(3.hours) do
-      stub_embeddings([ atlas, billing ].to_h do
-        [ it.send(:embedding_input), synthetic_vector(0) ]
-      end
-                     )
+      stub_embeddings { synthetic_vector(0) }
       [ atlas, billing ].each(&:embed)
       stub_merge(same_subject: false, confidence: 0.9, merged_markdown: "")
       maintain

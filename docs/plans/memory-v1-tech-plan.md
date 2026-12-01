@@ -31,7 +31,7 @@ Assistants and the web app go through the same three memory tools and the same a
 | --- | --- |
 | Page shape: current summary on top, dated timeline below | Git-backed Markdown files as the source of truth |
 | Typed links parsed from the page without an LLM call | Graph traversal and graph-weighted ranking (a modest recall gain in its own benchmark) |
-| Keyword plus vector search, fused | Its query expansion and LLM reranking on every search |
+| Keyword plus vector search, fused; since 2026-12-01 also its chunk-level embeddings, rare-word keyword fallback and a reranker | Its query expansion |
 | Duplicate people merged only on a shared identifier; decisions remembered | The nine-phase dream cycle, salience, contradiction probes, takes, bets, life chronicle |
 | Inline \[Source: ...\] citations; a full snapshot on every page update | 198 tools; we ship three |
 
@@ -210,14 +210,32 @@ Pilots are priced at $2,000 per month, billed monthly, with no annual commitment
 
 ## Search
 
-Every search runs two queries over the account's active memories and fuses the results. Keyword search finds exact things: names, email addresses, invoice numbers, acronyms like "SOC 2". Semantic search finds paraphrases: "who owns infra budget" finding Jane's page. Either alone misses half the questions people actually ask; GBrain uses the same hybrid.
+Every search runs three candidate queries over the account's active memories, fuses them, and lets a reranker take a second look at the best candidates. Keyword search finds exact things: names, email addresses, invoice numbers, acronyms like "SOC 2". Semantic search finds paraphrases: "who owns infra budget" finding Jane's page. Either alone misses half the questions people actually ask; GBrain uses the same hybrid.
 
-1. **Keyword (pg\_search).** One `pg_search_scope` on `Memory`, against `title` (weight A), `aliases` (B) and `body` (C), using `tsearch` with the English dictionary and prefix matching, plus `trigram` on `title` only for misspelled names, ignoring accents. Take the top 20.
-2. **Semantic (neighbor).** Embed the query once with `RubyLLM.embed`, then `nearest_neighbors(:embedding, ..., distance: "cosine")`, top 20.
-3. **Fuse.** Reciprocal-rank fusion in Ruby: each memory scores the sum of `1 / (60 + rank)` across the two lists. An exact slug or alias match goes first.
-4. **Return** the top 10: slug, title, kind, a snippet (pg\_search's highlight, or the page's first 300 characters), which method matched (`keyword`, `semantic` or both), and one hop of links.
+1. **Keyword (pg\_search).** One `pg_search_scope` on `Memory`, against `title` (weight A), `aliases` (B) and `body` (C), using `tsearch` with the English dictionary and prefix matching, plus `trigram` on `title` only for misspelled names, ignoring accents. Every query word must match. Take the top 20.
+2. **Rare words.** Questions rarely share every word with their answer ("how often are secrets rotated?"), so a second keyword list takes pages holding any of the query's words (up to 12), ranked by the summed BM25 inverse document frequency of the words each page holds. A page with the one rare word beats pages repeating common ones, as in GBrain's OR fallback (`src/core/search/keyword-or-rarity.ts`). Top 20.
+3. **Semantic (neighbor, chunk level).** Each page is split into ~150-word chunks (`Memory::Chunk`, GBrain's recursive delimiter chunker: paragraphs, lines, sentences, clauses, words; merged up to 1.5 times the target; 50 words of sentence-aligned overlap; a heading stays with the text after it). Each chunk is embedded as "title, aliases" plus its text. The query is embedded once; a page ranks by its closest chunk, so a fact deep in a long page is not diluted by the rest of it. Top 20 pages from the 100 nearest chunks.
+4. **Fuse.** Reciprocal-rank fusion in Ruby: each memory scores the sum of `1 / (60 + rank)` across the three lists. An exact slug, title or alias match goes first.
+5. **Rerank.** The top 20 fused candidates (after exact matches) go to `MemoryRerankerAgent` with each candidate's title and its chunk closest to the query; the model scores each 0 to 10 and the candidates are reordered by score, ties in fused order. It runs with a 5-second timeout and fails open: on any provider error or an answer that doesn't score every passage, the fused order stands. The model is `config.x.memory_rerank_model` (`MEMORY_RERANK_MODEL`, default `gpt-4.1-mini`; blank turns it off).
+6. **Return** the top 10: slug, title, kind, a snippet (pg\_search's highlight, or the closest chunk, or the page's first 300 characters), which method matched (`keyword`, `semantic` or both), and one hop of links.
 
 If the embedding call fails, return keyword results and say so in the result, rather than failing the search. The limits (20 candidates, 10 results, the fusion constant 60, the trigram threshold, and a semantic cosine-distance cutoff of 0.75 so unrelated pages don't fill the list) are named constants in `Memory::Searchable`, starting values to tune against real questions. An exact slug, title or alias match is labelled `exact`. Highlights come from Postgres `ts_headline` over the page without its frontmatter. Highlighted words are wrapped in the private-use characters `Memory::HIGHLIGHT_START`/`HIGHLIGHT_STOP` (never Markdown `**`, which pages use themselves); each surface renders them, `<mark>` on the web and its own marker in MCP results.
+
+**Embedding writes.** `Memories::EmbedJob` runs after every body change: it re-chunks the page, reuses the stored vector of every chunk whose input text is unchanged (keyed by a SHA-256 of that text), embeds only the new chunks in batched requests of up to 64 texts, and replaces the page's chunks in one locked write, skipped when the page changed meanwhile (that edit enqueued its own job). The page's own `embedding` becomes the normalized mean of its chunks, for nightly maintenance's neighbour check.
+
+**Scale.** Semantic search scans one account's chunks exactly, through the memories' account index; there is no HNSW index on chunks, because a global approximate index filtered to one account returns too few neighbours and the pgvector 0.6 we test on has no iterative index scans. Measured on a synthetic table: 10,000 chunks in one account (28,000 in all) take about 100 ms per query on the test machine. Past roughly 50,000 chunks in one account, add an HNSW index with `hnsw.iterative_scan` (pgvector 0.8 or later). The keyword lists compute each page's tsvector at query time; a stored tsvector column stays in "Not in v1" until an account is large enough to need it.
+
+**Measuring it.** `test/evals/retrieval_eval.rb` (not in `bin/ci`; see `test/evals/retrieval/README.md`) runs 50 questions over a fixed 167-page fictional account and reports R@5 (an answering page in the top five) and MRR. Offline it uses open models standing in for OpenAI: nomic-embed-text-v1.5 embeddings and a cross-encoder for the reranker. Results on 2026-12-01:
+
+| Search | R@5 | MRR | Buried facts R@5 |
+| --- | --- | --- | --- |
+| Before: one embedding per page, keyword AND only | 0.74 | 0.70 | 0.62 |
+| 300-word chunks (GBrain's size) + rare words | 0.94 | 0.86 | 0.88 |
+| 150-word chunks + rare words | 1.00 | 0.89 | 1.00 |
+| + reranker, ms-marco-MiniLM-L-12 stand-in (as shipped) | 0.96 | 0.95 | 1.00 |
+| + reranker, bge-reranker-base stand-in | 0.92 | 0.88 | 0.96 |
+
+Chunking and the rare-word list carry most of the gain; the 150-word target beat GBrain's 300 on these fact-style questions. A question-answering reranker puts the answer first more often (MRR 0.89 to 0.95) but pushed two paraphrase answers from the top five to sixth or lower (blending its order with the fused order by RRF gave 0.98 and 0.92, so it isn't done); a weaker cross-encoder lowered both numbers, so the reranker's model matters. The production reranker (`gpt-4.1-mini`) has not been measured: run the eval once live with an OpenAI key and turn it off (`MEMORY_RERANK_MODEL=`) if it doesn't beat the first stage. The eval is near its ceiling; add harder questions before the next search change.
 
 **The index.** Assistants get a compact map of the account before they search, as Perplexity's Brain does (its randomized test found prefilling the index cut memory-related dissatisfaction by 6.9%). The index lists every active page as `slug · kind · title · summary`, most recently updated first, capped at 300 lines. It's served as an MCP resource and returned by `memories_index` when called without a query.
 

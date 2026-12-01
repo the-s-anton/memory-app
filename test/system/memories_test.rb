@@ -26,7 +26,7 @@ class MemoriesTest < ApplicationSystemTestCase
   end
 
   test "search the account and open the index" do
-    memories(:acme).update_columns(embedding: synthetic_vector(1))
+    embed_synthetically(memories(:acme), synthetic_vector(1))
     stub_embeddings("engines" => synthetic_vector(1))
     sign_in users(:ada)
 

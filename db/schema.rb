@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_235657) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_044511) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -144,6 +144,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_235657) do
     t.index ["account_id", "status"], name: "index_memory_changes_on_account_id_and_status"
     t.index ["memory_id"], name: "index_memory_changes_on_memory_id"
     t.index ["submitted_by_id"], name: "index_memory_changes_on_submitted_by_id"
+  end
+
+  create_table "memory_chunks", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "memory_id", null: false
+    t.integer "position", null: false
+    t.text "content", null: false
+    t.string "digest", null: false
+    t.vector "embedding", limit: 1536, null: false
+    t.string "embedding_model", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["memory_id", "position"], name: "index_memory_chunks_on_memory_id_and_position", unique: true
   end
 
   create_table "memory_links", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -627,6 +639,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_235657) do
   add_foreign_key "memory_changes", "accounts"
   add_foreign_key "memory_changes", "memberships", column: "submitted_by_id"
   add_foreign_key "memory_changes", "memories"
+  add_foreign_key "memory_chunks", "memories", on_delete: :cascade
   add_foreign_key "memory_links", "accounts"
   add_foreign_key "memory_links", "memories", column: "source_id"
   add_foreign_key "memory_links", "memories", column: "target_id", on_delete: :nullify

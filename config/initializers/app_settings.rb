@@ -9,11 +9,17 @@ Rails.application.config.action_mailer.default_url_options = {
 
 Rails.application.config.x.product_name = "Memory"
 
+# The model that reorders search candidates by relevance; blank turns reranking off.
+# Tests switch it on where they stub the provider.
+Rails.application.config.x.memory_rerank_model =
+  ENV.fetch("MEMORY_RERANK_MODEL", Rails.env.test? ? "" : "gpt-4.1-mini").presence
+
 # Shown on the privacy page. Update it in the same change that adds or swaps a provider.
 Rails.application.config.x.subprocessors = [
   {
     name: "OpenAI",
-    purpose: "Embeds memory pages and searches for meaning, checks each submitted change, " \
+    purpose: "Embeds memory pages, searches for meaning and ranks search results, " \
+      "checks each submitted change, " \
       "finds duplicates overnight and answers in-app chat",
     url: "https://openai.com/policies/privacy-policy/"
   },

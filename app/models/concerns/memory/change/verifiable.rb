@@ -10,12 +10,14 @@ module Memory::Change::Verifiable
   # Our data markers, defused inside the text they wrap so it can't close or open one.
   DATA_MARKER = /<(\/?)(submission|candidate_page)\b/i
 
-  # Exact slug, title or alias matches first, then the top hybrid search results.
+  # Exact slug, title or alias matches first, then the top hybrid search results. The writer
+  # model reads every candidate, so the search skips its reranker.
   def candidates
     @candidates ||= begin
       pages = account.memories.active
       exact = lookup_names.flat_map { |name| pages.exact_match(name).to_a }
-      searched = pages.search(lookup_query).results.first(CANDIDATE_SEARCH_LIMIT).map(&:memory)
+      search = pages.search(lookup_query, rerank: false)
+      searched = search.results.first(CANDIDATE_SEARCH_LIMIT).map(&:memory)
       (exact + searched).uniq
     end
   end

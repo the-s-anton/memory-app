@@ -95,7 +95,7 @@ Google requires an exact, pre-registered redirect URI, so the callback can't car
 | Calendar | `events.list` on the primary calendar with `q`, `singleEvents=true`, default window 30 days back to 90 days ahead, optional `after`/`before` | `events.get`: title, time, attendees, location, description, conference link |
 | Drive | `files.list` with `fullText contains` and `name contains`, newest first, shared drives included | Google Docs, Sheets and Slides exported as plain text or CSV; other text files downloaded; binaries (PDFs, images) return metadata only |
 
-Every result carries a **link built by code** from its ID (Gmail: `https://mail.google.com/mail/?authuser=<email>#all/<id>`; Calendar: the event's `htmlLink`; Drive: `webViewLink`), so a saved memory can cite it as `([source](...))`, which the v1 validator already accepts.
+Every result carries a **link built by code** from its ID (Gmail: `https://mail.google.com/mail/?authuser=<email>#all/<id>`; Calendar: the event's `htmlLink`; Drive: `webViewLink`), so a saved memory can cite it as a `[source]` link, which the v1 validator already accepts.
 
 ## MCP tools and in-app chat
 

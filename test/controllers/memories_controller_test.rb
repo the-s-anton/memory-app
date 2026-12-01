@@ -19,7 +19,7 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
 
   test "searching the account shows ranked results with how each matched, a snippet and links" do
     jane = create_memory("Jane Doe", "Jane is CTO at [[acme]].")
-    jane.update_columns(embedding: synthetic_vector(1))
+    embed_synthetically(jane, synthetic_vector(1))
     stub_embeddings("cto" => synthetic_vector(1))
 
     get account_root_path(@account, q: "cto")

@@ -78,6 +78,78 @@ class Memory::SearchableTest < ActiveSupport::TestCase
     assert_equal jane, @account.memories.search("jane-doe").results.first.memory
   end
 
+  test "a question finds the page holding its rarest words when no page holds them all" do
+    secrets = create_memory("Security review", "Production secrets rotate every 90 days.")
+    3.times do |number|
+      create_memory("Ops note #{number}", "Production often runs hot. Production often pages us.")
+    end
+    stub_embedding_outage
+
+    results = @account.memories.search("How often are production secrets rotated?").results
+
+    assert_equal secrets, results.first.memory
+    assert_equal "keyword", results.first.match
+  end
+
+  test "a page is found by its closest chunk, which becomes the snippet" do
+    handbook = create_memory("Engineering handbook", "On-call, deploys and reviews.")
+    chunk(handbook, 0, "On-call rotates every Monday.", synthetic_vector(2))
+    chunk(handbook, 1, "No deploys after 14:00 on Fridays.", synthetic_vector(1))
+    chunk(handbook, 2, "Billing changes need two approvals.", synthetic_vector(3))
+    lunch = create_memory("Lunch spots", "Tacos on Fridays.", embedding: synthetic_vector(1, 4))
+    stub_embeddings("can i ship late in the week" => synthetic_vector(1))
+
+    results = @account.memories.search("can i ship late in the week").results
+
+    assert_equal [ handbook, lunch ], results.map(&:memory)
+    assert_equal "No deploys after 14:00 on Fridays.", results.first.snippet
+  end
+
+  test "the reranker reorders candidates by its scores, after an exact match" do
+    exact = create_memory("Deploys", "How we deploy.")
+    first = create_memory("Deploy log", "Deploys deploys deploys on Monday.")
+    second = create_memory("Deploy freeze", "Deploys stop in late December.")
+    stub_embedding_outage
+    stub_rerank do |passages|
+      passages.map { |index, text| { index:, score: text.include?("December") ? 9 : 2 } }
+    end
+
+    search = with_reranking { @account.memories.search("deploys").tap(&:results) }
+
+    assert_equal [ exact, second, first ], search.results.map(&:memory)
+    assert search.reranked?
+    assert_requested(:post, RERANK_URL) do |sent|
+      sent.body.include?("<query>deploys</query>") && sent.body.include?("Deploy freeze")
+    end
+  end
+
+  test "a search that asks for no reranking makes no model call" do
+    create_memory("Deploy log", "Deploys deploys deploys on Monday.")
+    create_memory("Deploy freeze", "Deploys stop in late December.")
+    stub_embedding_outage
+
+    search = with_reranking { @account.memories.search("deploys", rerank: false).tap(&:results) }
+
+    assert_equal 2, search.results.size
+    assert_not search.reranked?
+    assert_not_requested(:post, RERANK_URL)
+  end
+
+  test "the fused order stands when the reranker fails" do
+    create_memory("Deploy log", "Deploys deploys deploys on Monday.")
+    create_memory("Deploy freeze", "Deploys stop in late December.")
+    stub_embedding_outage
+    fused = @account.memories.search("deploys").results.map(&:memory)
+    stub_request(:post, RERANK_URL).to_return(status: 503,
+      body: { error: { message: "Down" } }.to_json
+    )
+
+    search = with_reranking { @account.memories.search("deploys").tap(&:results) }
+
+    assert_equal fused, search.results.map(&:memory)
+    assert_not search.reranked?
+  end
+
   test "keyword results still come back when the embedding provider fails" do
     stub_embedding_outage
 
@@ -89,7 +161,7 @@ class Memory::SearchableTest < ActiveSupport::TestCase
   end
 
   test "pages from another account and archived pages never appear" do
-    memories(:grace_note).update_columns(embedding: synthetic_vector(5))
+    embed_synthetically(memories(:grace_note), synthetic_vector(5))
     create_memory("Old compiler", "Compiler history.", embedding: synthetic_vector(5)).archived!
     stub_embeddings("compiler" => synthetic_vector(5))
 
@@ -128,10 +200,54 @@ class Memory::SearchableTest < ActiveSupport::TestCase
   end
 
   private
+  RERANK_URL = "https://api.openai.com/v1/responses"
+
+  def chunk(memory, position, content, vector)
+    memory.chunks.create!(position:, content:, digest: "synthetic-#{position}", embedding: vector,
+      embedding_model: "text-embedding-3-small"
+    )
+  end
+
+  def with_reranking
+    previous = Rails.configuration.x.memory_rerank_model
+    Rails.configuration.x.memory_rerank_model = "gpt-4.1-mini"
+    yield
+  ensure
+    Rails.configuration.x.memory_rerank_model = previous
+  end
+
+  # Answers the reranker with scores for the [index, text] passages it was sent.
+  def stub_rerank(&scores_for)
+    with_synthetic_api_key
+    stub_request(:post, RERANK_URL).to_return do |request|
+      prompt = JSON.parse(request.body).to_s
+      passages = prompt.scan(/<passage index=\\?"(\d+)\\?">(.*?)<\/passage>/m)
+        .map { |index, text| [ index.to_i, text ] }
+      answer = { scores: scores_for.call(passages) }.to_json
+      {
+        headers: { "Content-Type" => "application/json" },
+        body: {
+          id: "resp_test",
+          model: "gpt-4.1-mini",
+          status: "completed",
+          output: [
+            {
+              type: "message",
+              id: "msg_test",
+              role: "assistant",
+              content: [ { type: "output_text", text: answer, annotations: [] } ]
+            }
+          ],
+          usage: { input_tokens: 5, output_tokens: 1, total_tokens: 6 }
+        }.to_json
+      }
+    end
+  end
+
   def create_memory(title, content, aliases: [], embedding: nil)
     body = "---\ntitle: #{title}\nkind: note\naliases: #{aliases.to_json}\n---\n#{content}\n"
     @account.memories.create!(creator: @membership, body: body).tap do |memory|
-      memory.update_columns(embedding: embedding) if embedding
+      embed_synthetically(memory, embedding) if embedding
     end
   end
 end

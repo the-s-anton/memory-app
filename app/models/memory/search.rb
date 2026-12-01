@@ -1,7 +1,23 @@
-# One hybrid search: pg_search and pgvector candidates fused by reciprocal rank.
+# One hybrid search: keyword candidates and pages ranked by their closest chunk, fused by
+# reciprocal rank, then reordered by the reranker when one is configured. Exact title, alias
+# and slug matches always come first.
 class Memory::Search
   Result = Data.define(:memory, :match, :snippet, :neighbours)
   Neighbour = Data.define(:relation, :memory, :direction)
+  QUERY_TERMS_SQL = <<~SQL.squish
+    SELECT unnest(tsvector_to_array(to_tsvector(:dictionary, unaccent(:query))))
+  SQL
+  DOCUMENT_SQL = <<~SQL.squish
+    setweight(to_tsvector(:dictionary, unaccent(memories.title)), 'A') ||
+    setweight(to_tsvector(:dictionary, unaccent(array_to_string(memories.aliases, ' '))), 'B') ||
+    setweight(to_tsvector(:dictionary, unaccent(memories.body)), 'C') AS document
+  SQL
+  ANY_TERM_SQL = "memories.document @@ to_tsquery(:dictionary, :any_term)"
+  TERM_FLAGS_SQL = <<~SQL.squish
+    ARRAY(SELECT (memories.document @@ to_tsquery(:dictionary, term))::int
+      FROM unnest(ARRAY[:terms]::text[]) WITH ORDINALITY AS terms(term, position)
+      ORDER BY position)
+  SQL
   HIGHLIGHT_SQL = <<~SQL.squish
     SELECT page.id, ts_headline(:dictionary, page.content, to_tsquery(:dictionary, :query), :options)
     FROM unnest(ARRAY[:ids]::uuid[], ARRAY[:contents]::text[]) AS page(id, content)
@@ -9,9 +25,10 @@ class Memory::Search
 
   attr_reader :query
 
-  def initialize(memories, query)
+  def initialize(memories, query, rerank: true)
     @memories = memories
     @query = query.to_s.squish.first(Memory::QUERY_LENGTH_LIMIT)
+    @rerank = rerank
   end
 
   def results
@@ -24,13 +41,22 @@ class Memory::Search
     @keyword_only
   end
 
+  # True when the reranker ordered the results; false when it is off or failed.
+  def reranked?
+    results
+    @reranked
+  end
+
   private
   def fused_results
     keyword_ids = keyword_candidate_ids
+    term_ids = rare_term_candidate_ids
     semantic_ids = semantic_candidate_ids
     exact_ids = @memories.exact_match(query).pluck(:id)
-    fused_ids = fusion_scores(keyword_ids, semantic_ids).sort_by { |_, score| -score }.map(&:first)
-    ranked_ids = (exact_ids + fused_ids).uniq.first(Memory::RESULT_LIMIT)
+    fused_ids = fusion_scores(keyword_ids, term_ids, semantic_ids)
+      .sort_by { |_, score| -score }.map(&:first)
+    keyword_ids |= term_ids
+    ranked_ids = (exact_ids + reranked(fused_ids - exact_ids)).first(Memory::RESULT_LIMIT)
 
     pages = with_neighbours(@memories.where(id: ranked_ids)).index_by(&:id)
     highlights = highlights_for(pages.values_at(*(ranked_ids & keyword_ids)))
@@ -40,7 +66,7 @@ class Memory::Search
       Result.new(
         memory: memory,
         match: match_for(id, exact_ids, keyword_ids, semantic_ids),
-        snippet: highlights.fetch(id) { memory.search_snippet },
+        snippet: highlights.fetch(id) { passage_snippet(id) || memory.search_snippet },
         neighbours: neighbours_of(memory)
       )
     end
@@ -50,17 +76,95 @@ class Memory::Search
     @memories.keyword_search(query).limit(Memory::CANDIDATE_LIMIT).pluck(:id)
   end
 
+  # Pages holding any of the query's words, those holding its rarest words first, so a question
+  # ("how often are secrets rotated?") still finds the page no page holds every word of. Each
+  # word weighs its inverse document frequency in the account, as BM25 does; GBrain's keyword
+  # arm falls back the same way (src/core/search/keyword-or-rarity.ts).
+  def rare_term_candidate_ids
+    terms = Memory.connection.select_values(sql(QUERY_TERMS_SQL)).first(Memory::RARE_TERM_LIMIT)
+    return [] if terms.empty?
+
+    matches = terms_matched_by_page(terms.map { |term| "'#{term.gsub("'", "''")}':*" })
+    weights = term_weights(matches.values.transpose.map(&:sum))
+    matches.sort_by { |_, matched| -matched.zip(weights).sum { |hit, weight| hit * weight } }
+      .first(Memory::CANDIDATE_LIMIT).map(&:first)
+  end
+
+  # { page id => [1 or 0 for each term] } for the pages holding at least one of the terms.
+  def terms_matched_by_page(terms)
+    documents = @memories.select(:id, sql(DOCUMENT_SQL))
+    Memory.unscoped.from(documents, :memories)
+      .where(sql(ANY_TERM_SQL, any_term: terms.join(" | ")))
+      .pluck(:id, Arel.sql(sql(TERM_FLAGS_SQL, terms:)))
+      .to_h
+  end
+
+  # BM25's inverse document frequency of each term among the pages searched.
+  def term_weights(page_counts)
+    pages = @memories.count
+    page_counts.map { |count| Math.log(1 + (pages - count + 0.5) / (count + 0.5)) }
+  end
+
+  def sql(fragment, **binds)
+    binds = { query:, dictionary: Memory::SEARCH_DICTIONARY, **binds }
+    Memory.sanitize_sql_array([ fragment, binds ])
+  end
+
+  # Pages ordered by their closest chunk: a page votes once, at its best passage's rank.
   def semantic_candidate_ids
     @keyword_only = false
-    vector = Memory.embedding_for(query, timeout: Memory::QUERY_EMBEDDING_TIMEOUT).vector
-    nearest = @memories.nearest_neighbors(:embedding, vector, distance: "cosine")
-    nearest.limit(Memory::CANDIDATE_LIMIT).select(:id).to_a
-      .select { |memory| memory.neighbor_distance <= Memory::SEMANTIC_MAX_DISTANCE }
-      .map(&:id)
+    @closest_passages = {}
+    @query_vector = Memory.embedding_for(query, timeout: Memory::QUERY_EMBEDDING_TIMEOUT).vector
+    @closest_passages = closest_chunks(Memory::Chunk.joins(:memory).merge(@memories))
+      .select { |chunk| chunk.neighbor_distance <= Memory::SEMANTIC_MAX_DISTANCE }
+      .first(Memory::CANDIDATE_LIMIT).to_h { |chunk| [ chunk.memory_id, chunk.content ] }
+    @closest_passages.keys
   rescue RubyLLM::Error, RubyLLM::ConfigurationError, Faraday::Error => error
     Rails.logger.warn("Memory search fell back to keywords: #{error.class}: #{error.message}")
     @keyword_only = true
     []
+  end
+
+  # Each page's chunk nearest the query, nearest first. An account's chunks are scanned exactly
+  # through the memories' account index; see the memory_chunks migration.
+  def closest_chunks(chunks)
+    chunks.nearest_neighbors(:embedding, @query_vector, distance: "cosine")
+      .limit(Memory::CHUNK_CANDIDATE_LIMIT).select(:memory_id, :content).to_a
+      .uniq(&:memory_id)
+  end
+
+  # The best fused candidates in the reranker's order, or the fused order when it is off or fails.
+  def reranked(fused_ids)
+    @reranked = false
+    candidates = fused_ids.first(Memory::RERANK_CANDIDATE_LIMIT)
+    return fused_ids unless @rerank && Memory::Search::Reranker.enabled? && candidates.many?
+
+    order = Memory::Search::Reranker.new(query, passages_for(candidates)).order
+    return fused_ids unless order
+
+    @reranked = true
+    order + (fused_ids - candidates)
+  end
+
+  # Each candidate's title and the part of it closest to the query, or its opening when the
+  # query has no embedding.
+  def passages_for(ids)
+    pages = @memories.where(id: ids).select(:id, :title, :body).index_by(&:id)
+    closest = @closest_passages.dup
+    missing = ids - closest.keys
+    if @query_vector && missing.any?
+      closest_chunks(Memory::Chunk.where(memory_id: missing)).each do |chunk|
+        closest[chunk.memory_id] = chunk.content
+      end
+    end
+    ids.to_h do |id|
+      page = pages.fetch(id)
+      [ id, [ page.title, closest.fetch(id) { page.content } ].join("\n\n") ]
+    end
+  end
+
+  def passage_snippet(id)
+    @closest_passages[id]&.squish&.truncate(Memory::SNIPPET_LENGTH, separator: " ")
   end
 
   def fusion_scores(*ranked_lists)
