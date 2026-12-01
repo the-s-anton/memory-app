@@ -15,18 +15,29 @@ with them show the effect of a pipeline change, not production quality.
     /tmp/eval-venv/bin/python test/evals/retrieval/stand_in_server.py 8765
 """
 
+import hashlib
 import html
 import json
 import math
 import os
 import re
+import sqlite3
+import struct
 import sys
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from fastembed import TextEmbedding
 from fastembed.rerank.cross_encoder import TextCrossEncoder
 
-EMBEDDING_MODEL = "nomic-ai/nomic-embed-text-v1.5"
+EMBEDDING_MODEL = os.environ.get("STAND_IN_EMBED_MODEL", "nomic-ai/nomic-embed-text-v1.5")
+# STAND_IN_EMBED_CACHE names a SQLite file that keeps vectors by input text, so a reloaded
+# corpus (or a second system loading the same chunks) skips the slow CPU embedding.
+CACHE_PATH = os.environ.get("STAND_IN_EMBED_CACHE")
+cache_lock = threading.Lock()
+cache = sqlite3.connect(CACHE_PATH, check_same_thread=False) if CACHE_PATH else None
+if cache:
+    cache.execute("CREATE TABLE IF NOT EXISTS vectors (key TEXT PRIMARY KEY, vector BLOB)")
 RERANK_MODEL = os.environ.get("STAND_IN_RERANK_MODEL", "Xenova/ms-marco-MiniLM-L-12-v2")
 QUERY = re.compile(r"<query>(.*?)</query>", re.S)
 PASSAGE = re.compile(r'<passage index="(\d+)">(.*?)</passage>', re.S)
@@ -35,14 +46,39 @@ embedder = TextEmbedding(EMBEDDING_MODEL)
 reranker = TextCrossEncoder(RERANK_MODEL)
 
 
+def prefix(text):
+    passage = "\n\n" in text
+    if "nomic" in EMBEDDING_MODEL:
+        return "search_document: " if passage else "search_query: "
+    if "bge" in EMBEDDING_MODEL and not passage:
+        return "Represent this sentence for searching relevant passages: "
+    return ""
+
+
 def embeddings(body):
     texts = body["input"] if isinstance(body["input"], list) else [body["input"]]
     dimensions = body.get("dimensions", 1536)
-    prefixed = [
-        ("search_document: " if "\n\n" in text else "search_query: ") + text for text in texts
-    ]
+    prefixed = [prefix(text) + text for text in texts]
+    keys = [hashlib.sha256((EMBEDDING_MODEL + text).encode()).hexdigest() for text in prefixed]
+    found = {}
+    if cache:
+        with cache_lock:
+            for key in keys:
+                row = cache.execute("SELECT vector FROM vectors WHERE key = ?", (key,)).fetchone()
+                if row:
+                    found[key] = list(struct.unpack(f"{len(row[0]) // 4}f", row[0]))
+    missing = [i for i, key in enumerate(keys) if key not in found]
+    if missing:
+        for i, vector in zip(missing, embedder.embed([prefixed[i] for i in missing], batch_size=64)):
+            found[keys[i]] = list(map(float, vector))
+        if cache:
+            with cache_lock:
+                cache.executemany("INSERT OR REPLACE INTO vectors VALUES (?, ?)", [
+                    (keys[i], struct.pack(f"{len(found[keys[i]])}f", *found[keys[i]])) for i in missing
+                ])
+                cache.commit()
     data = []
-    for index, vector in enumerate(embedder.embed(prefixed)):
+    for index, vector in enumerate(found[key] for key in keys):
         padded = list(map(float, vector)) + [0.0] * (dimensions - len(vector))
         data.append({"object": "embedding", "index": index, "embedding": padded})
     return {
@@ -72,10 +108,7 @@ def rerank(body):
         raise ValueError("not a rerank prompt")
     documents = [html.unescape(passage) for _, passage in passages]
     logits = list(reranker.rerank(html.unescape(query.group(1)), documents))
-    scores = [
-        {"index": int(index), "score": round(10 / (1 + math.exp(-logit)), 3)}
-        for (index, _), logit in zip(passages, logits)
-    ]
+    scores = [round(10 / (1 + math.exp(-logit)), 3) for logit in logits]
     answer = json.dumps({"scores": scores})
     return {
         "id": "resp_stand_in",

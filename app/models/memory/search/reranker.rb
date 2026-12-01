@@ -7,7 +7,7 @@ class Memory::Search::Reranker
 
   # Search runs in web requests and the write budget; a slow reranker is skipped, not waited for.
   TIMEOUT = 5
-  PASSAGE_LENGTH = 2_000
+  PASSAGE_LENGTH = 1_200
 
   def self.enabled?
     model.present?
@@ -25,16 +25,7 @@ class Memory::Search::Reranker
 
   # The ids by descending score, ties kept in fused order; nil when the reranker failed.
   def order
-    scores = scores_by_index
-    @passages.keys.each_with_index
-      .sort_by do |_, index| [
-        -scores.fetch(index) do
-          raise InvalidAnswer, "passage #{index} unscored"
-        end,
-        index
-      ]
-    end
-      .map(&:first)
+    @passages.keys.zip(scores, 0..).sort_by { |_, score, index| [ -score, index ] }.map(&:first)
   rescue RubyLLM::Error,
     RubyLLM::ConfigurationError,
     Faraday::Error,
@@ -45,20 +36,17 @@ class Memory::Search::Reranker
   end
 
   private
-  def scores_by_index
+  # One score per passage, in passage order.
+  def scores
     output = MemoryRerankerAgent.new(model: self.class.model,
       request_timeout: TIMEOUT
     ).ask(prompt).parsed
-    scores = output["scores"] if output.is_a?(Hash)
-    raise InvalidAnswer, "the answer has no scores" unless scores.is_a?(Array)
-
-    scores.to_h do |score|
-      index, value = score.values_at("index", "score") if score.is_a?(Hash)
-      raise InvalidAnswer, "a score isn't an index and a number" unless index.is_a?(Integer) &&
-        value.is_a?(Numeric)
-
-      [ index, value ]
+    values = output["scores"] if output.is_a?(Hash)
+    unless values.is_a?(Array) && values.size == @passages.size && values.all?(Numeric)
+      raise InvalidAnswer, "the answer doesn't score every passage"
     end
+
+    values
   end
 
   def prompt

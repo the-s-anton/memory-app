@@ -6,7 +6,8 @@ class Memory::Link < ApplicationRecord
     supersedes: "supersedes",
     mentions: "mentions"
   }.freeze
-  ORIGINS = { parsed: "parsed", manual: "manual" }.freeze
+  # parsed: from [[slug]] references; named: the page names another page's title in plain text.
+  ORIGINS = { parsed: "parsed", named: "named", manual: "manual" }.freeze
 
   enum :relation, RELATIONS, validate: true
   enum :origin, ORIGINS, default: :parsed, validate: true

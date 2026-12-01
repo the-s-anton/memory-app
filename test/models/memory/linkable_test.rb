@@ -61,6 +61,32 @@ class Memory::LinkableTest < ActiveSupport::TestCase
     }
   end
 
+  test "a page that names a person, company or project links to it, and only to those" do
+    jane = create_memory("Jane Doe", kind: "person")
+
+    note = create_memory("Kickoff", text: "Jane Doe from Acme walked us through Project Atlas. " \
+      "Pilot pricing October 2026 came up too; janedoe is a username, not a name."
+    )
+
+    assert_equal [ jane, memories(:acme), @atlas ].sort_by(&:slug),
+      note.links.named.map(&:target).sort_by(&:slug)
+    assert note.links.named.all?(&:mentions?)
+  end
+
+  test "a new person, company or project is linked from the pages that already name it" do
+    note = create_memory("Kickoff", text: "Rafael Costa will lead the rollout.")
+
+    rafael = create_memory("Rafael Costa", kind: "person")
+
+    assert_equal [ rafael ], note.links.reload.map(&:target)
+  end
+
+  test "a name that is also a reference link counts once" do
+    note = create_memory("Kickoff", text: "Acme signed. See [[acme]].")
+
+    assert_equal [ [ "mentions", memories(:acme) ] ], note.links.map { [ it.relation, it.target ] }
+  end
+
   private
   def create_memory(title, kind: "note", text: "About #{title}.")
     @membership.account.memories.create!(

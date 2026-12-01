@@ -75,7 +75,9 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_inertia_props query: "cto"
-    result = inertia.props[:search][:results].sole
+    results = inertia.props[:search][:results]
+    assert_equal [ "Jane Doe", "Acme" ], results.map { |each| each[:memory][:title] }
+    result = results.first
     assert_equal [ "Jane Doe", account_memory_path(@account, jane) ],
       result[:memory].values_at(:title, :path)
     assert_equal "Keyword and meaning", result[:match_label]

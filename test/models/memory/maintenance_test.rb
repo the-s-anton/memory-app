@@ -172,7 +172,7 @@ class Memory::MaintenanceTest < ActiveSupport::TestCase
 
     maintain
 
-    assert_empty chef.reload.links
+    assert_empty chef.reload.links.related_to
     assert_empty @account.memory_changes.maintenance
   end
 

@@ -56,7 +56,9 @@ class Memory::Search
     fused_ids = fusion_scores(keyword_ids, term_ids, semantic_ids)
       .sort_by { |_, score| -score }.map(&:first)
     keyword_ids |= term_ids
-    ranked_ids = (exact_ids + reranked(fused_ids - exact_ids)).first(Memory::RESULT_LIMIT)
+    ranked_ids = exact_ids + reranked(fused_ids - exact_ids)
+    ranked_ids = with_linked_pages(ranked_ids) if @rerank
+    ranked_ids = ranked_ids.first(Memory::RESULT_LIMIT)
 
     pages = with_neighbours(@memories.where(id: ranked_ids)).index_by(&:id)
     highlights = highlights_for(pages.values_at(*(ranked_ids & keyword_ids)))
@@ -175,6 +177,19 @@ class Memory::Search
         .select("memory_chunks.*").to_a
     end
     on_pages.sort_by(&:neighbor_distance).uniq(&:memory_id)
+  end
+
+  # The ranking with the pages that the best few results link to placed right after them, so a
+  # question spanning two pages ("what does our contact at the customer renewing in May do on
+  # weekends?") reaches the second page through the first, as GBrain's graph expansion does.
+  def with_linked_pages(ranked_ids)
+    sources = ranked_ids.first(Memory::LINK_EXPANSION_SOURCES)
+    targets = Memory::Link.resolved.where(source_id: sources)
+      .where(target_id: @memories.select(:id)).pluck(:source_id, :target_id)
+      .group_by(&:first).transform_values { |pairs| pairs.map(&:last) }
+    return ranked_ids if targets.empty?
+
+    sources.flat_map { |id| [ id, *(targets.fetch(id, []) - sources) ] }.uniq | ranked_ids
   end
 
   # The best fused candidates in the reranker's order, or the fused order when it is off or fails.

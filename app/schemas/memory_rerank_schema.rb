@@ -1,9 +1,7 @@
+# One bare score per passage, in passage order: a handful of output tokens, since the
+# reranker's latency grows with what it writes far more than with what it reads.
 class MemoryRerankSchema < Schematist::Schema
-  array :scores, description: "One score for every passage" do
-    object do
-      integer :index, description: "The passage's index attribute"
-      number :score, minimum: 0, maximum: 10,
-        description: "How well the passage answers the query, from 0 (unrelated) to 10 (answers it)"
-    end
-  end
+  array :scores, of: :integer,
+    description: "One score from 0 (unrelated) to 10 (answers it) for every passage, " \
+      "in passage order"
 end

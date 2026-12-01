@@ -14,7 +14,7 @@ class Memory::SearchableTest < ActiveSupport::TestCase
     search = @account.memories.search("INV-2026-0042")
 
     assert_not search.keyword_only?
-    assert_equal [ invoice ], search.results.map(&:memory)
+    assert_equal [ invoice, memories(:acme) ], search.results.map(&:memory)
     result = search.results.first
     assert_equal "keyword", result.match
     start, stop = Memory::HIGHLIGHT_START, Memory::HIGHLIGHT_STOP
@@ -161,6 +161,23 @@ class Memory::SearchableTest < ActiveSupport::TestCase
     assert_includes results.map(&:memory), zurich
   end
 
+  test "a page linked from a top match joins the results, for questions that span two pages" do
+    dana = @account.memories.create!(creator: @membership,
+      body: "---\ntitle: Dana Whitfield\nkind: person\n---\nDana Whitfield sails on weekends.\n"
+    )
+    embed_synthetically(dana, synthetic_vector(9))
+    create_memory("Orbit Freight",
+      "A freight customer in Leeds renewing in May. Our contact is Dana Whitfield.",
+      embedding: synthetic_vector(0)
+    )
+    question = "who is our contact at the freight customer in Leeds"
+    stub_embeddings(question => synthetic_vector(0))
+
+    results = @account.memories.search(question).results
+
+    assert_includes results.map(&:memory), dana
+  end
+
   test "a page is found by its closest chunk, which becomes the snippet" do
     handbook = create_memory("Engineering handbook", "On-call, deploys and reviews.")
     chunk(handbook, 0, "On-call rotates every Monday.", synthetic_vector(2))
@@ -181,7 +198,7 @@ class Memory::SearchableTest < ActiveSupport::TestCase
     second = create_memory("Deploy freeze", "Deploys stop in late December.")
     stub_embedding_outage
     stub_rerank do |passages|
-      passages.map { |index, text| { index:, score: text.include?("December") ? 9 : 2 } }
+      passages.map { |_, text| text.include?("December") ? 9 : 2 }
     end
 
     search = with_reranking { @account.memories.search("deploys").tap(&:results) }
@@ -289,7 +306,7 @@ class Memory::SearchableTest < ActiveSupport::TestCase
     Rails.configuration.x.memory_rerank_model = previous
   end
 
-  # Answers the reranker with scores for the [index, text] passages it was sent.
+  # Answers the reranker with one score per [index, text] passage it was sent, in passage order.
   def stub_rerank(&scores_for)
     with_synthetic_api_key
     stub_request(:post, RERANK_URL).to_return do |request|
