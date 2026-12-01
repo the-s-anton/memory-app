@@ -151,7 +151,7 @@ class Memory::SearchableTest < ActiveSupport::TestCase
     assert search.reranked?
     assert_requested(:post, RERANK_URL) do |sent|
       body = JSON.parse(sent.body)
-      body["model"] == "gpt-5.4-nano" && body.dig("reasoning", "effort") == "none" &&
+      body["model"] == "gpt-6-luna" && body.dig("reasoning", "effort") == "none" &&
         sent.body.include?("<query>deploys</query>") && sent.body.include?("Deploy freeze")
     end
   end
@@ -244,7 +244,7 @@ class Memory::SearchableTest < ActiveSupport::TestCase
 
   def with_reranking
     previous = Rails.configuration.x.memory_rerank_model
-    Rails.configuration.x.memory_rerank_model = "gpt-5.4-nano"
+    Rails.configuration.x.memory_rerank_model = "gpt-6-luna"
     yield
   ensure
     Rails.configuration.x.memory_rerank_model = previous
@@ -262,7 +262,7 @@ class Memory::SearchableTest < ActiveSupport::TestCase
         headers: { "Content-Type" => "application/json" },
         body: {
           id: "resp_test",
-          model: "gpt-5.4-nano",
+          model: "gpt-6-luna",
           status: "completed",
           output: [
             {
