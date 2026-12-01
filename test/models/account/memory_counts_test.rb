@@ -42,6 +42,18 @@ class Account::MemoryCountsTest < ActiveSupport::TestCase
     end
   end
 
+  test "an account with pages can be deleted" do
+    user = User.create!(email_address: "leaving@example.com")
+    account = user.personal_account
+    account.memories.create!(creator: account.memberships.sole,
+      body: "---\ntitle: Jane Doe\nkind: person\n---\nJane Doe.\n"
+    )
+
+    assert_difference -> { Memory.count } => -1 do
+      account.destroy!
+    end
+  end
+
   private
   def write(title, kind)
     @account.memories.create!(creator: memberships(:ada_personal),

@@ -35,7 +35,10 @@ class Memory < ApplicationRecord
   end
 
   private
+  # Pages deleted along with their account have no account left to recount.
   def counted_change?
+    return false if destroyed_by_association
+
     destroyed? || previously_new_record? || saved_change_to_status? || saved_change_to_kind? ||
       saved_change_to_merged_into_id?
   end
