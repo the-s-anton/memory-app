@@ -37,7 +37,9 @@ Set via Fly secrets or an approved secret manager; do not paste values into logs
 - SECRET_KEY_BASE: generate a unique value per app with `bin/rails secret`.
 - APP_HOST: hostname only, such as app-name.fly.dev.
 - MAILER_FROM: sender verified with your mail provider.
-- SMTP_ADDRESS, SMTP_USERNAME, SMTP_PASSWORD; SMTP_PORT defaults to 587.
+- SMTP_ADDRESS, SMTP_USERNAME, SMTP_PASSWORD; SMTP_PORT defaults to 587. The provider is
+  Twilio SendGrid (Anton, 2026-12-01): smtp.sendgrid.net, username `apikey`, password a
+  SendGrid API key (`SG.`, Mail Send scope). A Twilio API key (`SK`) cannot send mail.
 - OPENAI_API_KEY: embeddings, the write verifier, nightly maintenance and chat. Optional
   AI_MODEL picks another chat model (with ANTHROPIC_API_KEY for a Claude model); a new
   provider must also be added to `config.x.subprocessors` for the privacy page.

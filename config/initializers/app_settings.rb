@@ -23,5 +23,10 @@ Rails.application.config.x.subprocessors = [
     purpose: "Runs the application and its PostgreSQL database, " \
       "where all of the data above is stored",
     url: "https://fly.io/legal/privacy-policy/"
+  },
+  {
+    name: "Twilio SendGrid",
+    purpose: "Delivers sign-in links and invitations to your email address",
+    url: "https://www.twilio.com/en-us/legal/privacy"
   }
 ].freeze
