@@ -115,7 +115,8 @@ class Memory::Search
     @keyword_only = false
     @closest_passages = {}
     @query_vector = Memory.embedding_for(query, timeout: Memory::QUERY_EMBEDDING_TIMEOUT).vector
-    @closest_passages = closest_chunks(Memory::Chunk.joins(:memory).merge(@memories))
+    account_id = @memories.where_values_hash.fetch("account_id")
+    @closest_passages = closest_chunks(Memory::Chunk.where(account_id:))
       .select { |chunk| chunk.neighbor_distance <= Memory::SEMANTIC_MAX_DISTANCE }
       .first(Memory::CANDIDATE_LIMIT).to_h { |chunk| [ chunk.memory_id, chunk.content ] }
     @closest_passages.keys
@@ -125,12 +126,18 @@ class Memory::Search
     []
   end
 
-  # Each page's chunk nearest the query, nearest first. An account's chunks are scanned exactly
-  # through the memories' account index; see the memory_chunks migration.
+  # Each page's chunk nearest the query, nearest first. The nearest chunks are found before
+  # joining pages, so Postgres can walk the chunks' HNSW index in a large account and scan
+  # exactly in a small one; filtering pages first forces a full scan of the account.
   def closest_chunks(chunks)
-    chunks.nearest_neighbors(:embedding, @query_vector, distance: "cosine")
-      .limit(Memory::CHUNK_CANDIDATE_LIMIT).select(:memory_id, :content).to_a
-      .uniq(&:memory_id)
+    nearest = chunks.select(:memory_id, :content)
+      .nearest_neighbors(:embedding, @query_vector, distance: "cosine")
+      .limit(Memory::CHUNK_CANDIDATE_LIMIT)
+    on_pages = Memory.with_iterative_index_scan do
+      Memory::Chunk.unscoped.from(nearest, :memory_chunks).joins(:memory).merge(@memories)
+        .select("memory_chunks.*").to_a
+    end
+    on_pages.sort_by(&:neighbor_distance).uniq(&:memory_id)
   end
 
   # The best fused candidates in the reranker's order, or the fused order when it is off or fails.

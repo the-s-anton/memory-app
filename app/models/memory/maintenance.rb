@@ -66,8 +66,11 @@ class Memory::Maintenance
   def neighbours_of(page, others)
     return [] unless page.embedding
 
-    others.nearest_neighbors(:embedding, page.embedding, distance: "cosine")
-      .first(NEIGHBOUR_COUNT)
+    nearest = Memory.with_iterative_index_scan do
+      others.nearest_neighbors(:embedding, page.embedding, distance: "cosine")
+        .first(NEIGHBOUR_COUNT)
+    end
+    nearest.sort_by(&:neighbor_distance)
       .select { |other| other.neighbor_distance <= NEIGHBOUR_MAX_DISTANCE }
   end
 

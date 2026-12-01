@@ -1,6 +1,4 @@
-# Search embeds each page as ~300-word chunks. Semantic search scans one account's chunks
-# exactly (no HNSW index): a global approximate index filtered to one account returns too
-# few neighbours, and pgvector 0.6 has no iterative index scans.
+# Search embeds each page as ~150-word chunks; later migrations add the account and HNSW index.
 class CreateMemoryChunks < ActiveRecord::Migration[8.1]
   def change
     create_table :memory_chunks, id: :uuid do |t|

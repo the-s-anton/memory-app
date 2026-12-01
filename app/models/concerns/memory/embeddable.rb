@@ -6,6 +6,8 @@ module Memory::Embeddable
   EMBEDDING_BATCH_SIZE = 64
   # Page embeddings run in a job; a slow provider can take its time there.
   PAGE_EMBEDDING_TIMEOUT = 60
+  # Candidates an HNSW scan keeps while searching; at least the most rows any search reads.
+  INDEX_SCAN_BREADTH = 100
 
   included do
     has_neighbors :embedding, dimensions: EMBEDDING_DIMENSIONS
@@ -17,6 +19,17 @@ module Memory::Embeddable
   end
 
   class_methods do
+    # Nearest-neighbour queries in the block may use HNSW indexes even when filtered to one
+    # account: pgvector 0.8 keeps scanning until it finds enough matching rows. Results come
+    # back roughly nearest first; callers sort by neighbor_distance.
+    def with_iterative_index_scan(&)
+      transaction do
+        connection.execute("SET LOCAL hnsw.iterative_scan = relaxed_order")
+        connection.execute("SET LOCAL hnsw.ef_search = #{INDEX_SCAN_BREADTH}")
+        yield
+      end
+    end
+
     def embedding_for(text, timeout:)
       RubyLLM.context { |config| config.request_timeout = timeout }
         .embed(text, dimensions: EMBEDDING_DIMENSIONS)
@@ -66,6 +79,7 @@ module Memory::Embeddable
       vector, model = vectors.fetch(digest_of(input))
       {
         memory_id: id,
+        account_id:,
         position:,
         content: text,
         digest: digest_of(input),

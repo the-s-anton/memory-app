@@ -6,7 +6,8 @@ app name/region and obtain explicit authorization to provision and deploy.
 
 ## Database and processes
 
-Use Fly Managed Postgres in the same region. Create/attach using the current
+Use Fly Managed Postgres in the same region, with pgvector 0.8 or later (migrations
+refuse older versions). Create/attach using the current
 `fly mpg create` and `fly mpg attach` prompts (verify `--help` on the installed CLI).
 Attach the app to set DATABASE_URL as a secret. Retain the provider's supplied TLS
 and connection options. Use a direct database endpoint for migrations when a

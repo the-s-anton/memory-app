@@ -1,6 +1,7 @@
 # Development
 
-Requirements: pinned Ruby and Node from mise.toml/version files, PostgreSQL,
+Requirements: pinned Ruby and Node from mise.toml/version files, PostgreSQL with
+pgvector 0.8 or later (iterative HNSW scans),
 Bundler, npm, Git and Chrome/Chromium for system tests. No Redis.
 
 1. Create a new repository using the GitHub template and clone it.

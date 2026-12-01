@@ -27,6 +27,23 @@ class Memory::SearchableTest < ActiveSupport::TestCase
       }
   end
 
+  test "semantic search reads only the searching account's chunks" do
+    mine = create_memory("Telescope budget", "Lenses cost more this year.",
+      embedding: synthetic_vector(0, 1)
+    )
+    grace = memberships(:grace_personal)
+    theirs = grace.account.memories.create!(creator: grace,
+      body: "---\ntitle: Orbit notes\nkind: note\n---\nPlanets move.\n"
+    )
+    embed_synthetically(theirs, synthetic_vector(0))
+    stub_embeddings("where do the planets go" => synthetic_vector(0))
+
+    results = @account.memories.search("where do the planets go").results
+
+    assert_includes results.map(&:memory), mine
+    assert_not_includes results.map(&:memory), theirs
+  end
+
   test "a misspelled or unaccented name still finds the page by keyword" do
     jose = create_memory("José Müller", "Runs the Zurich office.")
     stub_embeddings("Jose Mueller" => synthetic_vector(9), "jose" => synthetic_vector(9))
@@ -119,7 +136,9 @@ class Memory::SearchableTest < ActiveSupport::TestCase
     assert_equal [ exact, second, first ], search.results.map(&:memory)
     assert search.reranked?
     assert_requested(:post, RERANK_URL) do |sent|
-      sent.body.include?("<query>deploys</query>") && sent.body.include?("Deploy freeze")
+      body = JSON.parse(sent.body)
+      body["model"] == "gpt-5.4-nano" && body.dig("reasoning", "effort") == "none" &&
+        sent.body.include?("<query>deploys</query>") && sent.body.include?("Deploy freeze")
     end
   end
 
@@ -210,7 +229,7 @@ class Memory::SearchableTest < ActiveSupport::TestCase
 
   def with_reranking
     previous = Rails.configuration.x.memory_rerank_model
-    Rails.configuration.x.memory_rerank_model = "gpt-4.1-mini"
+    Rails.configuration.x.memory_rerank_model = "gpt-5.4-nano"
     yield
   ensure
     Rails.configuration.x.memory_rerank_model = previous
@@ -228,7 +247,7 @@ class Memory::SearchableTest < ActiveSupport::TestCase
         headers: { "Content-Type" => "application/json" },
         body: {
           id: "resp_test",
-          model: "gpt-4.1-mini",
+          model: "gpt-5.4-nano",
           status: "completed",
           output: [
             {
