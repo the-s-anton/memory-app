@@ -4,13 +4,13 @@
 <% returning_to = URI.parse(@pre_auth.redirect_uri).host %>
 
 <%= render layout: "auth_card", locals: { title: "Connect #{@pre_auth.client.name} to #{account.name}" } do %>
-  <p class="text-sm text-slate-600">
-    <strong class="font-medium text-slate-900"><%= @pre_auth.client.name %></strong>
+  <p class="text-sm text-muted-foreground">
+    <strong class="font-medium text-foreground"><%= @pre_auth.client.name %></strong>
     (returning to <code><%= returning_to %></code>) is asking to use
-    your <strong class="font-medium text-slate-900"><%= account.name %></strong> memory. It will not reach your other accounts.
+    your <strong class="font-medium text-foreground"><%= account.name %></strong> memory. It will not reach your other accounts.
   </p>
 
-  <ul class="mt-6 space-y-2 text-sm text-slate-700">
+  <ul class="mt-6 space-y-2 text-sm text-foreground">
     <% @pre_auth.scopes.each do |scope| %>
       <li class="flex gap-2"><span aria-hidden="true">•</span><%= t scope, scope: %i[ doorkeeper scopes ] %></li>
     <% end %>

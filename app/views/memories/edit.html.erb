@@ -1,7 +1,7 @@
 <% content_for :title, "Edit #{@memory.title_in_database}" %>
 
-<section class="w-full max-w-3xl py-12">
-  <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Edit <%= @memory.title_in_database %></h1>
-  <p class="mt-2 text-slate-600">The current page is kept in its history when you save.</p>
+<section class="w-full max-w-3xl py-8 md:py-10">
+  <h1 class="<%= ComponentsHelper::PAGE_TITLE_CLASSES %>">Edit <%= @memory.title_in_database %></h1>
+  <p class="mt-2 text-muted-foreground">The current page is kept in its history when you save.</p>
   <div class="mt-8"><%= render "form", memory: @memory %></div>
 </section>

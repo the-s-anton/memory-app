@@ -1,49 +1,45 @@
-<% content_for :title, Current.account.name %>
+<% content_for :title, "Memories · #{Current.account.name}" %>
 
-<section class="w-full py-12">
+<section class="w-full py-8 md:py-10">
   <div class="flex flex-wrap items-start justify-between gap-4">
     <div>
-      <h1 class="text-3xl font-semibold tracking-tight text-slate-900"><%= Current.account.name %></h1>
-      <p class="mt-2 text-slate-600">
-        <%= Current.account.personal? ? "Your personal memory. Only you can see it." : "Shared memory for everyone in this account." %>
-      </p>
+      <h1 class="<%= ComponentsHelper::PAGE_TITLE_CLASSES %>">Memories</h1>
+      <p class="<%= ComponentsHelper::PAGE_DESCRIPTION_CLASSES %>">Every active page in <%= Current.account.name %>, most recently updated first.</p>
     </div>
-    <div class="flex flex-wrap gap-2">
-      <%= link_to "Chat", account_chats_path(Current.account), class: ComponentsHelper::SECONDARY_BUTTON_CLASSES %>
-      <%= link_to "Index", account_memory_index_path(Current.account), class: ComponentsHelper::SECONDARY_BUTTON_CLASSES %>
-      <% unless Current.account.personal? %>
-        <%= link_to "Members", account_invitations_path(Current.account), class: ComponentsHelper::SECONDARY_BUTTON_CLASSES %>
-      <% end %>
-      <%= link_to "Download all", account_download_path(Current.account), class: ComponentsHelper::SECONDARY_BUTTON_CLASSES %>
-      <%= link_to "New memory", new_account_memory_path(Current.account), class: ComponentsHelper::PRIMARY_BUTTON_CLASSES %>
-    </div>
+    <%= link_to "New memory", new_account_memory_path(Current.account), class: ComponentsHelper::PRIMARY_BUTTON_CLASSES %>
   </div>
 
-  <%= form_with url: account_root_path(Current.account), method: :get, role: "search", class: "mt-8 flex gap-2" do |form| %>
-    <%= form.label :q, "Search memory", class: "sr-only" %>
-    <div class="flex-1">
-      <%= form.search_field :q, value: @search&.query, placeholder: "Search by name, keyword or meaning", maxlength: Memory::QUERY_LENGTH_LIMIT, class: ComponentsHelper::FIELD_CLASSES %>
-    </div>
-    <%= form.submit "Search", name: nil, class: "#{ComponentsHelper::SECONDARY_BUTTON_CLASSES} mt-1" %>
-  <% end %>
+  <%= render "search_form", query: @search&.query %>
 
   <% if @search %>
     <%= render "search_results", search: @search %>
-  <% elsif @memories.any? %>
-    <ul id="memories" class="mt-8 divide-y divide-slate-200 border-y border-slate-200">
-      <% @memories.each do |memory| %>
-        <li class="py-4">
-          <div class="flex flex-wrap items-center gap-2">
-            <%= link_to memory.title, account_memory_path(Current.account, memory), class: ComponentsHelper::LINK_CLASSES %>
-            <%= memory_kind_badge(memory) %>
-          </div>
-          <p class="mt-1 text-sm text-slate-600"><%= memory.summary %></p>
-        </li>
-      <% end %>
-    </ul>
   <% else %>
-    <p class="mt-8 rounded-md border border-dashed border-slate-300 px-4 py-8 text-center text-slate-600">
-      Nothing remembered yet. Add a memory here, or connect an assistant to save them as you talk.
-    </p>
+    <nav aria-label="Kind" class="mt-6 <%= ComponentsHelper::TAB_LIST_CLASSES %>">
+      <%= nav_link_to "All", account_memories_path(Current.account), classes: ComponentsHelper::TAB_CLASSES, current: @kind.nil? %>
+      <% Memory.kinds.each_key do |kind| %>
+        <%= nav_link_to kind.humanize, account_memories_path(Current.account, kind: kind), classes: ComponentsHelper::TAB_CLASSES, current: @kind == kind %>
+      <% end %>
+    </nav>
+
+    <% if @memories.any? %>
+      <ul id="memories" class="mt-4 divide-y border-y">
+        <% @memories.each do |memory| %>
+          <li class="flex flex-col gap-1 py-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <%= link_to memory.title, account_memory_path(Current.account, memory), class: ComponentsHelper::LINK_CLASSES %>
+                <%= memory_kind_badge(memory) %>
+              </div>
+              <p class="mt-1 text-sm text-muted-foreground"><%= memory.summary %></p>
+            </div>
+            <%= time_tag memory.updated_at, "#{time_ago_in_words(memory.updated_at)} ago", class: "shrink-0 text-xs text-muted-foreground" %>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <div class="mt-4 <%= ComponentsHelper::EMPTY_CLASSES %>">
+        <p>Nothing remembered yet. Add a memory here, or connect an assistant to save them as you talk.</p>
+      </div>
+    <% end %>
   <% end %>
 </section>

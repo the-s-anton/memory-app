@@ -78,7 +78,14 @@ References: [Vite Rails](https://vite-ruby.netlify.app/guide/rails.html),
 ## Design system and Tailwind
 
 Keep one central theme for spacing, typography, surfaces, text, controls and status
-colors. This starter's theme lives in app/javascript/styles/application.css; extend
+colors. The app uses the Web Design System (shadcn/ui new-york-v4, Neutral theme, Geist
+fonts self-hosted through @fontsource-variable) ported to Tailwind and ERB, without React:
+its semantic tokens (`background`, `foreground`, `card`, `muted`, `primary`, `border`, `ring`,
+`sidebar-*`, `chart-*`, each surface with a `-foreground` partner) live as CSS variables in
+app/javascript/styles/application.css, with dark values under prefers-color-scheme, and its
+components (button, input, card, badge, tabs, sidebar link, alert, empty state) are complete class
+strings in ComponentsHelper. Views use only these roles, never raw palette colors, except the
+green "added" diff line and the yellow search highlight, which the system has no role for. The theme lives in that file; extend
 its actual tokens rather than copying product-specific palettes. Prefer Tailwind's
 standard scale. Avoid arbitrary utilities, inline CSS and dynamic class fragments.
 Use complete class strings so the build can discover them.

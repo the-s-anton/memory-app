@@ -1,13 +1,17 @@
 class MemoriesController < ApplicationController
   include AccountScoped
 
+  SOURCE_LIMIT = 20
+
   before_action :set_memory, only: %i[ show edit update ]
 
   def index
     if params[:q].present?
       @search = Current.account.memories.search(params[:q])
     else
+      @kind = params[:kind].presence_in(Memory.kinds.keys)
       @memories = Current.account.memories.indexed
+      @memories = @memories.where(kind: @kind) if @kind
     end
   end
 
@@ -58,6 +62,8 @@ class MemoriesController < ApplicationController
     @links = @memory.links.resolved.includes(:target).order(:relation, :target_slug)
     @unresolved_links = @memory.links.unresolved.order(:target_slug)
     @backlinks = @memory.backlinks.includes(:source).order(:relation)
+    @sources = @memory.memory_changes.applied.with_source.distinct.limit(SOURCE_LIMIT)
+      .pluck(:source_url)
   end
 
   def memory_params

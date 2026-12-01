@@ -1,7 +1,7 @@
 <% content_for :title, "Connection failed" %>
 
 <%= render layout: "auth_card", locals: { title: "This connection can't continue" } do %>
-  <p class="text-sm text-slate-600">
+  <p class="text-sm text-muted-foreground">
     <%= (local_assigns[:error_response] || @pre_auth.error_response).body[:error_description] %>
   </p>
 <% end %>

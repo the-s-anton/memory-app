@@ -5,19 +5,21 @@ Rails.application.routes.draw do
 
   resources :accounts, only: %i[ new create ]
   scope "accounts/:account_id", as: :account do
-    root "memories#index"
+    root "accounts/overviews#show"
     resource :memory_index, path: "index", only: :show, controller: "memory_indexes"
     # MCP over stateless Streamable HTTP: POST carries JSON-RPC; GET answers 405 (no SSE stream).
     resource :mcp, only: %i[ show create ], controller: "accounts/mcp"
 
     resources :invitations, only: %i[ index create destroy ], module: :accounts
     resource :download, only: :show, module: :accounts
+    resources :changes, only: :index, module: :accounts
+    resource :maintenance, only: :show, module: :accounts
 
     resources :chats, only: %i[ index create show ] do
       resources :messages, only: :create, module: :chats
     end
 
-    resources :memories, except: %i[ index destroy ] do
+    resources :memories, except: :destroy do
       scope module: :memories do
         resources :restorations, only: :create
         resources :versions, only: %i[ index show ]

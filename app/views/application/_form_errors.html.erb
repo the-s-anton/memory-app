@@ -1,5 +1,5 @@
 <% if record.errors.any? %>
-  <div role="alert" class="mb-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+  <div role="alert" class="mb-6 rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
     <ul class="list-inside list-disc space-y-1">
       <% record.errors.full_messages.each do |message| %>
         <li><%= message %></li>

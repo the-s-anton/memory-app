@@ -1,27 +1,26 @@
 <% content_for :title, "Index · #{Current.account.name}" %>
 
-<section class="w-full py-12">
-  <%= link_to "← #{Current.account.name}", account_root_path(Current.account), class: "text-sm text-slate-600 hover:text-slate-900 #{ComponentsHelper::FOCUS_RING_CLASSES}" %>
+<section class="w-full py-8 md:py-10">
 
-  <h1 class="mt-4 text-3xl font-semibold tracking-tight text-slate-900">Index</h1>
-  <p class="mt-2 text-slate-600">
+  <h1 class="<%= ComponentsHelper::PAGE_TITLE_CLASSES %>">Index</h1>
+  <p class="mt-2 text-muted-foreground">
     What a connected assistant sees before it searches: every active page as slug, kind, title and summary,
     most recently updated first, up to <%= number_with_delimiter(Memory::INDEX_LIMIT) %> pages.
   </p>
 
-  <div id="connector" class="mt-8 rounded-md border border-slate-200 p-4">
-    <h2 class="text-sm font-medium text-slate-900">Connect an assistant</h2>
-    <p class="mt-1 text-sm text-slate-600">
+  <div id="connector" class="mt-8 rounded-md border border-border p-4">
+    <h2 class="text-sm font-medium text-foreground">Connect an assistant</h2>
+    <p class="mt-1 text-sm text-muted-foreground">
       Add this URL as a custom connector in Claude, ChatGPT or Claude Code, then sign in once.
       It reaches <%= Current.account.name %> only.
     </p>
-    <code class="mt-2 block overflow-x-auto rounded-md bg-slate-50 px-3 py-2 font-mono text-sm text-slate-800"><%= account_mcp_url(Current.account) %></code>
+    <code class="mt-2 block overflow-x-auto rounded-md bg-muted px-3 py-2 font-mono text-sm text-foreground"><%= account_mcp_url(Current.account) %></code>
   </div>
 
   <% if @index.present? %>
-    <pre class="mt-8 overflow-x-auto rounded-md border border-slate-200 bg-slate-50 p-4 font-mono text-sm text-slate-800"><%= @index %></pre>
+    <pre class="mt-8 overflow-x-auto rounded-md border border-border bg-muted p-4 font-mono text-sm text-foreground"><%= @index %></pre>
   <% else %>
-    <p class="mt-8 rounded-md border border-dashed border-slate-300 px-4 py-8 text-center text-slate-600">
+    <p class="mt-8 <%= ComponentsHelper::EMPTY_CLASSES %>">
       The index is empty until the first memory is saved.
     </p>
   <% end %>

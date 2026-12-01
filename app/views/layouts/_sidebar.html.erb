@@ -1,0 +1,32 @@
+<aside class="relative border-b border-sidebar-border bg-sidebar text-sidebar-foreground md:sticky md:top-0 md:flex md:h-svh md:w-64 md:shrink-0 md:flex-col md:border-r md:border-b-0">
+  <div class="flex items-center gap-3 py-3 pr-14 pl-3 md:flex-col md:items-stretch md:pr-3">
+    <%= link_to root_path, class: "flex items-center gap-2 rounded-md px-2 py-1 font-semibold #{ComponentsHelper::FOCUS_RING_CLASSES}" do %>
+      <span aria-hidden="true" class="flex size-6 items-center justify-center rounded-md bg-sidebar-primary text-xs text-sidebar-primary-foreground"><%= Rails.configuration.x.product_name.first %></span>
+      <span class="hidden sm:inline"><%= Rails.configuration.x.product_name %></span>
+    <% end %>
+    <%= render "accounts/switcher", memberships: Current.user.memberships.alphabetically %>
+  </div>
+
+  <nav aria-label="Main" class="hidden flex-1 overflow-y-auto px-3 py-2 md:block">
+    <%= render "layouts/navigation" %>
+  </nav>
+
+  <div class="hidden border-t border-sidebar-border p-3 md:block">
+    <p class="truncate px-2 text-xs text-muted-foreground"><%= Current.user.email_address %></p>
+    <%= button_to "Sign out", session_path, method: :delete, class: "mt-1 #{ComponentsHelper::SIDEBAR_LINK_CLASSES}" %>
+  </div>
+
+  <div class="md:hidden" data-controller="disclosure" data-action="keydown.esc->disclosure#close click@window->disclosure#closeOnOutsideClick">
+    <button type="button" aria-expanded="false" aria-controls="mobile-navigation" data-disclosure-target="trigger" data-action="disclosure#toggle"
+      class="absolute top-3 right-3 <%= ComponentsHelper::ICON_BUTTON_CLASSES %>">
+      <span class="sr-only">Menu</span>
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="size-4 shrink-0"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <nav id="mobile-navigation" aria-label="Main" hidden data-disclosure-target="content" class="border-t border-sidebar-border px-3 py-2">
+      <%= render "layouts/navigation" %>
+      <div class="mt-2 border-t border-sidebar-border pt-2">
+        <%= button_to "Sign out", session_path, method: :delete, class: ComponentsHelper::SIDEBAR_LINK_CLASSES %>
+      </div>
+    </nav>
+  </div>
+</aside>

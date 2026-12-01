@@ -7,10 +7,10 @@
     <div>
       <%= form.label :email_address, class: ComponentsHelper::LABEL_CLASSES %>
       <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "email", aria: { describedby: "email-help" }, class: ComponentsHelper::FIELD_CLASSES %>
-      <p id="email-help" class="mt-1 text-sm text-slate-500">We'll email you a link that signs you in. New here? The same link creates your account.</p>
+      <p id="email-help" class="mt-1 text-sm text-muted-foreground">We'll email you a link that signs you in. New here? The same link creates your account.</p>
     </div>
     <%= form.submit "Email me a sign-in link", class: "#{ComponentsHelper::PRIMARY_BUTTON_CLASSES} w-full" %>
   <% end %>
 
-  <p class="mt-6 text-center text-sm text-slate-500"><%= link_to "Privacy", privacy_policy_path, class: ComponentsHelper::LINK_CLASSES %></p>
+  <p class="mt-6 text-center text-sm text-muted-foreground"><%= link_to "Privacy", privacy_policy_path, class: ComponentsHelper::LINK_CLASSES %></p>
 <% end %>

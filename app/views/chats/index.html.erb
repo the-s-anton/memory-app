@@ -1,9 +1,8 @@
 <% content_for :title, "Chat" %>
 
-<section class="w-full max-w-3xl py-12">
-  <%= link_to "← #{Current.account.name}", account_root_path(Current.account), class: "text-sm text-slate-600 hover:text-slate-900 #{ComponentsHelper::FOCUS_RING_CLASSES}" %>
-  <h1 class="mt-4 text-3xl font-semibold tracking-tight text-slate-900">Chat</h1>
-  <p class="mt-2 text-slate-600">Ask about this account's memory, or tell it something to remember.</p>
+<section class="w-full max-w-3xl py-8 md:py-10">
+  <h1 class="<%= ComponentsHelper::PAGE_TITLE_CLASSES %>">Chat</h1>
+  <p class="mt-2 text-muted-foreground">Ask about this account's memory, or tell it something to remember.</p>
 
   <%= form_with scope: :chat, url: account_chats_path(Current.account), class: "mt-8" do |form| %>
     <%= render "chats/composer", form: form, field: :prompt, label: "Message", error: @prompt_error,
@@ -11,13 +10,13 @@
   <% end %>
 
   <% if @chats.any? %>
-    <h2 class="mt-12 text-sm font-semibold text-slate-900">Recent chats</h2>
-    <ul id="chats" class="mt-2 divide-y divide-slate-200 border-y border-slate-200">
+    <h2 class="mt-12 text-sm font-semibold text-foreground">Recent chats</h2>
+    <ul id="chats" class="mt-2 divide-y divide-border border-y border-border">
       <% @chats.each do |chat| %>
         <li class="py-3">
           <%= link_to account_chat_path(Current.account, chat), class: "flex items-baseline justify-between gap-4 #{ComponentsHelper::FOCUS_RING_CLASSES}" do %>
-            <span class="truncate font-medium text-slate-900 hover:text-slate-600"><%= chat.title.presence || "Untitled chat" %></span>
-            <time datetime="<%= chat.updated_at.iso8601 %>" class="shrink-0 text-sm text-slate-500"><%= time_ago_in_words(chat.updated_at) %> ago</time>
+            <span class="truncate font-medium text-foreground hover:text-muted-foreground"><%= chat.title.presence || "Untitled chat" %></span>
+            <time datetime="<%= chat.updated_at.iso8601 %>" class="shrink-0 text-sm text-muted-foreground"><%= time_ago_in_words(chat.updated_at) %> ago</time>
           <% end %>
         </li>
       <% end %>

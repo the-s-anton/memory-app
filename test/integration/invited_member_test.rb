@@ -29,7 +29,7 @@ class InvitedMemberTest < ActionDispatch::IntegrationTest
     membership = invitee.memberships.find_by!(account: @work)
     assert membership.member?
 
-    get account_root_path(@work, q: "engine")
+    get account_memories_path(@work, q: "engine")
     assert_select "#search-results li", /Roadmap/
 
     get account_root_path(accounts(:ada_personal))

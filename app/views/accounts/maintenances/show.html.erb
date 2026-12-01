@@ -1,0 +1,68 @@
+<% content_for :title, "Maintenance · #{Current.account.name}" %>
+
+<section class="w-full py-8 md:py-10">
+  <h1 class="<%= ComponentsHelper::PAGE_TITLE_CLASSES %>">Maintenance</h1>
+  <p class="<%= ComponentsHelper::PAGE_DESCRIPTION_CLASSES %>">
+    Each night, maintenance compares pages that look alike, merges true duplicates and repairs links,
+    without anyone curating. Every page it changes keeps a version you can restore.
+  </p>
+  <p class="mt-2 text-sm">
+    <% if (maintained_at = Current.account.memories_maintained_at) %>
+      Last run <%= time_tag maintained_at, "#{time_ago_in_words(maintained_at)} ago" %>.
+    <% else %>
+      Maintenance hasn't run yet. It runs nightly once there are pages.
+    <% end %>
+    <%= link_to "See its changes", account_changes_path(Current.account, origin: "maintenance"), class: ComponentsHelper::LINK_CLASSES %>
+  </p>
+
+  <div class="mt-6 grid gap-4 lg:grid-cols-2">
+    <div class="<%= ComponentsHelper::CARD_CLASSES %>">
+      <div class="<%= ComponentsHelper::CARD_HEADER_CLASSES %>">
+        <h2 class="<%= ComponentsHelper::CARD_TITLE_CLASSES %>">Merged pages</h2>
+        <p class="<%= ComponentsHelper::CARD_DESCRIPTION_CLASSES %>">Duplicates folded into the page that absorbed them. Links to them now point at the survivor.</p>
+      </div>
+      <div class="<%= ComponentsHelper::CARD_CONTENT_CLASSES %>">
+        <% if @merged.any? %>
+          <ul id="merges" class="-my-3 divide-y text-sm">
+            <% @merged.each do |memory| %>
+              <li class="flex flex-wrap items-center gap-x-2 gap-y-1 py-3">
+                <%= link_to memory.title, account_memory_path(Current.account, memory), class: ComponentsHelper::LINK_CLASSES %>
+                <span class="text-muted-foreground">merged into</span>
+                <%= link_to memory.merged_into.title, account_memory_path(Current.account, memory.merged_into), class: ComponentsHelper::LINK_CLASSES %>
+                <span class="text-muted-foreground"><%= time_tag memory.updated_at, "#{time_ago_in_words(memory.updated_at)} ago" %></span>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <div class="<%= ComponentsHelper::EMPTY_CLASSES %>"><p>No duplicates merged yet.</p></div>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="<%= ComponentsHelper::CARD_CLASSES %>">
+      <div class="<%= ComponentsHelper::CARD_HEADER_CLASSES %>">
+        <h2 class="<%= ComponentsHelper::CARD_TITLE_CLASSES %>">Look-alike pages</h2>
+        <p class="<%= ComponentsHelper::CARD_DESCRIPTION_CLASSES %>">What maintenance decided about pages that looked alike, kept so it doesn't ask again until they change.</p>
+      </div>
+      <div class="<%= ComponentsHelper::CARD_CONTENT_CLASSES %>">
+        <% if @pair_decisions.any? %>
+          <ul id="pair-decisions" class="-my-3 divide-y text-sm">
+            <% @pair_decisions.each do |decision| %>
+              <li class="flex flex-col gap-1 py-3">
+                <div class="flex flex-wrap items-center gap-2">
+                  <%= badge decision.outcome.humanize, variant: MemoriesHelper::PAIR_OUTCOME_BADGES.fetch(decision.outcome) %>
+                  <%= link_to decision.memory.title, account_memory_path(Current.account, decision.memory), class: ComponentsHelper::LINK_CLASSES %>
+                  <span class="text-muted-foreground">and</span>
+                  <%= link_to decision.other_memory.title, account_memory_path(Current.account, decision.other_memory), class: ComponentsHelper::LINK_CLASSES %>
+                </div>
+                <p class="text-muted-foreground"><%= decision.reason %></p>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <div class="<%= ComponentsHelper::EMPTY_CLASSES %>"><p>No look-alike pages compared yet.</p></div>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</section>

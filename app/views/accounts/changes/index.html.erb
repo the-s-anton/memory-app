@@ -1,0 +1,47 @@
+<% content_for :title, "Activity · #{Current.account.name}" %>
+
+<section class="w-full py-8 md:py-10">
+  <h1 class="<%= ComponentsHelper::PAGE_TITLE_CLASSES %>">Activity</h1>
+  <p class="<%= ComponentsHelper::PAGE_DESCRIPTION_CLASSES %>">
+    Every write to memory, from assistants, chat, the web editor and nightly maintenance. Each one is checked
+    against the write rules, then applied or rejected with its reason.
+  </p>
+
+  <div class="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+    <nav aria-label="Status" class="<%= ComponentsHelper::TAB_LIST_CLASSES %>">
+      <%= nav_link_to "All", account_changes_path(Current.account, origin: @origin), classes: ComponentsHelper::TAB_CLASSES, current: @status.nil? %>
+      <% Memory::Change.statuses.each_key do |status| %>
+        <%= nav_link_to status.humanize, account_changes_path(Current.account, status: status, origin: @origin), classes: ComponentsHelper::TAB_CLASSES, current: @status == status %>
+      <% end %>
+    </nav>
+    <nav aria-label="Origin" class="<%= ComponentsHelper::TAB_LIST_CLASSES %>">
+      <%= nav_link_to "Everywhere", account_changes_path(Current.account, status: @status), classes: ComponentsHelper::TAB_CLASSES, current: @origin.nil? %>
+      <% Memory::Change.origins.each_key do |origin| %>
+        <%= nav_link_to MemoriesHelper::CHANGE_ORIGIN_NAMES.fetch(origin), account_changes_path(Current.account, status: @status, origin: origin), classes: ComponentsHelper::TAB_CLASSES, current: @origin == origin %>
+      <% end %>
+    </nav>
+  </div>
+
+  <% if @changes.any? %>
+    <ul id="changes" class="mt-6 divide-y border-y">
+      <%= render partial: "accounts/changes/change", collection: @changes %>
+    </ul>
+  <% else %>
+    <div class="mt-6 <%= ComponentsHelper::EMPTY_CLASSES %>">
+      <p>No changes match these filters.</p>
+    </div>
+  <% end %>
+
+  <% if @page > 1 || @older %>
+    <nav aria-label="Pages" class="mt-6 flex justify-between gap-2">
+      <% if @page > 1 %>
+        <%= link_to "Newer", account_changes_path(Current.account, status: @status, origin: @origin, page: (@page - 1 if @page > 2)), class: ComponentsHelper::SECONDARY_BUTTON_CLASSES %>
+      <% else %>
+        <span></span>
+      <% end %>
+      <% if @older %>
+        <%= link_to "Older", account_changes_path(Current.account, status: @status, origin: @origin, page: @page + 1), class: ComponentsHelper::SECONDARY_BUTTON_CLASSES %>
+      <% end %>
+    </nav>
+  <% end %>
+</section>

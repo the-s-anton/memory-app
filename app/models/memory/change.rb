@@ -1,6 +1,6 @@
 # One write to memory, from any surface: recorded before any check, then applied or rejected.
 class Memory::Change < ApplicationRecord
-  include Validatable, Verifiable
+  include Listable, Validatable, Verifiable
 
   ORIGINS = { mcp: "mcp", chat: "chat", web: "web", maintenance: "maintenance" }.freeze
   KINDS = {

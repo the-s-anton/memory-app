@@ -1,7 +1,7 @@
 <% content_for :title, "Sign in" %>
 
 <%= render layout: "auth_card", locals: { title: "Sign in to #{Rails.configuration.x.product_name}" } do %>
-  <p class="text-slate-600">Continue as <span class="font-medium text-slate-900"><%= @magic_link.email_address %></span>.</p>
+  <p class="text-muted-foreground">Continue as <span class="font-medium text-foreground"><%= @magic_link.email_address %></span>.</p>
 
   <%= form_with url: session_path, class: "mt-6" do |form| %>
     <%= form.hidden_field :token, value: @magic_link.token %>

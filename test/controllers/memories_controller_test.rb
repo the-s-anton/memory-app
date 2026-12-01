@@ -9,12 +9,47 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
   test "the account page lists its memories, most recently updated first" do
     create_memory("Jane Doe", "Jane is CTO at Acme.")
 
-    get account_root_path(@account)
+    get account_memories_path(@account)
 
     assert_response :success
-    assert_select "h1", "Personal"
+    assert_select "h1", "Memories"
     assert_select "#memories li a", count: 2
     assert_select "#memories li:first-child", /Jane Doe.*Jane is CTO at Acme\./m
+  end
+
+  test "the memory list filters by kind" do
+    create_memory("Jane Doe", "Jane is CTO at Acme.")
+
+    get account_memories_path(@account, kind: "company")
+
+    assert_select "#memories li", count: 1
+    assert_select "#memories li", /Acme/
+    assert_select "a[aria-current=page]", /Company/
+
+    get account_memories_path(@account, kind: "unknown")
+    assert_select "#memories li", count: 2
+  end
+
+  test "a page lists the sources its changes came from" do
+    @account.memory_changes.create!(origin: :mcp, memory: memories(:acme), kind: :edit,
+      status: :applied, markdown: memories(:acme).body, decision_reason: "From the website",
+      source_url: "https://example.com/acme"
+    )
+
+    get account_memory_path(@account, memories(:acme))
+
+    assert_select "#sources a[href=?]", "https://example.com/acme"
+  end
+
+  test "a merged page says which page absorbed it" do
+    duplicate = create_memory("Acme Inc", "Acme again.")
+    duplicate.merge_into(memories(:acme), origin: :maintenance)
+
+    get account_memory_path(@account, duplicate)
+
+    assert_response :success
+    assert_select "[role=status]", /Merged into Acme/
+    assert_select "[role=status] a[href=?]", account_memory_path(@account, memories(:acme))
   end
 
   test "searching the account shows ranked results with how each matched, a snippet and links" do
@@ -22,7 +57,7 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
     embed_synthetically(jane, synthetic_vector(1))
     stub_embeddings("cto" => synthetic_vector(1))
 
-    get account_root_path(@account, q: "cto")
+    get account_memories_path(@account, q: "cto")
 
     assert_response :success
     assert_select "input[name=q][value=cto]"
@@ -39,7 +74,7 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
     create_memory("Plans", "Our **bold** plan sets the budget.")
     stub_embedding_outage
 
-    get account_root_path(@account, q: "budget")
+    get account_memories_path(@account, q: "budget")
 
     assert_select "#search-results li mark", count: 1, text: "budget"
     assert_select "#search-results li p", /bold\*\* plan sets the budget/
@@ -48,7 +83,7 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
   test "search says so when only keywords could be searched" do
     stub_embedding_outage
 
-    get account_root_path(@account, q: "zeppelin")
+    get account_memories_path(@account, q: "zeppelin")
 
     assert_response :success
     assert_select "#search-results", count: 0

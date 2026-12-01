@@ -10,9 +10,9 @@ module MessagesHelper
     rejected: "Not saved"
   }.freeze
   SAVE_OUTCOME_CLASSES = {
-    applied: "border-emerald-200 bg-emerald-50 text-emerald-900",
-    pending: "border-slate-200 bg-slate-50 text-slate-700",
-    rejected: "border-amber-200 bg-amber-50 text-amber-900"
+    applied: "border-border bg-card text-card-foreground",
+    pending: "border-border bg-muted text-muted-foreground",
+    rejected: "border-destructive/30 bg-destructive/10 text-destructive"
   }.freeze
   OUTCOME_DETAIL_LENGTH = 300
   # A reply can carry text injected through memory, and an image the browser loads by itself

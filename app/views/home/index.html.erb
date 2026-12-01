@@ -1,7 +1,7 @@
 <section class="mx-auto w-full max-w-2xl py-24">
-  <p class="text-sm font-medium uppercase tracking-wide text-slate-500"><%= Rails.configuration.x.product_name %></p>
-  <h1 class="mt-4 text-4xl font-semibold tracking-tight text-slate-900">Shared memory for you, your team and your assistants.</h1>
-  <p class="mt-6 text-lg text-slate-600">Markdown pages that Claude, ChatGPT and your team read and write, kept accurate without manual curation.</p>
+  <p class="text-sm font-medium uppercase tracking-wide text-muted-foreground"><%= Rails.configuration.x.product_name %></p>
+  <h1 class="mt-4 text-4xl font-semibold tracking-tight text-foreground">Shared memory for you, your team and your assistants.</h1>
+  <p class="mt-6 text-lg text-muted-foreground">Markdown pages that Claude, ChatGPT and your team read and write, kept accurate without manual curation.</p>
   <div class="mt-8">
     <%= link_to "Get started", new_magic_link_path, class: ComponentsHelper::PRIMARY_BUTTON_CLASSES %>
   </div>

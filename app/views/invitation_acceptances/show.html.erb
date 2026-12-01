@@ -2,10 +2,10 @@
 
 <%= render layout: "auth_card", locals: { title: "Join #{@invitation.account.name}" } do %>
   <% if authenticated? && !@invitation.for?(Current.user) %>
-    <p class="text-slate-600">This invitation was sent to <span class="font-medium text-slate-900"><%= @invitation.email_address %></span>, but you're signed in as <%= Current.user.email_address %>. Sign out, then open the link again.</p>
+    <p class="text-muted-foreground">This invitation was sent to <span class="font-medium text-foreground"><%= @invitation.email_address %></span>, but you're signed in as <%= Current.user.email_address %>. Sign out, then open the link again.</p>
     <%= button_to "Sign out", session_path, method: :delete, class: "#{ComponentsHelper::SECONDARY_BUTTON_CLASSES} mt-6 w-full" %>
   <% else %>
-    <p class="text-slate-600"><%= @invitation.inviter.user.email_address %> invited <span class="font-medium text-slate-900"><%= @invitation.email_address %></span> to share memory in <%= @invitation.account.name %>.</p>
+    <p class="text-muted-foreground"><%= @invitation.inviter.user.email_address %> invited <span class="font-medium text-foreground"><%= @invitation.email_address %></span> to share memory in <%= @invitation.account.name %>.</p>
 
     <%= form_with url: invitation_acceptance_path, class: "mt-6" do |form| %>
       <%= form.hidden_field :token, value: @invitation.token %>

@@ -1,0 +1,18 @@
+<% if (account = Current.account) %>
+  <p class="px-2 pt-2 pb-1 text-xs font-medium text-muted-foreground">Memory</p>
+  <ul class="space-y-1">
+    <li><%= nav_link_to "Overview", account_root_path(account), classes: ComponentsHelper::SIDEBAR_LINK_CLASSES %></li>
+    <li><%= nav_link_to "Memories", account_memories_path(account), classes: ComponentsHelper::SIDEBAR_LINK_CLASSES, current: controller_name == "memories" || controller_path.start_with?("memories/") %></li>
+    <li><%= nav_link_to "Activity", account_changes_path(account), classes: ComponentsHelper::SIDEBAR_LINK_CLASSES %></li>
+    <li><%= nav_link_to "Maintenance", account_maintenance_path(account), classes: ComponentsHelper::SIDEBAR_LINK_CLASSES %></li>
+    <li><%= nav_link_to "Index", account_memory_index_path(account), classes: ComponentsHelper::SIDEBAR_LINK_CLASSES %></li>
+  </ul>
+  <p class="px-2 pt-4 pb-1 text-xs font-medium text-muted-foreground">Account</p>
+  <ul class="space-y-1">
+    <li><%= nav_link_to "Chat", account_chats_path(account), classes: ComponentsHelper::SIDEBAR_LINK_CLASSES, current: controller_name == "chats" %></li>
+    <% unless account.personal? %>
+      <li><%= nav_link_to "Members", account_invitations_path(account), classes: ComponentsHelper::SIDEBAR_LINK_CLASSES %></li>
+    <% end %>
+    <li><%= link_to "Download all", account_download_path(account), class: ComponentsHelper::SIDEBAR_LINK_CLASSES %></li>
+  </ul>
+<% end %>
