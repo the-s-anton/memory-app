@@ -13,6 +13,23 @@ class MemoryTest < ActiveSupport::TestCase
     - [role] CTO at Acme since March 2025 [Source: Ada, 2026-11-20]
   MARKDOWN
 
+  test "an account's first page marks it onboarded, once" do
+    account = accounts(:analytical_engine)
+    account.update!(onboarded_at: nil)
+
+    freeze_time do
+      account.memories.create!(creator: memberships(:ada_analytical_engine), body: JANE)
+      assert_equal Time.current, account.reload.onboarded_at
+    end
+
+    travel 1.day do
+      account.memories.create!(creator: memberships(:ada_analytical_engine),
+        body: "---\ntitle: Acme\nkind: company\n---\nAcme builds engines.\n"
+      )
+      assert_operator account.reload.onboarded_at, :<, 1.hour.ago
+    end
+  end
+
   test "frontmatter fills the title, kind and aliases and the body stays as written" do
     memory = create_memory(JANE)
 

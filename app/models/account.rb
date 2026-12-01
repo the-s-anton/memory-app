@@ -16,6 +16,15 @@ class Account < ApplicationRecord
 
   scope :personal, -> { where(personal: true) }
 
+  def onboarded?
+    onboarded_at.present?
+  end
+
+  # Called as the first page is created; the overview then shows the dashboard, not onboarding.
+  def onboard
+    update!(onboarded_at: Time.current) unless onboarded?
+  end
+
   # Every open page of this account refreshes in place (Turbo morph) when its memory changes.
   # Broadcasts within a moment of each other are debounced into one.
   def refresh_open_pages

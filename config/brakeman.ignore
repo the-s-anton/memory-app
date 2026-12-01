@@ -2,7 +2,7 @@
   "ignored_warnings": [
     {
       "warning_type": "Cross-Site Scripting",
-      "fingerprint": "1149f1b818f94331de0336462bf93a9058fcf06e9426b926947b3c837c40cbaa",
+      "fingerprint": "7f7775c3da42c8e8e0ba404e705db124f6c37b21d7e80b0441f743226169cf2b",
       "check_name": "LinkToHref",
       "message": "Potentially unsafe model attribute in `link_to` href",
       "file": "app/views/accounts/changes/_change.html.erb",

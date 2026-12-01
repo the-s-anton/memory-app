@@ -71,14 +71,32 @@ Where it goes:
 
 In a chat app you can't change settings, so show the block and say exactly where to paste it.
 
-## 3. Check that it works
+## 3. Learn how to use it
 
-1. Call `memories_index` with no query. Tell the person which accounts it reached and roughly how many pages each has. An empty account is normal at first.
-2. Ask them for one durable fact about themselves or their work, save it with `memories_create`, and report what came back: applied with the page's slug, or rejected with the reason.
-3. Search for it with `memories_index` and show that you can find it.
+Read <%= guide_url %> now and follow it from here on. It says when to search, what to save and how to cite.
 
-If a tool call fails with an authorization error, the sign-in didn't finish: have them reconnect the connector.
+## 4. Check that it works
 
-## 4. Learn how to use it
+Call `memories_index` with no query. Tell the person which accounts it reached and roughly how many pages each has. If a call fails with an authorization error, the sign-in didn't finish: have them reconnect the connector.
 
-Read <%= guide_url %> now and follow it from here on.
+If the account they named already has pages, summarize what's there in a few lines and you're done. If it's empty, go on to step 5.
+
+## 5. Start the memory
+
+You don't know yet what the person wants to keep, so ask before you save anything. Start with one question:
+
+> What is this memory for?
+
+Offer the likely answers for the account they named, and let them answer in their own words:
+
+- **A team or work account** (shared with everyone in it): the company or team and what it does, the people and who owns what, current projects with goals and deadlines, customers or partners, decisions and why they were made, and how the team works.
+- **A personal account** (only they can see it): who they are and what they do, how they like you to work with them, the people in their life and work, goals and current projects, and preferences such as tools, food or travel.
+- **Something narrower**, such as a job search, a client, research or a side project: the people, organizations, open questions and decisions that matter for it.
+
+Then:
+
+1. Ask three to five short questions for the purpose they chose, a few at a time, and let them skip any.
+2. If you already know things about them, from your own memory or earlier conversations, list what fits the purpose and ask which of it to save. Don't save anything they haven't confirmed.
+3. Save what they confirm with `memories_create`, one subject per call (one person, one project, one company), in the account they named, and report each result: applied with the slug, or rejected with the reason.
+4. Leave out health, money, passwords and other sensitive details unless they ask you to keep them.
+5. Stop after the first round. Tell them memory grows as they talk, and that the <%= Rails.configuration.x.product_name %> web app now shows what you saved.

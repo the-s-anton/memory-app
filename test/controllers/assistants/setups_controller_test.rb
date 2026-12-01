@@ -10,4 +10,11 @@ class Assistants::SetupsControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "claude mcp add --transport http memory #{mcp_url}"
     assert_includes response.body, guide_url
   end
+
+  test "it has the assistant seed a new memory by asking what it's for" do
+    get setup_url
+
+    assert_match(/## \d\. Start the memory/, response.body)
+    assert_includes response.body, "What is this memory for?"
+  end
 end

@@ -1,10 +1,13 @@
 ada_personal:
   name: Personal
   personal: true
+  onboarded_at: <%= 1.week.ago.to_fs(:db) %>
 
 grace_personal:
   name: Personal
   personal: true
+  onboarded_at: <%= 1.week.ago.to_fs(:db) %>
 
 analytical_engine:
   name: Analytical Engine
+  onboarded_at: <%= 1.week.ago.to_fs(:db) %>

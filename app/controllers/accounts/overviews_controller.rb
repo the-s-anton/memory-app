@@ -4,6 +4,9 @@ class Accounts::OverviewsController < ApplicationController
   RECENT_CHANGES = 8
 
   def show
+    # Until the first page arrives there is nothing to show; the page refreshes live when it does.
+    return render :onboarding unless Current.account.onboarded?
+
     memories = Current.account.memories
     @kind_counts = memories.active.group(:kind).count
     @merge_count = memories.merged.count

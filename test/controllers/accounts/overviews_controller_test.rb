@@ -41,15 +41,24 @@ class Accounts::OverviewsControllerTest < ActionDispatch::IntegrationTest
       Turbo::StreamsChannel.signed_stream_name([ @account, :memory ])
   end
 
-  test "a new account's overview says how memory gets written" do
+  test "an account without memories shows only onboarding, tailored to it" do
+    accounts(:analytical_engine).update!(onboarded_at: nil)
+
+    get account_root_path(accounts(:analytical_engine))
+
+    assert_response :success
+    assert_select "#onboarding"
+    assert_select "#stat-pages", count: 0
+    assert_select "#assistant-prompt", text: /Analytical Engine.*team account/m
+    assert_select "#onboarding", /Waiting for the first memory/
+  end
+
+  test "a personal account's prompt says the memory is just for the person" do
     sign_in_as users(:grace)
-    memories(:grace_note).destroy!
+    accounts(:grace_personal).update!(onboarded_at: nil)
 
     get account_root_path(accounts(:grace_personal))
 
-    assert_response :success
-    assert_select "#stat-pages", /0/
-    assert_select "#recent-changes", count: 0
-    assert_select "p", /Nothing has changed yet/
+    assert_select "#assistant-prompt", text: /personal account/
   end
 end

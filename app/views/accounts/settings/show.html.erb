@@ -5,7 +5,7 @@
   <p class="<%= ComponentsHelper::PAGE_DESCRIPTION_CLASSES %>">Connections and data for <%= Current.account.name %>.</p>
 
   <div class="mt-6 space-y-4">
-    <%= render "assistants/copy_prompt" %>
+    <%= render "assistants/copy_prompt", account: Current.account %>
 
     <div id="export" class="<%= ComponentsHelper::CARD_CLASSES %>">
       <div class="<%= ComponentsHelper::CARD_HEADER_CLASSES %> sm:grid-cols-2 sm:items-center">

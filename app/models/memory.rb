@@ -23,6 +23,8 @@ class Memory < ApplicationRecord
 
   scope :recently_updated, -> { order(updated_at: :desc, id: :desc) }
 
+  after_create -> { account.onboard }
+
   def to_param
     slug
   end
