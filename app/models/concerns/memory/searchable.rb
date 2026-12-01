@@ -11,8 +11,9 @@ module Memory::Searchable
   # Fused candidates the reranker reorders before the results are cut to RESULT_LIMIT.
   RERANK_CANDIDATE_LIMIT = 20
   RESULT_LIMIT = 10
-  # Top results whose linked pages are placed right after them.
-  LINK_EXPANSION_SOURCES = 2
+  # Top results whose linked pages are placed right after them; one keeps list questions
+  # ("which customers are in Berlin?") from losing their slots to linked people.
+  LINK_EXPANSION_SOURCES = 1
   FUSION_CONSTANT = 60
   TRIGRAM_THRESHOLD = 0.3
   # Cosine distance past which a page is unrelated to the query (similarity below 0.25).
