@@ -44,6 +44,20 @@ class Memory::SearchableTest < ActiveSupport::TestCase
     assert_not_includes results.map(&:memory), theirs
   end
 
+  test "keyword search finds a page by the words it holds after an edit, not before" do
+    page = create_memory("Café supplier", "We buy beans from Lisbon.")
+    stub_embedding_outage
+
+    page.update!(body: "---\ntitle: Café supplier\nkind: note\naliases: [\"roaster\"]\n---\n" \
+      "We buy beans from Porto.\n"
+                )
+
+    assert_equal [ page ], @account.memories.search("porto").results.map(&:memory)
+    assert_equal [ page ], @account.memories.search("roaster").results.map(&:memory)
+    assert_equal [ page ], @account.memories.search("cafe").results.map(&:memory)
+    assert_empty @account.memories.search("lisbon").results
+  end
+
   test "a misspelled or unaccented name still finds the page by keyword" do
     jose = create_memory("José Müller", "Runs the Zurich office.")
     stub_embeddings("Jose Mueller" => synthetic_vector(9), "jose" => synthetic_vector(9))
@@ -199,6 +213,7 @@ class Memory::SearchableTest < ActiveSupport::TestCase
         summary: "Summary #{number}.",
         body: "Page #{number}",
         content_digest: "digest-#{number}",
+        search_document: "'page':1A,2C",
         created_at: now,
         updated_at: now - number.minutes
       }

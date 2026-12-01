@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_061235) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_063123) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -118,11 +118,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_061235) do
     t.string "content_digest", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.tsvector "search_document", null: false
     t.index ["account_id", "slug"], name: "index_memories_on_account_id_and_slug", unique: true
     t.index ["account_id", "updated_at"], name: "index_memories_on_account_id_and_updated_at"
     t.index ["creator_id"], name: "index_memories_on_creator_id"
     t.index ["embedding"], name: "index_memories_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
     t.index ["merged_into_id"], name: "index_memories_on_merged_into_id"
+    t.index ["search_document"], name: "index_memories_on_search_document", using: :gin
     t.index ["title"], name: "index_memories_on_title", opclass: :gin_trgm_ops, using: :gin
   end
 

@@ -12,6 +12,7 @@ acme:
     ---
     Acme builds analytical engines.
   content_digest: synthetic-acme-digest
+  search_document: "'acm':1A,3C,6C 'analyt':8C 'build':7C 'compani':5C 'engin':9C 'kind':4C 'titl':2C"
 
 grace_note:
   account: grace_personal
@@ -27,3 +28,4 @@ grace_note:
     ---
     Only Grace can see this.
   content_digest: synthetic-grace-digest
+  search_document: "'compil':1A,4C 'grace':9C 'kind':6C 'note':2A,5C,7C 'see':11C 'titl':3C"

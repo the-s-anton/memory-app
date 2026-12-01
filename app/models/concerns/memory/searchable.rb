@@ -28,17 +28,17 @@ module Memory::Searchable
   INDEX_LIMIT = 300
   INDEX_SEPARATOR = " · "
   ALIAS_MATCH = "lower(:query) IN (SELECT lower(alias) FROM unnest(aliases) AS alias)"
+  # Weighted words of a page, stored in search_document so keyword search reads an index.
+  SEARCH_DOCUMENT_SQL = <<~SQL.squish
+    SELECT setweight(to_tsvector(:dictionary, unaccent(:title)), 'A') ||
+      setweight(to_tsvector(:dictionary, unaccent(:aliases)), 'B') ||
+      setweight(to_tsvector(:dictionary, unaccent(:body)), 'C')
+  SQL
 
   included do
-    include PgSearch::Model
-
-    pg_search_scope :keyword_search,
-      against: { title: "A", aliases: "B", body: "C" },
-      ignoring: :accents,
-      using: {
-        tsearch: { dictionary: SEARCH_DICTIONARY, prefix: true },
-        trigram: { only: :title, threshold: TRIGRAM_THRESHOLD }
-      }
+    before_save :index_words, if: -> {
+      will_save_change_to_title? || will_save_change_to_aliases? || will_save_change_to_body?
+    }
 
     scope :indexed, -> { active.recently_updated.limit(INDEX_LIMIT) }
     scope :exact_match, ->(query) do
@@ -66,5 +66,15 @@ module Memory::Searchable
   # The page's opening, for results with no keyword to highlight.
   def search_snippet
     content.squish.truncate(SNIPPET_LENGTH, separator: " ")
+  end
+
+  private
+  def index_words
+    self.search_document = self.class.connection.select_value(self.class.sanitize_sql_array([
+      SEARCH_DOCUMENT_SQL,
+      { dictionary: SEARCH_DICTIONARY, title:, aliases: aliases.join(" "), body: }
+    ]
+                                                                                           )
+                                                             )
   end
 end

@@ -7,14 +7,14 @@ class Memory::Search
   QUERY_TERMS_SQL = <<~SQL.squish
     SELECT unnest(tsvector_to_array(to_tsvector(:dictionary, unaccent(:query))))
   SQL
-  DOCUMENT_SQL = <<~SQL.squish
-    setweight(to_tsvector(:dictionary, unaccent(memories.title)), 'A') ||
-    setweight(to_tsvector(:dictionary, unaccent(array_to_string(memories.aliases, ' '))), 'B') ||
-    setweight(to_tsvector(:dictionary, unaccent(memories.body)), 'C') AS document
-  SQL
-  ANY_TERM_SQL = "memories.document @@ to_tsquery(:dictionary, :any_term)"
+  # Each list filters by account on the outer query, so it reads only the searched account's
+  # rows: the stored search_document through its GIN index, titles through the account index.
+  TERMS_MATCH_SQL = "memories.search_document @@ to_tsquery(:dictionary, :terms)"
+  TERMS_RANK_SQL = "ts_rank(memories.search_document, to_tsquery(:dictionary, :terms)) DESC"
+  TITLE_SIMILARITY_SQL = "similarity(unaccent(memories.title), unaccent(:query))"
+  SIMILAR_TITLE_SQL = "#{TITLE_SIMILARITY_SQL} >= :threshold"
   TERM_FLAGS_SQL = <<~SQL.squish
-    ARRAY(SELECT (memories.document @@ to_tsquery(:dictionary, term))::int
+    ARRAY(SELECT (memories.search_document @@ to_tsquery(:dictionary, term))::int
       FROM unnest(ARRAY[:terms]::text[]) WITH ORDINALITY AS terms(term, position)
       ORDER BY position)
   SQL
@@ -72,8 +72,34 @@ class Memory::Search
     end
   end
 
+  # Pages holding every query word (prefix-matched, accents ignored), best ranked first, then
+  # pages whose title is close to the query, for misspelled names.
   def keyword_candidate_ids
-    @memories.keyword_search(query).limit(Memory::CANDIDATE_LIMIT).pluck(:id)
+    (every_term_candidate_ids | similar_title_candidate_ids).first(Memory::CANDIDATE_LIMIT)
+  end
+
+  def every_term_candidate_ids
+    return [] if query_terms.empty?
+
+    terms = query_terms.map { |term| prefix_term(term) }.join(" & ")
+    @memories.where(sql(TERMS_MATCH_SQL, terms:))
+      .order(Arel.sql(sql(TERMS_RANK_SQL, terms:)), :id)
+      .limit(Memory::CANDIDATE_LIMIT).pluck(:id)
+  end
+
+  def similar_title_candidate_ids
+    @memories.where(sql(SIMILAR_TITLE_SQL, threshold: Memory::TRIGRAM_THRESHOLD))
+      .order(Arel.sql("#{sql(TITLE_SIMILARITY_SQL)} DESC"), :id)
+      .limit(Memory::CANDIDATE_LIMIT).pluck(:id)
+  end
+
+  # The query's words as the dictionary indexes them: accents removed, stemmed, no stop words.
+  def query_terms
+    @query_terms ||= Memory.connection.select_values(sql(QUERY_TERMS_SQL))
+  end
+
+  def prefix_term(term)
+    "'#{term.gsub("'", "''")}':*"
   end
 
   # Pages holding any of the query's words, those holding its rarest words first, so a question
@@ -81,10 +107,10 @@ class Memory::Search
   # word weighs its inverse document frequency in the account, as BM25 does; GBrain's keyword
   # arm falls back the same way (src/core/search/keyword-or-rarity.ts).
   def rare_term_candidate_ids
-    terms = Memory.connection.select_values(sql(QUERY_TERMS_SQL)).first(Memory::RARE_TERM_LIMIT)
+    terms = query_terms.first(Memory::RARE_TERM_LIMIT)
     return [] if terms.empty?
 
-    matches = terms_matched_by_page(terms.map { |term| "'#{term.gsub("'", "''")}':*" })
+    matches = terms_matched_by_page(terms.map { |term| prefix_term(term) })
     weights = term_weights(matches.values.transpose.map(&:sum))
     matches.sort_by { |_, matched| -matched.zip(weights).sum { |hit, weight| hit * weight } }
       .first(Memory::CANDIDATE_LIMIT).map(&:first)
@@ -92,9 +118,7 @@ class Memory::Search
 
   # { page id => [1 or 0 for each term] } for the pages holding at least one of the terms.
   def terms_matched_by_page(terms)
-    documents = @memories.select(:id, sql(DOCUMENT_SQL))
-    Memory.unscoped.from(documents, :memories)
-      .where(sql(ANY_TERM_SQL, any_term: terms.join(" | ")))
+    @memories.where(sql(TERMS_MATCH_SQL, terms: terms.join(" | ")))
       .pluck(:id, Arel.sql(sql(TERM_FLAGS_SQL, terms:)))
       .to_h
   end
@@ -201,7 +225,7 @@ class Memory::Search
     rows.to_h { |id, headline| [ id, headline.gsub(Memory::HIGHLIGHT_STOP + Memory::HIGHLIGHT_START, "").squish ] }
   end
 
-  # Any of the query's words as a prefix, quoted the way pg_search quotes them.
+  # Any of the query's words as a prefix, with tsquery syntax characters removed.
   def highlight_query
     terms = query.split.map { |term| term.delete("'\\:") }.compact_blank
     terms.map { |term| "'#{term}':*" }.join(" | ")

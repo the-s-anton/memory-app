@@ -21,9 +21,9 @@ Assistants and the web app go through the same three memory tools and the same a
 4. **Markdown in Postgres, not files.** Each memory is a Markdown page in a `body` column. Export to `.md` is a download, not the source of truth.
 5. **Sources are links.** Facts and timeline lines carry a source: a Markdown link when there is a URL, a short `[Source: ...]` note when someone just said it.
 6. **Links, not a graph engine.** One `memory_links` table, five relation types, parsed from the Markdown with a regex. One hop of neighbours in results; no traversal.
-7. **Keyword and meaning.** Every search runs pg\_search and pgvector and fuses the two lists. An index of all pages is available up front.
+7. **Keyword and meaning.** Every search runs Postgres full-text search and pgvector and fuses the lists. An index of all pages is available up front.
 8. **No connectors in v1.** Claude and ChatGPT already connect to Gmail, Calendar and Drive; ours come back in v2 if users need more.
-9. **Follow the docs.** RubyLLM's Rails guide, the official MCP Ruby SDK, Doorkeeper, pg\_search, neighbor and the starter's AGENTS.md, as written, before anything custom.
+9. **Follow the docs.** RubyLLM's Rails guide, the official MCP Ruby SDK, Doorkeeper, neighbor and the starter's AGENTS.md, as written, before anything custom.
 
 **What we take from GBrain, and what we leave**
 
@@ -42,13 +42,13 @@ Build on the rails-starter as it is: Rails 8.1.4, Ruby 4.0.6, PostgreSQL, Solid 
 | Add | How | Why |
 | --- | --- | --- |
 | Authentication | `bin/rails generate authentication`, then passwords replaced by magic links (decision 2026-11-30) | Rails 8's own sessions; a one-time emailed link signs people in and signs new people up |
-| Keyword search | `bundle add pg_search`; migrations enabling `pg_trgm` and `unaccent` | Weighted Postgres full-text plus trigram similarity for names, slugs and typos; both extensions are supported on Fly Managed Postgres ([Fly docs](https://docs.fly.io/postgres/extensions.md)) |
+| Keyword search | Postgres full-text search on a stored, GIN-indexed `search_document`; migrations enabling `pg_trgm` and `unaccent` | Weighted full-text plus trigram similarity for names, slugs and typos; both extensions are supported on Fly Managed Postgres ([Fly docs](https://docs.fly.io/postgres/extensions.md)) |
 | Semantic search | `bundle add neighbor`; migration enabling `vector`; `t.vector :embedding, limit: 1536` with an HNSW index | RubyLLM doesn't wrap vector stores; its memory guide uses exactly this |
 | MCP endpoint | `bundle add mcp` (official Ruby SDK) | Stateless server called from a Rails controller |
 | OAuth for assistants | `bundle add doorkeeper` plus a small client-registration endpoint and two discovery documents | Claude and ChatGPT connect through OAuth with PKCE |
 | Markdown rendering | `bundle add commonmarker` | Render memory pages safely in the web app |
 
-ParadeDB's `pg_search` Postgres extension (BM25 ranking) is a different product with the same name and is not available on Fly Managed Postgres. We use the `pg_search` Ruby gem, which only needs built-in full-text search and `pg_trgm`.
+ParadeDB's `pg_search` Postgres extension (BM25 ranking) is not available on Fly Managed Postgres; built-in full-text search and `pg_trgm` are. The `pg_search` Ruby gem was used until 2026-12-01 and removed: its ranking subquery ignores the caller's scope, so every search read every account's pages.
 
 **RubyLLM, per its Rails guide (what's left in the starter):**
 
@@ -91,7 +91,7 @@ Nine application tables, plus what the generators add (sessions, chats, messages
 | `Chat`, `Message` (+ RubyLLM tables) | `account_id`, `membership_id`, `reply_error` on `chats` | From RubyLLM's installer, already in the starter |
 | Doorkeeper tables | registered clients, grants, tokens; resource owner = membership | A token is valid only for its membership's account |
 
-Search runs on the fly in v1: pg\_search builds the full-text query against `title`, `aliases` and `body` at query time. Add a stored `tsvector` column only when search p95 latency passes 200 ms; at a few thousand memories per account it won't.
+`memories.search_document` stores each page's weighted words (title A, aliases B, body C; English dictionary, accents removed) with a GIN index; `Memory::Searchable` rebuilds it on save. Building it per query took 0.6 s per keyword list at 1,000 pages and 13 s at 25,000.
 
 ## Memory format and links
 
@@ -212,18 +212,18 @@ Pilots are priced at $2,000 per month, billed monthly, with no annual commitment
 
 Every search runs three candidate queries over the account's active memories, fuses them, and lets a reranker take a second look at the best candidates. Keyword search finds exact things: names, email addresses, invoice numbers, acronyms like "SOC 2". Semantic search finds paraphrases: "who owns infra budget" finding Jane's page. Either alone misses half the questions people actually ask; GBrain uses the same hybrid.
 
-1. **Keyword (pg\_search).** One `pg_search_scope` on `Memory`, against `title` (weight A), `aliases` (B) and `body` (C), using `tsearch` with the English dictionary and prefix matching, plus `trigram` on `title` only for misspelled names, ignoring accents. Every query word must match. Take the top 20.
+1. **Keyword.** Pages whose `search_document` holds every query word (English stems, prefix matching, accents ignored), ranked by `ts_rank`, then pages whose unaccented title has trigram similarity of at least 0.3 to the query, for misspelled names. Both read only the searched account's rows. Take the top 20.
 2. **Rare words.** Questions rarely share every word with their answer ("how often are secrets rotated?"), so a second keyword list takes pages holding any of the query's words (up to 12), ranked by the summed BM25 inverse document frequency of the words each page holds. A page with the one rare word beats pages repeating common ones, as in GBrain's OR fallback (`src/core/search/keyword-or-rarity.ts`). Top 20.
 3. **Semantic (neighbor, chunk level).** Each page is split into ~150-word chunks (`Memory::Chunk`, GBrain's recursive delimiter chunker: paragraphs, lines, sentences, clauses, words; merged up to 1.5 times the target; 50 words of sentence-aligned overlap; a heading stays with the text after it). Each chunk is embedded as "title, aliases" plus its text. The query is embedded once; a page ranks by its closest chunk, so a fact deep in a long page is not diluted by the rest of it. Top 20 pages from the 100 nearest chunks.
 4. **Fuse.** Reciprocal-rank fusion in Ruby: each memory scores the sum of `1 / (60 + rank)` across the three lists. An exact slug, title or alias match goes first.
 5. **Rerank.** The top 20 fused candidates (after exact matches) go to `MemoryRerankerAgent` with each candidate's title and its chunk closest to the query; the model scores each 0 to 10 and the candidates are reordered by score, ties in fused order. It runs with a 5-second timeout and fails open: on any provider error or an answer that doesn't score every passage, the fused order stands. The model is `config.x.memory_rerank_model` (`MEMORY_RERANK_MODEL`, default `gpt-5.4-nano` with reasoning off; blank turns it off).
-6. **Return** the top 10: slug, title, kind, a snippet (pg\_search's highlight, or the closest chunk, or the page's first 300 characters), which method matched (`keyword`, `semantic` or both), and one hop of links.
+6. **Return** the top 10: slug, title, kind, a snippet (the keyword highlight, or the closest chunk, or the page's first 300 characters), which method matched (`keyword`, `semantic` or both), and one hop of links.
 
 If the embedding call fails, return keyword results and say so in the result, rather than failing the search. The limits (20 candidates, 10 results, the fusion constant 60, the trigram threshold, and a semantic cosine-distance cutoff of 0.75 so unrelated pages don't fill the list) are named constants in `Memory::Searchable`, starting values to tune against real questions. An exact slug, title or alias match is labelled `exact`. Highlights come from Postgres `ts_headline` over the page without its frontmatter. Highlighted words are wrapped in the private-use characters `Memory::HIGHLIGHT_START`/`HIGHLIGHT_STOP` (never Markdown `**`, which pages use themselves); each surface renders them, `<mark>` on the web and its own marker in MCP results.
 
 **Embedding writes.** `Memories::EmbedJob` runs after every body change: it re-chunks the page, reuses the stored vector of every chunk whose input text is unchanged (keyed by a SHA-256 of that text), embeds only the new chunks in batched requests of up to 64 texts, and replaces the page's chunks in one locked write, skipped when the page changed meanwhile (that edit enqueued its own job). The page's own `embedding` becomes the normalized mean of its chunks, for nightly maintenance's neighbour check.
 
-**Scale.** Chunks carry their `account_id` and an HNSW index (cosine). Search takes the account's 100 nearest chunks first and only then joins active pages, so Postgres walks the HNSW index in a large account and scans the account's chunks exactly in a small one; filtering pages first would force a full scan of the account. Queries run with `hnsw.iterative_scan = relaxed_order` and `hnsw.ef_search = 100`, so a filtered index scan keeps going until it has enough rows; this needs pgvector 0.8 or later, which the migration checks. Measured on a synthetic table of 220,000 random 1536-dimension chunks: 25 to 45 ms for an account with 100,000 chunks (index) and 20 to 40 ms for one with 4,000 (exact). The keyword lists compute each page's tsvector at query time; a stored tsvector column stays in "Not in v1" until an account is large enough to need it.
+**Scale.** Chunks carry their `account_id` and an HNSW index (cosine). Search takes the account's 100 nearest chunks first and only then joins active pages, so Postgres walks the HNSW index in a large account and scans the account's chunks exactly in a small one; filtering pages first would force a full scan of the account. Queries run with `hnsw.iterative_scan = relaxed_order` and `hnsw.ef_search = 100`, so a filtered index scan keeps going until it has enough rows; this needs pgvector 0.8 or later, which the migration checks. Measured on a synthetic table of 220,000 random 1536-dimension chunks: 25 to 45 ms for an account with 100,000 chunks (index) and 20 to 40 ms for one with 4,000 (exact). The keyword lists read `search_document` through its GIN index: 5 to 20 ms for a rare word at 1,000 and 25,000 pages on the same machine.
 
 **Measuring it.** `test/evals/retrieval_eval.rb` (not in `bin/ci`; see `test/evals/retrieval/README.md`) runs 50 questions over a fixed 167-page fictional account and reports R@5 (an answering page in the top five) and MRR. Offline it uses open models standing in for OpenAI: nomic-embed-text-v1.5 embeddings and a cross-encoder for the reranker. Results on 2026-12-01:
 
@@ -234,6 +234,8 @@ If the embedding call fails, return keyword results and say so in the result, ra
 | 150-word chunks + rare words | 1.00 | 0.89 | 1.00 |
 | + reranker, ms-marco-MiniLM-L-12 stand-in (as shipped) | 0.96 | 0.95 | 1.00 |
 | + reranker, bge-reranker-base stand-in | 0.92 | 0.88 | 0.96 |
+| Stored tsvector, keyword lists scoped to the account (stemmed prefix terms), no reranker | 1.00 | 0.92 | 1.00 |
+| Same, + reranker (ms-marco stand-in) | 0.96 | 0.95 | 1.00 |
 
 Chunking and the rare-word list carry most of the gain; the 150-word target beat GBrain's 300 on these fact-style questions. A question-answering reranker puts the answer first more often (MRR 0.89 to 0.95) but pushed two paraphrase answers from the top five to sixth or lower (blending its order with the fused order by RRF gave 0.98 and 0.92, so it isn't done); a weaker cross-encoder lowered both numbers, so the reranker's model matters. The production reranker (`gpt-5.4-nano`) has not been measured: run the eval once live with an OpenAI key and turn it off (`MEMORY_RERANK_MODEL=`) if it doesn't beat the first stage. The eval is near its ceiling; add harder questions before the next search change.
 
@@ -347,7 +349,7 @@ Not built in v1. Kept here so v2 starts from decisions already made. Build it wh
 | Markdown files in git as the source of truth | Sync conflicts, no per-account permissions; a Markdown column keeps the same format |
 | Graph engine, multi-hop traversal, automatic entity extraction | Modest gain in GBrain's own benchmark; one hop of links covers most questions |
 | LLM writes without checks or versions; merging people on a name alone | Namesake corruption and lost history; every write is validated, verified and versioned |
-| ParadeDB BM25, a separate search service, a stored tsvector column | pg\_search plus pgvector inside Postgres is enough at v1 scale |
+| ParadeDB BM25, a separate search service | Postgres full-text search plus pgvector is enough at v1 scale |
 | API-key vault or password-manager positioning | High liability, no v1 need |
 | Cross-account sharing, per-page permissions | Accounts are the boundary |
 | Takes, bets, salience scores, contradiction probes, briefs, Slack bot | Single-user research features or later surfaces with no customer asking |
