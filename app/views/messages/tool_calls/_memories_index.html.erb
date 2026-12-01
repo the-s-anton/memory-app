@@ -1,3 +1,0 @@
-<% query = tool_call.arguments["query"].to_s.squish %>
-<%= render "messages/tool_step", id: "tool_call_#{tool_call.id}",
-  text: query.present? ? "Searched memory for “#{query}”" : "Read the memory index" %>

@@ -86,3 +86,5 @@ gem "doorkeeper", "~> 5.9"
 gem "mcp", "~> 1.12"
 
 gem "rubyzip", "~> 3.7"
+
+gem "pagy", "~> 43.8"

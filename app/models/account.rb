@@ -16,6 +16,12 @@ class Account < ApplicationRecord
 
   scope :personal, -> { where(personal: true) }
 
+  # Every open page of this account refreshes in place (Turbo morph) when its memory changes.
+  # Broadcasts within a moment of each other are debounced into one.
+  def refresh_open_pages
+    broadcast_refresh_later_to self, :memory
+  end
+
   # Every page as its Markdown file, archived ones under archived/, built in memory: pages are
   # capped at Memory::BODY_LENGTH_LIMIT, so even thousands of them stay small.
   def memories_zip

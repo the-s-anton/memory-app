@@ -2,11 +2,10 @@
   "ignored_warnings": [
     {
       "warning_type": "Cross-Site Scripting",
-      "fingerprint": "9a181558864c391701810b859e1590c321b6588457fcb7fc7a23c1f4227c5d13",
+      "fingerprint": "1149f1b818f94331de0336462bf93a9058fcf06e9426b926947b3c837c40cbaa",
       "check_name": "LinkToHref",
       "message": "Potentially unsafe model attribute in `link_to` href",
       "file": "app/views/accounts/changes/_change.html.erb",
-      "line": 24,
       "note": "Memory::Change validates source_url as http(s) only (\\Ahttps?://\\S+\\z), so a javascript: or data: href can't be stored."
     }
   ],

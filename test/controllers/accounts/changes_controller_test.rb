@@ -4,11 +4,11 @@ class Accounts::ChangesControllerTest < ActionDispatch::IntegrationTest
   setup do
     sign_in_as users(:ada)
     @account = accounts(:ada_personal)
-    @account.memory_changes.create!(origin: :mcp, memory: memories(:acme), kind: :edit,
+    @account.memory_changes.create!(origin: :web, memory: memories(:acme), kind: :edit,
       status: :applied, markdown: memories(:acme).body, decision_reason: "Added the founding year",
       source_url: "https://example.com/acme", created_at: 1.hour.ago
     )
-    @account.memory_changes.create!(origin: :chat, status: :rejected,
+    @account.memory_changes.create!(origin: :mcp, status: :rejected,
       markdown: "Remember my password is hunter2",
       decision_reason: "secret: Looks like a credential"
     )
@@ -30,7 +30,7 @@ class Accounts::ChangesControllerTest < ActionDispatch::IntegrationTest
     assert_select "#changes > li", count: 1
     assert_select "#changes", /secret/
 
-    get account_changes_path(@account, origin: "mcp")
+    get account_changes_path(@account, origin: "web")
     assert_select "#changes > li", count: 1
     assert_select "#changes", /founding year/
 
@@ -39,14 +39,14 @@ class Accounts::ChangesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "activity pages through older changes" do
-    Memory::Change::PAGE_SIZE.times do
-      @account.memory_changes.create!(origin: :chat, status: :rejected, markdown: "Newer",
+    Accounts::ChangesController::PAGE_SIZE.times do
+      @account.memory_changes.create!(origin: :mcp, status: :rejected, markdown: "Newer",
         decision_reason: "newer change"
       )
     end
 
     get account_changes_path(@account)
-    assert_select "#changes > li", count: Memory::Change::PAGE_SIZE
+    assert_select "#changes > li", count: Accounts::ChangesController::PAGE_SIZE
     assert_select "#changes", { count: 0, text: /founding year/ }
     assert_select "a[href=?]", account_changes_path(@account, page: 2), "Older"
 

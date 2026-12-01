@@ -32,9 +32,8 @@ class ApplicationTool < MCP::Tool
     end
 
     # The tool's answer for the memberships a connection reaches, without MCP's scope check or
-    # recording. The in-app chat's tools (MemoryAgent::MemoryTool) answer through it with
-    # `origin: :chat`, so both see the same text. Only the schema's declared arguments reach
-    # `respond`, so a caller can't set the memberships, URL options or origin.
+    # recording. Only the schema's declared arguments reach `respond`, so a caller can't set the
+    # memberships, URL options or origin.
     def answer(memberships:, url_options:, arguments:, origin: :mcp)
       arguments = declared(arguments)
       account = arguments.delete(:account)

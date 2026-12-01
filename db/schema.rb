@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_191041) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_191303) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -64,22 +64,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_191041) do
     t.uuid "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
-  end
-
-  create_table "chats", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.uuid "ruby_llm_model_id", null: false
-    t.boolean "cancelled", default: false, null: false
-    t.string "claim_token"
-    t.datetime "claimed_until"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.uuid "account_id", null: false
-    t.uuid "membership_id", null: false
-    t.text "reply_error"
-    t.index ["account_id"], name: "index_chats_on_account_id"
-    t.index ["claimed_until"], name: "index_chats_on_claimed_until", where: "(claim_token IS NOT NULL)"
-    t.index ["membership_id"], name: "index_chats_on_membership_id"
-    t.index ["ruby_llm_model_id"], name: "index_chats_on_ruby_llm_model_id"
   end
 
   create_table "magic_links", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -206,26 +190,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_191041) do
     t.index ["memory_id"], name: "index_memory_versions_on_memory_id"
   end
 
-  create_table "messages", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.uuid "chat_id", null: false
-    t.string "role", null: false
-    t.text "content"
-    t.boolean "cache_until_here", default: false, null: false
-    t.string "cache_ttl"
-    t.text "thinking_text"
-    t.text "thinking_signature"
-    t.jsonb "citations"
-    t.jsonb "server_tool_calls"
-    t.jsonb "raw_content"
-    t.jsonb "raw_reasoning"
-    t.string "phase"
-    t.text "continuation"
-    t.string "finish_reason"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["chat_id"], name: "index_messages_on_chat_id"
-  end
-
   create_table "oauth_access_grants", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "resource_owner_id", null: false
     t.uuid "application_id", null: false
@@ -291,23 +255,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_191041) do
     t.index ["status"], name: "index_ruby_llm_batches_on_status"
   end
 
-  create_table "ruby_llm_chat_files", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.string "chat_type", null: false
-    t.uuid "chat_id", null: false
-    t.string "owner_type"
-    t.uuid "owner_id"
-    t.string "path", null: false
-    t.string "content_type"
-    t.bigint "byte_size"
-    t.string "digest"
-    t.text "text"
-    t.string "read_digest"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["chat_type", "chat_id", "path"], name: "index_ruby_llm_chat_files_on_chat_type_and_chat_id_and_path"
-    t.index ["owner_type", "owner_id"], name: "index_ruby_llm_chat_files_on_owner_type_and_owner_id"
-  end
-
   create_table "ruby_llm_mcp_credentials", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "owner_type"
     t.uuid "owner_id"
@@ -351,43 +298,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_191041) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["blob_key", "provider", "account"], name: "index_ruby_llm_provider_files_uniqueness", unique: true
-  end
-
-  create_table "ruby_llm_queued_messages", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.string "chat_type", null: false
-    t.uuid "chat_id", null: false
-    t.string "sender_type"
-    t.uuid "sender_id"
-    t.text "content"
-    t.boolean "steer", default: true, null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["chat_type", "chat_id"], name: "index_ruby_llm_queued_messages_on_chat_type_and_chat_id"
-    t.index ["sender_type", "sender_id"], name: "index_ruby_llm_queued_messages_on_sender_type_and_sender_id"
-  end
-
-  create_table "ruby_llm_tool_calls", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.string "message_type", null: false
-    t.uuid "message_id", null: false
-    t.string "result_type"
-    t.uuid "result_id"
-    t.string "tool_call_id", null: false
-    t.string "provider_call_id"
-    t.string "namespace"
-    t.string "name", null: false
-    t.text "thought_signature"
-    t.string "approval"
-    t.boolean "remote", default: false, null: false
-    t.datetime "claimed_until"
-    t.jsonb "arguments", default: {}
-    t.jsonb "mcp_state"
-    t.jsonb "mcp_result"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["message_type", "message_id"], name: "index_ruby_llm_tool_calls_on_message_type_and_message_id"
-    t.index ["name"], name: "index_ruby_llm_tool_calls_on_name"
-    t.index ["result_type", "result_id"], name: "index_ruby_llm_tool_calls_on_result_type_and_result_id"
-    t.index ["tool_call_id"], name: "index_ruby_llm_tool_calls_on_tool_call_id", unique: true
   end
 
   create_table "ruby_llm_usages", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -637,9 +547,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_191041) do
   add_foreign_key "account_invitations", "memberships", column: "inviter_id", on_delete: :cascade
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
-  add_foreign_key "chats", "accounts"
-  add_foreign_key "chats", "memberships"
-  add_foreign_key "chats", "ruby_llm_models"
   add_foreign_key "memberships", "accounts"
   add_foreign_key "memberships", "users"
   add_foreign_key "memories", "accounts"
@@ -659,7 +566,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_191041) do
   add_foreign_key "memory_versions", "accounts"
   add_foreign_key "memory_versions", "memories"
   add_foreign_key "memory_versions", "memory_changes", column: "change_id"
-  add_foreign_key "messages", "chats"
   add_foreign_key "oauth_access_grants", "accounts", on_delete: :cascade
   add_foreign_key "oauth_access_grants", "oauth_applications", column: "application_id", on_delete: :cascade
   add_foreign_key "oauth_access_grants", "users", column: "resource_owner_id", on_delete: :cascade

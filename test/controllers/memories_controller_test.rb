@@ -17,6 +17,18 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
     assert_select "#memories li:first-child", /Jane Doe.*Jane is CTO at Acme\./m
   end
 
+  test "the memory list pages through older pages" do
+    MemoriesController::PAGE_SIZE.times { |index| create_memory("Note #{index}", "Text #{index}.") }
+
+    get account_memories_path(@account)
+    assert_select "#memories li", count: MemoriesController::PAGE_SIZE
+    assert_select "a[href=?]", account_memories_path(@account, page: 2), "Next"
+
+    get account_memories_path(@account, page: 2)
+    assert_select "#memories li", count: 1
+    assert_select "#memories li", /Acme/
+  end
+
   test "the memory list filters by kind" do
     create_memory("Jane Doe", "Jane is CTO at Acme.")
 

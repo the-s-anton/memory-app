@@ -35,6 +35,7 @@ class Memory::Maintenance
     end
     repair_links
     account.update!(memories_maintained_at: resume_from || started_at)
+    account.refresh_open_pages
   end
 
   private

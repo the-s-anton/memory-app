@@ -1,6 +1,7 @@
 class MemoriesController < ApplicationController
   include AccountScoped
 
+  PAGE_SIZE = 25
   SOURCE_LIMIT = 20
 
   before_action :set_memory, only: %i[ show edit update ]
@@ -10,8 +11,9 @@ class MemoriesController < ApplicationController
       @search = Current.account.memories.search(params[:q])
     else
       @kind = params[:kind].presence_in(Memory.kinds.keys)
-      @memories = Current.account.memories.indexed
-      @memories = @memories.where(kind: @kind) if @kind
+      memories = Current.account.memories.active.recently_updated
+      memories = memories.where(kind: @kind) if @kind
+      @pagy, @memories = pagy(memories, limit: PAGE_SIZE)
     end
   end
 

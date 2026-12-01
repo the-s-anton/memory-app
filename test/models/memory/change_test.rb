@@ -27,6 +27,16 @@ class Memory::ChangeTest < ActiveSupport::TestCase
     @jane = @account.memories.create!(creator: @membership, body: JANE)
   end
 
+  test "a recorded change refreshes the account's open pages" do
+    assert_turbo_stream_broadcasts [ @account, :memory ], count: 1 do
+      perform_enqueued_jobs do
+        @account.memory_changes.create!(origin: :mcp, submitted_by: @membership,
+          markdown: "Nothing new.", status: :rejected, decision_reason: "Chatter"
+        )
+      end
+    end
+  end
+
   test "subject lookup puts exact slug, title or alias matches before search results" do
     about_jane = @account.memory_changes.create!(origin: :mcp, submitted_by: @membership,
       markdown: about_jane("Jane likes analytical engines.")

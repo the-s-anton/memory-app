@@ -14,7 +14,7 @@ class Accounts::OverviewsControllerTest < ActionDispatch::IntegrationTest
       markdown: jane.body, decision_reason: "New person from the conversation",
       source_url: "https://example.com/jane"
     )
-    @account.memory_changes.create!(origin: :chat, status: :rejected, markdown: "Jane's password",
+    @account.memory_changes.create!(origin: :mcp, status: :rejected, markdown: "Jane's password",
       decision_reason: "secret: Looks like a credential"
     )
     duplicate = @account.memories.create!(creator: memberships(:ada_personal),
@@ -37,6 +37,8 @@ class Accounts::OverviewsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#recent-changes", /secret: Looks like a credential/
     assert_select "#activity-chart rect", count: Memory::Change::ACTIVITY_DAYS
     assert_select "#connector code", mcp_url
+    assert_select "turbo-cable-stream-source[signed-stream-name=?]",
+      Turbo::StreamsChannel.signed_stream_name([ @account, :memory ])
   end
 
   test "a new account's overview says how memory gets written" do

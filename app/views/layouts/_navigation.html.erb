@@ -9,7 +9,6 @@
   </ul>
   <p class="px-2 pt-4 pb-1 text-xs font-medium text-muted-foreground">Account</p>
   <ul class="space-y-1">
-    <li><%= nav_link_to "Chat", account_chats_path(account), classes: ComponentsHelper::SIDEBAR_LINK_CLASSES, current: controller_name == "chats" %></li>
     <% unless account.personal? %>
       <li><%= nav_link_to "Members", account_invitations_path(account), classes: ComponentsHelper::SIDEBAR_LINK_CLASSES %></li>
     <% end %>

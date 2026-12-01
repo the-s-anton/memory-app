@@ -15,7 +15,7 @@ class Memory::Change < ApplicationRecord
   DECISIONS = [ *KINDS.values_at(:create, :append, :edit), "reject" ].freeze
   # Starting value, to tune on real data: a less certain decision is rejected.
   MINIMUM_CONFIDENCE = 0.5
-  # MCP and chat callers wait at most this long; the rest finishes in Memories::ChangeJob.
+  # MCP callers wait at most this long; the rest finishes in Memories::ChangeJob.
   INLINE_BUDGET = 20.seconds
   JOB_BUDGET = 2.minutes
   # Provider failures worth retrying later rather than rejecting the change.

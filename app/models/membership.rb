@@ -7,7 +7,6 @@ class Membership < ApplicationRecord
   belongs_to :user
 
   has_many :tool_invocations, dependent: :delete_all
-  has_many :chats, dependent: :destroy
 
   validates :user, uniqueness: { scope: :account }
 

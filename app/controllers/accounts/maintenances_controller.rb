@@ -1,11 +1,17 @@
 class Accounts::MaintenancesController < ApplicationController
   include AccountScoped
 
-  LIMIT = 50
+  PAGE_SIZE = 25
 
   def show
-    @merged = Current.account.memories.merged.includes(:merged_into).recently_updated.limit(LIMIT)
-    @pair_decisions = Current.account.memory_pair_decisions.includes(:memory, :other_memory)
-      .order(updated_at: :desc, id: :desc).limit(LIMIT)
+    @merges_pagy, @merged = pagy(
+      Current.account.memories.merged.includes(:merged_into).recently_updated,
+      limit: PAGE_SIZE, page_key: "merges_page"
+    )
+    @decisions_pagy, @pair_decisions = pagy(
+      Current.account.memory_pair_decisions.includes(:memory, :other_memory)
+        .order(updated_at: :desc, id: :desc),
+      limit: PAGE_SIZE, page_key: "decisions_page"
+    )
   end
 end

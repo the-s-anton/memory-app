@@ -1,13 +1,13 @@
-# How changes are read back by people: a page at a time, by source and as daily counts.
+# How changes are read back by people: by source, as daily counts and live on open pages.
 module Memory::Change::Listable
   extend ActiveSupport::Concern
 
-  PAGE_SIZE = 50
   ACTIVITY_DAYS = 30
 
   included do
     scope :with_source, -> { where.not(source_url: nil) }
-    scope :page, ->(number) { newest_first.limit(PAGE_SIZE).offset(PAGE_SIZE * (number - 1)) }
+
+    after_commit { account.refresh_open_pages }
   end
 
   class_methods do

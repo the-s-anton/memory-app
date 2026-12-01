@@ -33,6 +33,7 @@
               </li>
             <% end %>
           </ul>
+          <%= render "pagination", pagy: @merges_pagy %>
         <% else %>
           <div class="<%= ComponentsHelper::EMPTY_CLASSES %>"><p>No duplicates merged yet.</p></div>
         <% end %>
@@ -59,6 +60,7 @@
               </li>
             <% end %>
           </ul>
+          <%= render "pagination", pagy: @decisions_pagy %>
         <% else %>
           <div class="<%= ComponentsHelper::EMPTY_CLASSES %>"><p>No look-alike pages compared yet.</p></div>
         <% end %>

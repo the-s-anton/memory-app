@@ -3,7 +3,7 @@
 <section class="w-full py-8 md:py-10">
   <h1 class="<%= ComponentsHelper::PAGE_TITLE_CLASSES %>">Activity</h1>
   <p class="<%= ComponentsHelper::PAGE_DESCRIPTION_CLASSES %>">
-    Every write to memory, from assistants, chat, the web editor and nightly maintenance. Each one is checked
+    Every write to memory, from connected assistants, the web editor and nightly maintenance. Each one is checked
     against the write rules, then applied or rejected with its reason.
   </p>
 
@@ -32,16 +32,5 @@
     </div>
   <% end %>
 
-  <% if @page > 1 || @older %>
-    <nav aria-label="Pages" class="mt-6 flex justify-between gap-2">
-      <% if @page > 1 %>
-        <%= link_to "Newer", account_changes_path(Current.account, status: @status, origin: @origin, page: (@page - 1 if @page > 2)), class: ComponentsHelper::SECONDARY_BUTTON_CLASSES %>
-      <% else %>
-        <span></span>
-      <% end %>
-      <% if @older %>
-        <%= link_to "Older", account_changes_path(Current.account, status: @status, origin: @origin, page: @page + 1), class: ComponentsHelper::SECONDARY_BUTTON_CLASSES %>
-      <% end %>
-    </nav>
-  <% end %>
+  <%= render "pagination", pagy: @pagy, previous_label: "Newer", next_label: "Older" %>
 </section>

@@ -1,0 +1,16 @@
+<%# locals: (pagy:, previous_label: "Previous", next_label: "Next") %>
+<% if pagy.last > 1 %>
+  <nav aria-label="Pages" class="mt-6 flex items-center justify-between gap-2">
+    <% if (url = pagy.page_url(:previous)) %>
+      <%= link_to previous_label, url, rel: "prev", class: ComponentsHelper::SECONDARY_BUTTON_CLASSES %>
+    <% else %>
+      <span></span>
+    <% end %>
+    <p class="text-sm text-muted-foreground tabular-nums">Page <%= pagy.page %> of <%= pagy.last %></p>
+    <% if (url = pagy.page_url(:next)) %>
+      <%= link_to next_label, url, rel: "next", class: ComponentsHelper::SECONDARY_BUTTON_CLASSES %>
+    <% else %>
+      <span></span>
+    <% end %>
+  </nav>
+<% end %>

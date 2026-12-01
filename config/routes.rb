@@ -18,10 +18,6 @@ Rails.application.routes.draw do
     resources :changes, only: :index, module: :accounts
     resource :maintenance, only: :show, module: :accounts
 
-    resources :chats, only: %i[ index create show ] do
-      resources :messages, only: :create, module: :chats
-    end
-
     resources :memories, except: :destroy do
       scope module: :memories do
         resources :restorations, only: :create

@@ -36,6 +36,7 @@
           </li>
         <% end %>
       </ul>
+      <%= render "pagination", pagy: @pagy %>
     <% else %>
       <div class="mt-4 <%= ComponentsHelper::EMPTY_CLASSES %>">
         <p>Nothing remembered yet. Add a memory here, or connect an assistant to save them as you talk.</p>

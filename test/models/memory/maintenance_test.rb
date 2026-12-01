@@ -3,6 +3,7 @@ require "ruby_llm/test_helper"
 
 class Memory::MaintenanceTest < ActiveSupport::TestCase
   include RubyLLM::TestHelper
+  include ActiveJob::TestHelper
 
   JANE_CTO = <<~MARKDOWN
     ---
@@ -54,6 +55,14 @@ class Memory::MaintenanceTest < ActiveSupport::TestCase
     @membership = memberships(:ada_personal)
     @account = @membership.account
     stub_embedding_outage
+  end
+
+  test "a run refreshes the account's open pages, even when it changes nothing" do
+    account = accounts(:analytical_engine)
+
+    assert_turbo_stream_broadcasts [ account, :memory ], count: 1 do
+      perform_enqueued_jobs { Memory::Maintenance.new(account).run }
+    end
   end
 
   test "pages with the same content merge into the older one without asking the model" do

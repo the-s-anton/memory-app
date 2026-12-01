@@ -1,8 +1,0 @@
-<% outcome = memory_save_outcome(tool) %>
-<div id="<%= dom_id(tool) %>" class="rounded-md border px-4 py-2 text-sm <%= MessagesHelper::SAVE_OUTCOME_CLASSES.fetch(outcome.status) %>">
-  <span class="font-medium"><%= MessagesHelper::SAVE_OUTCOME_LABELS.fetch(outcome.status) %>:</span>
-  <%= outcome.detail %>
-  <% if outcome.memory %>
-    <%= link_to outcome.memory.title, account_memory_path(outcome.memory.account, outcome.memory), class: ComponentsHelper::LINK_CLASSES %>
-  <% end %>
-</div>

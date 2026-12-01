@@ -10,6 +10,8 @@
     <%= csp_meta_tag %>
 
     <%= yield :head %>
+    <%= turbo_refresh_method_tag :morph %>
+    <%= turbo_refresh_scroll_tag :preserve %>
 
     <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
     <%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
@@ -25,6 +27,9 @@
 
   <body class="min-h-svh">
     <% if authenticated? %>
+      <% if Current.account %>
+        <%= turbo_stream_from Current.account, :memory %>
+      <% end %>
       <div class="flex min-h-svh flex-col md:flex-row">
         <%= render "layouts/sidebar" %>
         <main class="mx-auto flex w-full max-w-6xl min-w-0 flex-1 px-4 md:px-8">

@@ -15,7 +15,7 @@ Rails.application.config.x.subprocessors = [
     name: "OpenAI",
     purpose: "Embeds memory pages, searches for meaning and ranks search results, " \
       "checks each submitted change, " \
-      "finds duplicates overnight and answers in-app chat",
+      "and finds duplicates overnight",
     url: "https://openai.com/policies/privacy-policy/"
   },
   {

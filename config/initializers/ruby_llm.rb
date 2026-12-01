@@ -1,4 +1,4 @@
-# Model choices, all in this file. The writer, merger and chat use RubyLLM's default model,
+# Model choices, all in this file. The writer and merger use RubyLLM's default model,
 # which moves to a current one when the gem is upgraded; AI_MODEL pins another. Ai::Models::
 # RefreshJob refreshes the model registry daily, so a newly released model can be named here.
 RubyLLM.configure do |config|

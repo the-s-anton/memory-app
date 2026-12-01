@@ -7,7 +7,7 @@ module MemoriesHelper
   }.freeze
   CHANGE_ORIGIN_LABELS = {
     "mcp" => "an assistant",
-    "chat" => "the in-app chat",
+    "chat" => "the in-app chat (since removed)",
     "web" => "the web editor",
     "maintenance" => "nightly maintenance"
   }.freeze
