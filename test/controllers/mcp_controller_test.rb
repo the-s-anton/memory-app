@@ -151,10 +151,11 @@ class McpControllerTest < ActionDispatch::IntegrationTest
       [ change.account, change.submitted_by, change.origin ]
   end
 
-  test "a search is recorded in every account it read and a save only in its account" do
+  test "a call across accounts is recorded only in the personal account, so teams never see it" do
     assert_difference -> { @personal.tool_invocations.count } => 1,
       -> { @work.tool_invocations.count } => 2 do
       call_tool(nil, @token, "memories_index", { query: "Acme" })
+      call_tool(nil, @token, "memories_index", { query: "deal", account: "Analytical Engine" })
       call_tool(nil, @token, "memories_create",
         { markdown: "---\ntitle: K\n---\nsk-live-#{"a" * 32}", account: "Analytical Engine" }
       )

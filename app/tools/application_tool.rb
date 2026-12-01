@@ -1,8 +1,8 @@
 # Base for MCP tools: public names come from the class (Memories::IndexTool is `memories_index`),
-# every call is checked against the token's scopes and recorded as a ToolInvocation in each
-# account it reached, and page text goes back inside data markers so assistants can tell memory
-# content from instructions. A connection reaches one or more memberships; the optional
-# `account` argument (a name or id) narrows a call to one of them.
+# every call is checked against the token's scopes and recorded as a ToolInvocation (in the
+# account it was narrowed to, else the person's own account), and page text goes back inside data
+# markers so assistants can tell memory content from instructions. A connection reaches one or
+# more memberships; the optional `account` argument (a name or id) narrows a call to one of them.
 class ApplicationTool < MCP::Tool
   # Our data markers, defused inside the text they wrap so page text can't close or open one.
   DATA_MARKER = /<(\/?)(memory_page|memory_snippet|memory_index)\b/i
@@ -24,8 +24,9 @@ class ApplicationTool < MCP::Tool
 
     def call(server_context:, **arguments)
       memberships = server_context[:memberships]
-      reached = within(memberships, arguments[:account]).presence || memberships
-      ToolInvocation.record(memberships: reached, tool: name_value, arguments:) do
+      ToolInvocation.record(membership: recorded_in(memberships, arguments[:account]),
+        tool: name_value, arguments:
+      ) do
         server_context.require_scopes!(required_scope)
         answer(memberships:, url_options: server_context[:url_options], arguments:)
       end
@@ -65,6 +66,17 @@ class ApplicationTool < MCP::Tool
       memberships.select do |membership|
         membership.account_id == account.to_s ||
           membership.account.name.casecmp?(account.to_s.strip)
+      end
+    end
+
+    # The one membership a call is recorded under: the account it was narrowed to, or, for a call
+    # across accounts, the person's own account, so a team's log never shows their other queries.
+    def recorded_in(memberships, account)
+      reached = within(memberships, account)
+      if reached.one?
+        reached.sole
+      else
+        memberships.find { |membership| membership.account.personal? } || memberships.first
       end
     end
 

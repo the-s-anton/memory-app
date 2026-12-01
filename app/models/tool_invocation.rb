@@ -9,9 +9,8 @@ class ToolInvocation < ApplicationRecord
   belongs_to :account
   belongs_to :membership
 
-  # Runs the block and records the call in each membership's account it reached; the block's
-  # value is returned either way.
-  def self.record(memberships:, tool:, arguments:)
+  # Runs the block and records the call; the block's value is returned either way.
+  def self.record(membership:, tool:, arguments:)
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     outcome = yield
     status = outcome.respond_to?(:error?) && outcome.error? ? :failed : :succeeded
@@ -21,11 +20,9 @@ class ToolInvocation < ApplicationRecord
     raise
   ensure
     elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
-    memberships.each do |membership|
-      create!(account_id: membership.account_id, membership: membership, tool: tool,
-        status: status, duration_ms: (elapsed * 1000).round, arguments: filter(arguments)
-      )
-    end
+    create!(account_id: membership.account_id, membership: membership, tool: tool,
+      status: status, duration_ms: (elapsed * 1000).round, arguments: filter(arguments)
+    )
   end
 
   def self.filter(arguments)
