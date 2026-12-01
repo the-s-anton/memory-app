@@ -109,14 +109,16 @@ class McpConnectionTest < ActionDispatch::IntegrationTest
     OAuth::Application::MetadataDocument.resolver = Struct.new(:addresses) do
       def getaddresses(_host) = addresses
     end.new([ "160.79.104.10" ])
-    stub_request(:get, client_id).to_return(headers: { "Content-Type" => "application/json" },
-      body: {
-        client_id: client_id,
-        client_name: "Claude Code",
-        redirect_uris: [ REDIRECT_URI ],
-        token_endpoint_auth_method: "none"
-      }.to_json
-    )
+    stub_request(:get, client_id)
+      .with(headers: { "User-Agent" => %r{\AMemory \(\+http://localhost:3000/\)\z} })
+      .to_return(headers: { "Content-Type" => "application/json" },
+        body: {
+          client_id: client_id,
+          client_name: "Claude Code",
+          redirect_uris: [ REDIRECT_URI ],
+          token_endpoint_auth_method: "none"
+        }.to_json
+      )
     sign_in_as @user
 
     get oauth_authorization_path(authorize_params(client_id))

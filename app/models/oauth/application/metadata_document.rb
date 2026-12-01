@@ -75,7 +75,10 @@ class OAuth::Application::MetadataDocument
     http.open_timeout = http.read_timeout = http.write_timeout = TIMEOUT.to_i
 
     http.start do
-      http.request(Net::HTTP::Get.new(@uri, "Accept" => "application/json")) do |response|
+      http.request(Net::HTTP::Get.new(@uri, "Accept" => "application/json",
+        "User-Agent" => user_agent
+      )
+                  ) do |response|
         unless response.is_a?(Net::HTTPOK)
           raise OAuth::Application::InvalidMetadata, "document answered HTTP #{response.code}"
         end
@@ -83,6 +86,13 @@ class OAuth::Application::MetadataDocument
         return limited_body(response)
       end
     end
+  end
+
+  # Named after us, not Ruby's default, which bot filters in front of client sites refuse.
+  def user_agent
+    url_options = Rails.configuration.action_mailer.default_url_options
+    home = Rails.application.routes.url_helpers.root_url(**url_options)
+    "#{Rails.configuration.x.product_name} (+#{home})"
   end
 
   def limited_body(response)

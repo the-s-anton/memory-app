@@ -1,7 +1,7 @@
 require "test_helper"
 
 class OAuth::DiscoveryTest < ActionDispatch::IntegrationTest
-  test "authorization server metadata advertises PKCE S256, registration and metadata documents" do
+  test "authorization metadata advertises PKCE S256 and registration, not metadata documents" do
     get oauth_authorization_server_path
 
     assert_response :success
@@ -11,7 +11,9 @@ class OAuth::DiscoveryTest < ActionDispatch::IntegrationTest
       body.values_at("authorization_endpoint", "token_endpoint", "registration_endpoint")
     assert_equal [ "S256" ], body["code_challenge_methods_supported"]
     assert_equal %w[ memory:read memory:write ], body["scopes_supported"]
-    assert body["client_id_metadata_document_supported"]
+    # Claude prefers metadata documents when advertised, and claude.ai answers 403 to Fly's
+    # addresses; registration works from anywhere.
+    assert_nil body["client_id_metadata_document_supported"]
   end
 
   test "each account's MCP URL has its own protected resource metadata" do

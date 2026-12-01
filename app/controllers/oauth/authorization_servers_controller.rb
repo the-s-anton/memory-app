@@ -11,8 +11,10 @@ class OAuth::AuthorizationServersController < ActionController::API
       response_types_supported: %w[ code ],
       grant_types_supported: %w[ authorization_code refresh_token ],
       code_challenge_methods_supported: Doorkeeper.config.pkce_code_challenge_methods_supported,
-      token_endpoint_auth_methods_supported: OAuth::Application::TOKEN_ENDPOINT_AUTH_METHODS,
-      client_id_metadata_document_supported: true
+      token_endpoint_auth_methods_supported: OAuth::Application::TOKEN_ENDPOINT_AUTH_METHODS
+      # client_id_metadata_document_supported is left out on purpose: when it's advertised,
+      # Claude sends its claude.ai document URL, and claude.ai answers 403 to Fly's addresses.
+      # Unadvertised, Claude registers instead. Documents still work for clients that send one.
     }
   end
 end
