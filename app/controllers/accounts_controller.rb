@@ -1,15 +1,15 @@
 class AccountsController < ApplicationController
   def new
-    @account = Account.new
+    render inertia: "accounts/new", props: { create_path: accounts_path }
   end
 
   def create
-    @account = Current.user.build_owned_account(account_params)
+    account = Current.user.build_owned_account(account_params)
 
-    if @account.save
-      redirect_to account_root_path(@account)
+    if account.save
+      redirect_to account_root_path(account)
     else
-      render :new, status: :unprocessable_entity
+      redirect_to new_account_path, inertia: { errors: account.errors.to_hash(true) }
     end
   end
 

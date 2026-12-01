@@ -42,7 +42,7 @@ class InvitationAcceptancesControllerTest < ActionDispatch::IntegrationTest
     post invitation_acceptance_path, params: { token: invitation.token }
     assert_redirected_to account_root_path(accounts(:analytical_engine))
     follow_redirect!
-    assert_select "h1", "Analytical Engine"
+    assert_equal "Analytical Engine", inertia.props[:shell][:account][:name]
     assert User.find_by!(email_address: "new@example.com").memberships
       .find_by!(account: accounts(:analytical_engine)).member?
   end

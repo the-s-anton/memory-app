@@ -12,21 +12,20 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
     get account_memories_path(@account)
 
     assert_response :success
-    assert_select "h1", "Memories"
-    assert_select "#memories li a", count: 2
-    assert_select "#memories li:first-child", /Jane Doe.*Jane is CTO at Acme\./m
+    assert_inertia_component "memories/index"
+    assert_equal [ "Jane Doe", "Acme" ], titles
+    assert_equal "Jane is CTO at Acme.", inertia.props[:memories].first[:summary]
   end
 
   test "the memory list pages through older pages" do
     MemoriesController::PAGE_SIZE.times { |index| create_memory("Note #{index}", "Text #{index}.") }
 
     get account_memories_path(@account)
-    assert_select "#memories li", count: MemoriesController::PAGE_SIZE
-    assert_select "a[href=?]", account_memories_path(@account, page: 2), "Next"
+    assert_equal MemoriesController::PAGE_SIZE, titles.size
+    assert_equal account_memories_path(@account, page: 2), inertia.props[:pagination][:next_path]
 
     get account_memories_path(@account, page: 2)
-    assert_select "#memories li", count: 1
-    assert_select "#memories li", /Acme/
+    assert_equal [ "Acme" ], titles
   end
 
   test "the memory list filters by kind" do
@@ -34,12 +33,13 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
 
     get account_memories_path(@account, kind: "company")
 
-    assert_select "#memories li", count: 1
-    assert_select "#memories li", /Acme/
-    assert_select "a[aria-current=page]", /Company/
+    assert_equal [ "Acme" ], titles
+    assert_equal [ "Companies", 1 ], inertia.props[:kind_filters].find { |filter|
+      filter[:current]
+    }.values_at(:label, :count)
 
     get account_memories_path(@account, kind: "unknown")
-    assert_select "#memories li", count: 2
+    assert_equal 2, titles.size
   end
 
   test "a page lists the sources its changes came from" do
@@ -50,7 +50,7 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
 
     get account_memory_path(@account, memories(:acme))
 
-    assert_select "#sources a[href=?]", "https://example.com/acme"
+    assert_equal [ "https://example.com/acme" ], inertia.props[:memory][:sources]
   end
 
   test "a merged page says which page absorbed it" do
@@ -60,8 +60,10 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
     get account_memory_path(@account, duplicate)
 
     assert_response :success
-    assert_select "[role=status]", /Merged into Acme/
-    assert_select "[role=status] a[href=?]", account_memory_path(@account, memories(:acme))
+    assert inertia.props[:memory][:archived]
+    assert_equal({ "title" => "Acme", "path" => account_memory_path(@account, memories(:acme)) },
+      inertia.props[:memory][:merged_into]
+    )
   end
 
   test "searching the account shows ranked results with how each matched, a snippet and links" do
@@ -72,14 +74,14 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
     get account_memories_path(@account, q: "cto")
 
     assert_response :success
-    assert_select "input[name=q][value=cto]"
-    assert_select "#search-results > li", count: 1
-    assert_select "#search-results li a[href=?]", account_memory_path(@account, jane), "Jane Doe"
-    assert_select "#search-results li", /Keyword and meaning/
-    assert_select "#search-results li mark", "CTO"
-    assert_select "#search-results li a[href=?]", account_memory_path(@account, memories(:acme)),
-      "Acme"
-    assert_select "#memories", count: 0
+    assert_inertia_props query: "cto"
+    result = inertia.props[:search][:results].sole
+    assert_equal [ "Jane Doe", account_memory_path(@account, jane) ],
+      result[:memory].values_at(:title, :path)
+    assert_equal "Keyword and meaning", result[:match_label]
+    assert_equal [ "CTO" ], highlights(result)
+    assert_equal [ "Acme" ], result[:neighbours].map { |neighbour| neighbour[:memory][:title] }
+    assert_no_inertia_prop :memories
   end
 
   test "a search snippet highlights only the matched words, not the page's own bold Markdown" do
@@ -88,8 +90,9 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
 
     get account_memories_path(@account, q: "budget")
 
-    assert_select "#search-results li mark", count: 1, text: "budget"
-    assert_select "#search-results li p", /bold\*\* plan sets the budget/
+    result = inertia.props[:search][:results].sole
+    assert_equal [ "budget" ], highlights(result)
+    assert_match "bold** plan sets the", result[:snippet].map { |segment| segment[:text] }.join
   end
 
   test "search says so when only keywords could be searched" do
@@ -98,9 +101,8 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
     get account_memories_path(@account, q: "zeppelin")
 
     assert_response :success
-    assert_select "#search-results", count: 0
-    assert_select "p", /keyword matches only/
-    assert_select "p", /No memory matches/
+    assert inertia.props[:search][:keyword_only]
+    assert_empty inertia.props[:search][:results]
   end
 
   test "a page renders its Markdown, links, backlinks and unresolved links" do
@@ -111,14 +113,20 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
     get account_memory_path(@account, jane)
 
     assert_response :success
-    assert_select "h1", "Jane Doe"
-    assert_select "article a[href=?]", account_memory_path(@account, memories(:acme)), "acme"
-    assert_select "article b", count: 0
-    assert_select "#links", /mentions.*Acme/m
-    assert_select "#unresolved-links", /rails-meetup/
+    assert_inertia_component "memories/show"
+    memory = inertia.props[:memory]
+    assert_equal "Jane Doe", memory[:title]
+    content = Nokogiri::HTML.fragment(memory[:content_html])
+    assert_equal account_memory_path(@account, memories(:acme)), content.at_css("a[href]")["href"]
+    assert_empty content.css("b")
+    assert_equal [ "mentions", "Acme" ], memory[:links].sole.then { |link|
+      [ link[:relation], link[:memory][:title] ]
+    }
+    assert_equal [ "rails-meetup" ], memory[:unresolved_links].map { |link| link[:slug] }
 
     get account_memory_path(@account, memories(:acme))
-    assert_select "#backlinks a[href=?]", account_memory_path(@account, jane), "Jane Doe"
+    assert_equal [ account_memory_path(@account, jane) ],
+      inertia.props[:memory][:backlinks].map { |link| link[:memory][:path] }
   end
 
   test "creating a memory from Markdown" do
@@ -145,7 +153,8 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
     follow_redirect!
 
     assert_response :success
-    assert_select "h1", "New"
+    assert_inertia_component "memories/show"
+    assert_equal "New", inertia.props[:memory][:title]
   end
 
   test "an invalid memory shows what to fix" do
@@ -153,8 +162,9 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
       post account_memories_path(@account), params: { memory: { body: "No frontmatter." } }
     end
 
-    assert_response :unprocessable_entity
-    assert_select "[role=alert]", /Title can't be blank/
+    assert_redirected_to new_account_memory_path(@account)
+    follow_redirect!
+    assert_match "Title can't be blank", inertia.props[:errors][:body]
   end
 
   test "editing a memory submits a web change and keeps the old state as a version" do
@@ -173,9 +183,10 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
     patch account_memory_path(@account, memories(:acme)),
       params: { memory: { body: page("Acme", "The admin password: hunter2") } }
 
-    assert_response :unprocessable_entity
-    assert_select "[role=alert]", /secret/
-    assert_select "textarea", /hunter2/
+    assert_redirected_to edit_account_memory_path(@account, memories(:acme))
+    follow_redirect!
+    assert_inertia_component "memories/editor"
+    assert_match "secret", inertia.props[:errors][:body]
     assert_equal "Acme builds analytical engines.", memories(:acme).reload.summary
   end
 
@@ -208,6 +219,14 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
   end
 
   private
+  def titles
+    inertia.props[:memories].map { |memory| memory[:title] }
+  end
+
+  def highlights(result)
+    result[:snippet].select { |segment| segment[:highlight] }.map { |segment| segment[:text] }
+  end
+
   def page(title, text)
     "---\ntitle: #{title}\nkind: note\n---\n#{text}\n"
   end

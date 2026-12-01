@@ -1,7 +1,0 @@
-<%= form_with url: account_memories_path(Current.account), method: :get, role: "search", class: "mt-6 flex gap-2" do |form| %>
-  <%= form.label :q, "Search memory", class: "sr-only" %>
-  <div class="flex-1">
-    <%= form.search_field :q, value: query, placeholder: "Search by name, keyword or meaning", maxlength: Memory::QUERY_LENGTH_LIMIT, class: ComponentsHelper::FIELD_CLASSES %>
-  </div>
-  <%= form.submit "Search", name: nil, class: ComponentsHelper::SECONDARY_BUTTON_CLASSES %>
-<% end %>

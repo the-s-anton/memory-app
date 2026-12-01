@@ -3,11 +3,14 @@
   "files": {
     "includes": [
       "app/javascript/**",
+      "!app/javascript/components/ui",
+      "!app/javascript/hooks/use-mobile.ts",
       "vite.config.ts",
       "tsconfig.json",
       "config/vite.json",
       "package.json",
-      "biome.json"
+      "biome.json",
+      "components.json"
     ]
   },
   "formatter": {

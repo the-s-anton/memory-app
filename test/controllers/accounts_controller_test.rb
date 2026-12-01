@@ -18,8 +18,10 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
       post accounts_path, params: { account: { name: " " } }
     end
 
-    assert_response :unprocessable_entity
-    assert_select "[role=alert]", /can't be blank/
+    assert_redirected_to new_account_path
+    follow_redirect!
+    assert_inertia_component "accounts/new"
+    assert_equal [ "Name can't be blank" ], inertia.props[:errors][:name]
   end
 
   test "a new account is never personal" do

@@ -10,11 +10,11 @@ class Accounts::SettingsControllerTest < ActionDispatch::IntegrationTest
     get account_settings_path(@account)
 
     assert_response :success
-    assert_select "h1", "Settings"
-    assert_select "#assistant-prompt",
-      text: /#{Regexp.escape(setup_url)}.*#{Regexp.escape(mcp_url)}/m
-    assert_select "button[data-action='clipboard#copy']", "Copy prompt"
-    assert_select "#export a[href=?]", account_download_path(@account)
+    assert_inertia_component "accounts/settings"
+    assert_match(/#{Regexp.escape(setup_url)}.*#{Regexp.escape(mcp_url)}/m,
+      inertia.props[:prompt][:text]
+    )
+    assert_inertia_props download_path: account_download_path(@account)
   end
 
   test "another account's settings can't be opened" do

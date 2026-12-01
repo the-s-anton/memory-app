@@ -27,8 +27,8 @@ Read this once on first orientation, then inspect only the relevant owner and ca
 ## Runtime boundaries
 
 A browser reaches the Rails/Puma web process through Thruster in production.
-Controllers call the owning records. Hotwire uses server-rendered HTML and Stimulus;
-Vite compiles strict TypeScript and Tailwind; Propshaft serves other Rails assets.
+Controllers call the owning records and render React pages through Inertia (public
+pages stay ERB with Stimulus); Vite compiles strict TypeScript, React and Tailwind; Propshaft serves other Rails assets.
 PostgreSQL holds application and Solid adapter tables.
 
 Development uses all three Solid adapters, a separate bin/jobs worker and Letter

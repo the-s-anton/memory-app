@@ -7,7 +7,7 @@ class AccountsTest < ApplicationSystemTestCase
     assert_button "Copied"
     click_on "Sign in with email"
     sign_in_with_emailed_link "linus@example.com"
-    find("button[aria-controls=user-menu]").click
+    click_on "Your menu"
     click_on "Sign out"
 
     sign_in_with_emailed_link "linus@example.com"
@@ -19,7 +19,7 @@ class AccountsTest < ApplicationSystemTestCase
     assert_selector "h1", text: "Kernel"
 
     open_account_switcher
-    assert_selector "#account-switcher a[aria-current=page]", text: "Kernel"
+    assert_selector "[role=menu] a[aria-current=page]", text: "Kernel"
     click_on "Personal"
     assert_selector "h1", text: "Personal"
   end
@@ -30,11 +30,11 @@ class AccountsTest < ApplicationSystemTestCase
     trigger = open_account_switcher
     assert_link "Analytical Engine"
 
-    trigger.send_keys(:escape)
+    find("[role=menu]").send_keys(:escape)
     assert_no_link "Analytical Engine"
-    assert_selector "button[aria-controls=account-switcher][aria-expanded=false]"
-    assert_equal "account-switcher",
-      page.evaluate_script("document.activeElement.getAttribute('aria-controls')")
+    assert_equal "false", trigger["aria-expanded"]
+    assert_equal "Switch account",
+      page.evaluate_script("document.activeElement.getAttribute('aria-label')")
   end
 
   test "the header fits a phone screen" do
@@ -55,15 +55,20 @@ class AccountsTest < ApplicationSystemTestCase
     sign_in users(:ada)
 
     click_on "Theme"
-    click_on "Dark"
+    find("[role=menuitem]", text: "Dark").click
     assert_selector "html[data-theme=dark]"
 
     click_on "Toggle sidebar"
-    assert_selector "[data-sidebar-state=collapsed]"
+    assert_selector "[data-slot=sidebar][data-state=collapsed]"
 
     click_on "Memories"
+    assert_selector "h1", text: "Memories"
     assert_selector "html[data-theme=dark]"
-    assert_selector "[data-sidebar-state=collapsed]"
+    assert_selector "[data-slot=sidebar][data-state=collapsed]"
+
+    visit current_path
+    assert_selector "html[data-theme=dark]"
+    assert_selector "[data-slot=sidebar][data-state=collapsed]"
   end
 
   private
@@ -84,9 +89,9 @@ class AccountsTest < ApplicationSystemTestCase
   end
 
   def open_account_switcher
-    find("button[aria-controls=account-switcher]").tap do |trigger|
+    find("button[aria-label='Switch account']").tap do |trigger|
       trigger.click
-      assert_selector "button[aria-controls=account-switcher][aria-expanded=true]"
+      assert_selector "[role=menu]"
     end
   end
 end

@@ -26,19 +26,23 @@ class Accounts::OverviewsControllerTest < ActionDispatch::IntegrationTest
     get account_root_path(@account)
 
     assert_response :success
-    assert_select "h1", "Personal"
-    assert_select "#stat-pages", /2/
-    assert_select "#stat-merges", /1/
-    assert_select "#stat-sources", /1/
-    assert_select "#stat-maintenance", /about 2 hours ago/
-    assert_select "#recent-changes > li", count: 3
-    assert_select "#recent-changes > li:first-child", /Merged into \[\[acme\]\]/
-    assert_select "#recent-changes", /New person from the conversation/
-    assert_select "#recent-changes", /secret: Looks like a credential/
-    assert_select "#activity-chart rect", count: Memory::Change::ACTIVITY_DAYS
-    assert_select "#connect-assistant code", mcp_url
-    assert_select "turbo-cable-stream-source[signed-stream-name=?]",
-      Turbo::StreamsChannel.signed_stream_name([ @account, :memory ])
+    assert_inertia_component "accounts/overview"
+    assert_equal "Personal", inertia.props[:shell][:account][:name]
+    assert_inertia_props stats: {
+      pages: 2,
+      merged: 1,
+      sources: 1,
+      maintained_ago: "about 2 hours ago"
+    }
+    changes = inertia.props[:recent_changes]
+    assert_equal 3, changes.size
+    assert_match "Merged into [[acme]]", changes.first[:reason]
+    assert_equal [ "New person from the conversation", "secret: Looks like a credential" ],
+      changes.drop(1).map { |change| change[:reason] }.sort
+    assert_equal Memory::Change::ACTIVITY_DAYS, inertia.props[:daily_counts].size
+    assert_equal mcp_url, inertia.props[:prompt][:mcp_url]
+    assert_equal Turbo::StreamsChannel.signed_stream_name([ @account, :memory ]),
+      inertia.props[:shell][:account][:live_stream]
   end
 
   test "an account without memories shows only onboarding, tailored to it" do
@@ -47,10 +51,9 @@ class Accounts::OverviewsControllerTest < ActionDispatch::IntegrationTest
     get account_root_path(accounts(:analytical_engine))
 
     assert_response :success
-    assert_select "#onboarding"
-    assert_select "#stat-pages", count: 0
-    assert_select "#assistant-prompt", text: /Analytical Engine.*team account/m
-    assert_select "#onboarding", /Waiting for the first memory/
+    assert_inertia_component "accounts/onboarding"
+    assert_no_inertia_prop :stats
+    assert_match(/Analytical Engine.*team account/m, inertia.props[:prompt][:text])
   end
 
   test "a personal account's prompt says the memory is just for the person" do
@@ -59,7 +62,7 @@ class Accounts::OverviewsControllerTest < ActionDispatch::IntegrationTest
 
     get account_root_path(accounts(:grace_personal))
 
-    assert_select "#assistant-prompt", text: /personal account/
+    assert_match "personal account", inertia.props[:prompt][:text]
   end
 
   test "the dashboard reads its counts from the account instead of counting pages and sources" do
@@ -70,6 +73,6 @@ class Accounts::OverviewsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_empty queries.grep(/COUNT\(.*FROM "memories"|COUNT\(DISTINCT/)
-    assert_select "#stat-pages", /#{@account.memories.active.count}/
+    assert_equal @account.memories.active.count, inertia.props[:stats][:pages]
   end
 end

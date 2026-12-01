@@ -19,19 +19,22 @@ class Accounts::MaintenancesControllerTest < ActionDispatch::IntegrationTest
     get account_maintenance_path(@account)
 
     assert_response :success
-    assert_select "p", /Last run about 3 hours ago/
-    assert_select "#merges li", /Acme Inc.*merged into.*Acme/m
-    assert_select "#merges a[href=?]", account_memory_path(@account, memories(:acme))
-    assert_select "#pair-decisions li", /Distinct.*A framework, not a language/m
-    assert_select "#pair-decisions a[href=?]", account_memory_path(@account, rails)
+    assert_inertia_component "accounts/maintenance"
+    assert_inertia_props maintained_ago: "about 3 hours ago"
+    merge = inertia.props[:merges].sole
+    assert_equal [ "Acme Inc", account_memory_path(@account, memories(:acme)) ],
+      [ merge[:memory][:title], merge[:survivor][:path] ]
+    decision = inertia.props[:decisions].sole
+    assert_equal [ "Distinct", "A framework, not a language" ],
+      decision.values_at(:outcome_label, :reason)
+    assert_equal account_memory_path(@account, rails), decision[:memory][:path]
   end
 
   test "maintenance before its first run says so" do
     get account_maintenance_path(@account)
 
     assert_response :success
-    assert_select "p", /hasn't run yet/
-    assert_select "#merges", count: 0
+    assert_inertia_props maintained_ago: nil, merges: []
   end
 
   private

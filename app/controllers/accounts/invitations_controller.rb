@@ -4,24 +4,40 @@ class Accounts::InvitationsController < ApplicationController
   before_action :require_owner, only: %i[ create destroy ]
 
   def index
-    @memberships = Current.account.memberships.includes(:user).order(:created_at)
-    if Current.membership.owner?
-      @invitations = Current.account.invitations.pending.order(:created_at)
-    end
-    @invitation ||= Current.account.invitations.build
+    account = Current.account
+    owner = Current.membership.owner?
+    render inertia: "accounts/members", props: {
+      personal: account.personal?,
+      owner: owner,
+      members: account.memberships.includes(:user).order(:created_at).map do |membership|
+        {
+          id: membership.id,
+          email_address: membership.user.email_address,
+          initials: membership.user.email_address.first(2).upcase,
+          role: membership.owner? ? "Owner" : "Member"
+        }
+      end,
+      invitations: (owner ? account.invitations.pending.order(:created_at) : []).map do |invitation|
+        {
+          id: invitation.id,
+          email_address: invitation.email_address,
+          withdraw_path: account_invitation_path(account, invitation)
+        }
+      end,
+      create_path: account_invitations_path(account),
+      expires_in: helpers.distance_of_time_in_words(Account::Invitation::EXPIRES_IN)
+    }
   end
 
   def create
-    @invitation = Current.account.invitations.build(inviter: Current.membership,
-      **invitation_params
-    )
+    invitation = Current.account.invitations.build(inviter: Current.membership, **invitation_params)
 
-    if @invitation.save
+    if invitation.save
       redirect_to account_invitations_path(Current.account),
-        notice: "Invitation sent to #{@invitation.email_address}."
+        notice: "Invitation sent to #{invitation.email_address}."
     else
-      index
-      render :index, status: :unprocessable_entity
+      redirect_to account_invitations_path(Current.account),
+        inertia: { errors: invitation.errors.to_hash(true) }
     end
   end
 

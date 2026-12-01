@@ -1,8 +1,0 @@
-<% content_for :title, "New memory" %>
-<% breadcrumb "Memories", account_memories_path(Current.account) %>
-<% breadcrumb "New memory" %>
-
-<section class="w-full max-w-3xl py-6 md:py-8">
-  <h1 class="<%= ComponentsHelper::PAGE_TITLE_CLASSES %>">New memory</h1>
-  <div class="mt-8"><%= render "form", memory: @memory %></div>
-</section>

@@ -12,7 +12,11 @@
     "verbatimModuleSyntax": true,
     "noUncheckedIndexedAccess": true,
     "noFallthroughCasesInSwitch": true,
-    "noUncheckedSideEffectImports": true
+    "noUncheckedSideEffectImports": true,
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": ["./app/javascript/*"]
+    }
   },
-  "include": ["app/javascript/**/*.ts", "vite.config.ts"]
+  "include": ["app/javascript/**/*.ts", "app/javascript/**/*.tsx", "vite.config.ts"]
 }

@@ -88,3 +88,5 @@ gem "mcp", "~> 1.12"
 gem "rubyzip", "~> 3.7"
 
 gem "pagy", "~> 43.8"
+
+gem "inertia_rails", "~> 3.24"

@@ -1,14 +1,12 @@
 class Accounts::OverviewsController < ApplicationController
   include AccountScoped
 
-  RECENT_CHANGES = 8
-
   def show
     # Until the first page arrives there is nothing to show; the page refreshes live when it does.
-    return render :onboarding unless Current.account.onboarded?
-
-    @daily_counts = Current.account.memory_changes.daily_counts
-    @recent_changes = Current.account.memory_changes.newest_first.includes(:memory, :version)
-      .limit(RECENT_CHANGES)
+    if Current.account.onboarded?
+      render inertia: "accounts/overview", props: helpers.overview_props(Current.account)
+    else
+      render inertia: "accounts/onboarding", props: helpers.prompt_props(Current.account)
+    end
   end
 end

@@ -10,8 +10,6 @@
     <%= csp_meta_tag %>
 
     <%= yield :head %>
-    <%= turbo_refresh_method_tag :morph %>
-    <%= turbo_refresh_scroll_tag :preserve %>
 
     <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
     <%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
@@ -26,26 +24,8 @@
   </head>
 
   <body class="min-h-svh">
-    <% if authenticated? %>
-      <% if Current.account %>
-        <%= turbo_stream_from Current.account, :memory %>
-      <% end %>
-      <div class="group/sidebar-wrapper flex min-h-svh w-full" data-controller="sidebar"
-        data-sidebar-cookie-value="<%= LayoutHelper::SIDEBAR_COOKIE %>"
-        data-sidebar-state="<%= sidebar_state %>" data-sidebar-mobile="closed"
-        data-action="keydown.meta+b@window->sidebar#toggle keydown.ctrl+b@window->sidebar#toggle keydown.esc->sidebar#closeMobile">
-        <%= render "layouts/sidebar" %>
-        <div class="relative flex w-full min-w-0 flex-1 flex-col bg-background">
-          <%= render "layouts/header" %>
-          <main class="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 pb-12 md:px-6">
-            <%= yield %>
-          </main>
-        </div>
-      </div>
-    <% else %>
-      <main class="mx-auto flex w-full max-w-5xl px-4 sm:px-6">
-        <%= yield %>
-      </main>
-    <% end %>
+    <main class="mx-auto flex w-full max-w-5xl px-4 sm:px-6">
+      <%= yield %>
+    </main>
   </body>
 </html>

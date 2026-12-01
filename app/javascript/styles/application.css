@@ -1,8 +1,12 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 @source "../../views";
 @source "../../helpers";
+@source "../components";
+@source "../pages";
+@source "../layouts";
 
 /*
  * The Web Design System (shadcn/ui new-york-v4, Neutral theme) as Tailwind tokens.
@@ -20,17 +24,6 @@
     }
   }
 }
-
-/* The sidebar shell (layouts/_sidebar): collapsed to icons on desktop, a sheet on phones. */
-@custom-variant sidebar-collapsed {
-  @media (width >= 48rem) {
-    &:is([data-sidebar-state="collapsed"] *) {
-      @slot;
-    }
-  }
-}
-/* :is, not :where, so these win over the md: widths they refine. */
-@custom-variant sidebar-open (&:is([data-sidebar-mobile="open"] *));
 
 :root {
   --radius: 0.625rem;

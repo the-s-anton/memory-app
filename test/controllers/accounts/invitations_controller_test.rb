@@ -13,9 +13,12 @@ class Accounts::InvitationsControllerTest < ActionDispatch::IntegrationTest
     get account_invitations_path(@account)
 
     assert_response :success
-    assert_select "#members li", /ada@example\.com.*Owner/m
-    assert_select "#invitations li", /grace@example\.com/
-    assert_select "form[action=?]", account_invitations_path(@account)
+    assert_inertia_component "accounts/members"
+    assert_inertia_props owner: true, create_path: account_invitations_path(@account)
+    assert_includes members, [ "ada@example.com", "Owner" ]
+    assert_equal [ "grace@example.com" ], inertia.props[:invitations].map { |invitation|
+      invitation[:email_address]
+    }
   end
 
   test "an owner invites by email" do
@@ -38,8 +41,9 @@ class Accounts::InvitationsControllerTest < ActionDispatch::IntegrationTest
     post account_invitations_path(@account),
       params: { account_invitation: { email_address: "ada@example.com" } }
 
-    assert_response :unprocessable_entity
-    assert_select "[role=alert]", /already belongs to a member/
+    assert_redirected_to account_invitations_path(@account)
+    follow_redirect!
+    assert_match "already belongs to a member", inertia.props[:errors][:email_address].sole
   end
 
   test "an owner withdraws a pending invitation" do
@@ -57,9 +61,8 @@ class Accounts::InvitationsControllerTest < ActionDispatch::IntegrationTest
 
     get account_invitations_path(@account)
     assert_response :success
-    assert_select "#members li", count: 2
-    assert_select "#invitations", count: 0
-    assert_select "form[action=?]", account_invitations_path(@account), count: 0
+    assert_equal 2, members.size
+    assert_inertia_props owner: false, invitations: []
 
     post account_invitations_path(@account),
       params: { account_invitation: { email_address: "new@example.com" } }
@@ -75,7 +78,11 @@ class Accounts::InvitationsControllerTest < ActionDispatch::IntegrationTest
     get account_invitations_path(accounts(:ada_personal))
 
     assert_response :success
-    assert_select "p", /Personal accounts can't have other members/
-    assert_select "form[action=?]", account_invitations_path(accounts(:ada_personal)), count: 0
+    assert_inertia_props personal: true
+  end
+
+  private
+  def members
+    inertia.props[:members].map { |member| member.values_at(:email_address, :role) }
   end
 end

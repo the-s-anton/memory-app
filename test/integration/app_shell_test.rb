@@ -18,30 +18,23 @@ class AppShellTest < ActionDispatch::IntegrationTest
 
   test "the sidebar stays collapsed across pages and live refreshes once collapsed" do
     get account_root_path(@account)
-    assert_select "[data-sidebar-state=expanded]"
+    assert_equal true, inertia.props[:shell][:sidebar_open]
 
-    cookies[LayoutHelper::SIDEBAR_COOKIE] = "collapsed"
+    cookies[LayoutHelper::SIDEBAR_COOKIE] = "false"
     get account_memories_path(@account)
-    assert_select "[data-sidebar-state=collapsed]"
+    assert_equal false, inertia.props[:shell][:sidebar_open]
   end
 
-  test "the sidebar leads to settings and the person's menu signs out" do
+  test "the shell leads to the account's pages and the person's menu signs out" do
     get account_root_path(@account)
 
-    assert_select "nav[aria-label=Main] a[href=?]", account_settings_path(@account),
-      text: "Settings"
-    assert_select "nav[aria-label=Main] a", text: "Download all", count: 0
-    assert_select "#user-menu", text: /#{users(:ada).email_address}/
-    assert_select "#user-menu form[action=?]", session_path
-  end
-
-  test "the header names where the person is" do
-    get account_memory_path(@account, memories(:acme))
-
-    assert_select "nav[aria-label=Breadcrumb]" do
-      assert_select "a[href=?]", account_root_path(@account), text: "Personal"
-      assert_select "a[href=?]", account_memories_path(@account), text: "Memories"
-      assert_select "[aria-current=page]", text: memories(:acme).title
-    end
+    shell = inertia.props[:shell]
+    assert_equal users(:ada).email_address, shell[:user][:email_address]
+    assert_equal session_path, shell[:sign_out_path]
+    assert_equal account_settings_path(@account), shell[:account][:paths][:settings]
+    assert_nil shell[:account][:paths][:members], "a personal account has no members page"
+    assert_equal({ "Personal" => true, "Analytical Engine" => false },
+      shell[:accounts].to_h { |account| account.values_at(:name, :current) }
+    )
   end
 end

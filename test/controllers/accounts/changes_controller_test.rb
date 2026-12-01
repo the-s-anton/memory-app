@@ -18,24 +18,27 @@ class Accounts::ChangesControllerTest < ActionDispatch::IntegrationTest
     get account_changes_path(@account)
 
     assert_response :success
-    assert_select "#changes > li", count: 2
-    assert_select "#changes > li:first-child", /Rejected.*secret: Looks like a credential/m
-    assert_select "#changes > li:last-child", /Applied.*Added the founding year/m
-    assert_select "#changes a[href=?]", account_memory_path(@account, memories(:acme))
-    assert_select "#changes a[href=?]", "https://example.com/acme"
+    assert_inertia_component "accounts/activity"
+    rejected, applied = inertia.props[:changes]
+    assert_equal [ "Rejected", "secret: Looks like a credential" ],
+      rejected.values_at(:status_label, :reason)
+    assert_equal [ "Applied", "Added the founding year" ], applied.values_at(:status_label, :reason)
+    assert_equal account_memory_path(@account, memories(:acme)), applied[:memory][:path]
+    assert_equal "https://example.com/acme", applied[:source_url]
   end
 
   test "activity filters by status and origin" do
     get account_changes_path(@account, status: "rejected")
-    assert_select "#changes > li", count: 1
-    assert_select "#changes", /secret/
+    assert_equal [ "secret: Looks like a credential" ], reasons
+    assert_equal "rejected", inertia.props[:status_filters].find { |filter|
+      filter[:current]
+    }[:value]
 
     get account_changes_path(@account, origin: "web")
-    assert_select "#changes > li", count: 1
-    assert_select "#changes", /founding year/
+    assert_equal [ "Added the founding year" ], reasons
 
     get account_changes_path(@account, origin: "unknown")
-    assert_select "#changes > li", count: 2
+    assert_equal 2, reasons.size
   end
 
   test "activity pages through older changes" do
@@ -46,18 +49,23 @@ class Accounts::ChangesControllerTest < ActionDispatch::IntegrationTest
     end
 
     get account_changes_path(@account)
-    assert_select "#changes > li", count: Accounts::ChangesController::PAGE_SIZE
-    assert_select "#changes", { count: 0, text: /founding year/ }
-    assert_select "a[href=?]", account_changes_path(@account, page: 2), "Older"
+    assert_equal Accounts::ChangesController::PAGE_SIZE, reasons.size
+    assert_not_includes reasons, "Added the founding year"
+    assert_equal account_changes_path(@account, page: 2), inertia.props[:pagination][:next_path]
 
     get account_changes_path(@account, page: 2)
-    assert_select "#changes > li", count: 2
-    assert_select "#changes", /founding year/
+    assert_equal 2, reasons.size
+    assert_includes reasons, "Added the founding year"
   end
 
   test "another account's activity is not found" do
     get account_changes_path(accounts(:grace_personal))
 
     assert_response :not_found
+  end
+
+  private
+  def reasons
+    inertia.props[:changes].map { |change| change[:reason] }
   end
 end

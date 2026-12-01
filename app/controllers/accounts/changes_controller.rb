@@ -12,6 +12,30 @@ class Accounts::ChangesController < ApplicationController
     changes = changes.where(origin: @origin) if @origin
     # Unfiltered, the account's counter cache saves counting every change.
     count = Current.account.memory_changes_count unless @status || @origin
-    @pagy, @changes = pagy(changes, limit: PAGE_SIZE, count:)
+    pagy, changes = pagy(changes, limit: PAGE_SIZE, count:)
+
+    render inertia: "accounts/activity", props: {
+      changes: changes.map { |change| helpers.change_props(change) },
+      pagination: helpers.pagination_props(pagy),
+      status_filters: filters(:status, [ nil, *Memory::Change.statuses.keys ]) do |status|
+        status&.humanize || "All"
+      end,
+      origin_filters: filters(:origin, [ nil, *Memory::Change.origins.keys ]) do |origin|
+        origin ? MemoriesHelper::CHANGE_ORIGIN_NAMES.fetch(origin) : "Everywhere"
+      end
+    }
+  end
+
+  private
+  def filters(name, values)
+    selected = { status: @status, origin: @origin }
+    values.map do |value|
+      {
+        value: value,
+        label: yield(value),
+        current: selected[name] == value,
+        path: account_changes_path(Current.account, **selected, name => value)
+      }
+    end
   end
 end

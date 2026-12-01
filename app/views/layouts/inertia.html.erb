@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="<%= theme %>">
+  <head>
+    <title><%= Rails.configuration.x.product_name %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="application-name" content="<%= Rails.configuration.x.product_name %>">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+
+    <link rel="icon" href="/icon.png" type="image/png">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon.png">
+
+    <%= vite_client_tag %>
+    <%= vite_react_refresh_tag %>
+    <%= vite_stylesheet_tag "application" %>
+    <%= vite_typescript_tag "inertia.tsx" %>
+  </head>
+
+  <body class="min-h-svh">
+    <%= yield %>
+  </body>
+</html>

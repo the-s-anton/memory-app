@@ -7,7 +7,7 @@ class AccountAccessTest < ActionDispatch::IntegrationTest
     get account_root_path(accounts(:analytical_engine))
 
     assert_response :success
-    assert_select "h1", "Analytical Engine"
+    assert_equal "Analytical Engine", inertia.props[:shell][:account][:name]
   end
 
   test "another account's pages are not found" do

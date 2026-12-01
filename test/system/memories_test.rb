@@ -20,9 +20,21 @@ class MemoriesTest < ApplicationSystemTestCase
     click_on "See what changed"
     assert_selector "del", text: "Jane is CTO at [[acme]]."
     click_on "Restore this version"
+    within("[role=alertdialog]") { click_on "Restore" }
 
     assert_text "Version restored."
     assert_text "Jane is CTO at"
+  end
+
+  test "a rejected edit shows the rule and keeps what was typed" do
+    sign_in users(:ada)
+    visit edit_account_memory_path(accounts(:ada_personal), memories(:acme))
+
+    fill_in "Markdown", with: "---\ntitle: Acme\nkind: company\n---\nThe admin password: hunter2\n"
+    click_on "Save memory"
+
+    assert_text "secret"
+    assert_field "Markdown", with: /hunter2/
   end
 
   test "search the account and open the index" do
@@ -30,8 +42,7 @@ class MemoriesTest < ApplicationSystemTestCase
     stub_embeddings("engines" => synthetic_vector(1))
     sign_in users(:ada)
 
-    fill_in "Search memory", with: "engines"
-    click_on "Search"
+    find("#sidebar-search").set("engines\n")
 
     within "#search-results" do
       assert_selector "mark", text: "engines"

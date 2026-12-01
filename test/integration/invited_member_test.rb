@@ -30,7 +30,9 @@ class InvitedMemberTest < ActionDispatch::IntegrationTest
     assert membership.member?
 
     get account_memories_path(@work, q: "engine")
-    assert_select "#search-results li", /Roadmap/
+    assert_includes inertia.props[:search][:results].map { |result|
+      result[:memory][:title]
+    }, "Roadmap"
 
     get account_root_path(accounts(:ada_personal))
     assert_response :not_found

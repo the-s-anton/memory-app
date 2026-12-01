@@ -2,6 +2,8 @@ class MemoryIndexesController < ApplicationController
   include AccountScoped
 
   def show
-    @index = Memory.index_for(Current.account)
+    render inertia: "memories/index_text", props: helpers.prompt_props(Current.account).merge(
+      index: Memory.index_for(Current.account), limit: Memory::INDEX_LIMIT
+    )
   end
 end

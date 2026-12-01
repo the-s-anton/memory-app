@@ -14,6 +14,9 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   end
   Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeOriginReset)
 
+  # Icon buttons in the design system are named by aria-label.
+  Capybara.enable_aria_label = true
+
   driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1000 ] do |options|
     options.binary = ENV["CHROME_BIN"] if ENV["CHROME_BIN"]
   end

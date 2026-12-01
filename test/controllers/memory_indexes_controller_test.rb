@@ -9,14 +9,14 @@ class MemoryIndexesControllerTest < ActionDispatch::IntegrationTest
     get account_memory_index_path(accounts(:ada_personal))
 
     assert_response :success
-    assert_select "pre", "acme · company · Acme · Acme builds analytical engines."
+    assert_inertia_props index: "acme · company · Acme · Acme builds analytical engines."
   end
 
   test "the index shows the person-wide connector URL and this account's own" do
     get account_memory_index_path(accounts(:analytical_engine))
 
-    assert_select "#connector code", mcp_url
-    assert_select "#connector details code", account_mcp_url(accounts(:analytical_engine))
+    assert_equal [ mcp_url, account_mcp_url(accounts(:analytical_engine)) ],
+      inertia.props[:prompt].values_at(:mcp_url, :account_mcp_url)
   end
 
   test "another person's account index is not found" do
