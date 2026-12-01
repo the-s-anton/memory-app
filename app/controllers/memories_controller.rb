@@ -13,7 +13,10 @@ class MemoriesController < ApplicationController
       @kind = params[:kind].presence_in(Memory.kinds.keys)
       memories = Current.account.memories.active.recently_updated
       memories = memories.where(kind: @kind) if @kind
-      @pagy, @memories = pagy(memories, limit: PAGE_SIZE)
+      count = @kind ? Current.account.memory_kind_counts.fetch(@kind,
+        0
+      ) : Current.account.memories_count
+      @pagy, @memories = pagy(memories, limit: PAGE_SIZE, count:)
     end
   end
 

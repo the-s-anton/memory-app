@@ -10,6 +10,8 @@ class Accounts::ChangesController < ApplicationController
     changes = Current.account.memory_changes.newest_first.includes(:memory, :version)
     changes = changes.where(status: @status) if @status
     changes = changes.where(origin: @origin) if @origin
-    @pagy, @changes = pagy(changes, limit: PAGE_SIZE)
+    # Unfiltered, the account's counter cache saves counting every change.
+    count = Current.account.memory_changes_count unless @status || @origin
+    @pagy, @changes = pagy(changes, limit: PAGE_SIZE, count:)
   end
 end

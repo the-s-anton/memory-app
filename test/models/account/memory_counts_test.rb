@@ -1,0 +1,51 @@
+require "test_helper"
+
+class Account::MemoryCountsTest < ActiveSupport::TestCase
+  setup do
+    @account = accounts(:ada_personal)
+    @account.recount_memories
+    @account.recount_memory_sources
+  end
+
+  test "pages are counted by kind as they are written, merged and archived" do
+    kinds = @account.reload.memory_kind_counts.dup
+    merged = @account.merged_memories_count
+
+    jane = write("Jane Doe", "person")
+    assert_equal kinds.fetch("person", 0) + 1, @account.reload.memory_kind_counts["person"]
+    assert_equal @account.memories.active.count, @account.memories_count
+
+    jane.merge_into(write("Jane D.", "person"), origin: :maintenance)
+    assert_equal kinds.fetch("person", 0) + 1, @account.reload.memory_kind_counts["person"]
+    assert_equal merged + 1, @account.merged_memories_count
+  end
+
+  test "sources count each distinct link that an applied change came from" do
+    sources = @account.reload.memory_sources_count
+    jane = write("Jane Doe", "person")
+
+    2.times do
+      @account.memory_changes.create!(origin: :mcp, memory: jane, kind: :edit, status: :applied,
+        markdown: jane.body, source_url: "https://example.com/jane-#{sources}"
+      )
+    end
+    @account.memory_changes.create!(origin: :mcp, status: :rejected, markdown: "x",
+      source_url: "https://example.com/rejected"
+    )
+
+    assert_equal sources + 1, @account.reload.memory_sources_count
+  end
+
+  test "changes are counted as they are recorded" do
+    assert_difference -> { @account.reload.memory_changes_count } => 1 do
+      @account.memory_changes.create!(origin: :mcp, status: :rejected, markdown: "x")
+    end
+  end
+
+  private
+  def write(title, kind)
+    @account.memories.create!(creator: memberships(:ada_personal),
+      body: "---\ntitle: #{title}\nkind: #{kind}\n---\n#{title}.\n"
+    )
+  end
+end

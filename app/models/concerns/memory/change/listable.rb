@@ -7,6 +7,7 @@ module Memory::Change::Listable
   included do
     scope :with_source, -> { where.not(source_url: nil) }
 
+    after_commit -> { account.recount_memory_sources }, if: :new_applied_source?
     after_commit { account.refresh_open_pages }
   end
 
@@ -17,5 +18,10 @@ module Memory::Change::Listable
       counts = where(created_at: days.first.beginning_of_day..).group("date(created_at)").count
       days.index_with { |day| counts.fetch(day, 0) }
     end
+  end
+
+  private
+  def new_applied_source?
+    applied? && source_url? && (previously_new_record? || saved_change_to_status?)
   end
 end

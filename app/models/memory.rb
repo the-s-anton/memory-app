@@ -24,6 +24,7 @@ class Memory < ApplicationRecord
   scope :recently_updated, -> { order(updated_at: :desc, id: :desc) }
 
   after_create -> { account.onboard }
+  after_commit -> { account.recount_memories }, if: :counted_change?
 
   def to_param
     slug
@@ -31,5 +32,11 @@ class Memory < ApplicationRecord
 
   def filename
     "#{slug}.md"
+  end
+
+  private
+  def counted_change?
+    destroyed? || previously_new_record? || saved_change_to_status? || saved_change_to_kind? ||
+      saved_change_to_merged_into_id?
   end
 end

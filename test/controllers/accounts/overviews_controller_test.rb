@@ -61,4 +61,15 @@ class Accounts::OverviewsControllerTest < ActionDispatch::IntegrationTest
 
     assert_select "#assistant-prompt", text: /personal account/
   end
+
+  test "the dashboard reads its counts from the account instead of counting pages and sources" do
+    queries = []
+    counter = ->(*, payload) { queries << payload[:sql] }
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
+      get account_root_path(@account)
+    end
+
+    assert_empty queries.grep(/COUNT\(.*FROM "memories"|COUNT\(DISTINCT/)
+    assert_select "#stat-pages", /#{@account.memories.active.count}/
+  end
 end

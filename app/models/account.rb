@@ -1,4 +1,6 @@
 class Account < ApplicationRecord
+  include MemoryCounts
+
   PERSONAL_NAME = "Personal"
 
   normalizes :name, with: ->(name) { name.strip }

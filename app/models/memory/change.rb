@@ -37,7 +37,7 @@ class Memory::Change < ApplicationRecord
   enum :kind, KINDS, prefix: true, validate: { allow_nil: true }
   enum :status, STATUSES, default: :pending, validate: true
 
-  belongs_to :account
+  belongs_to :account, counter_cache: :memory_changes_count
   belongs_to :memory, optional: true
   belongs_to :submitted_by, class_name: "Membership", optional: true
 

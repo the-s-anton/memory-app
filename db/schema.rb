@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_192504) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_193718) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -37,6 +37,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_192504) do
     t.datetime "updated_at", null: false
     t.datetime "memories_maintained_at"
     t.datetime "onboarded_at"
+    t.jsonb "memory_kind_counts", default: {}, null: false
+    t.integer "merged_memories_count", default: 0, null: false
+    t.integer "memory_sources_count", default: 0, null: false
+    t.integer "memory_changes_count", default: 0, null: false
   end
 
   create_table "active_storage_attachments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -128,6 +132,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_192504) do
     t.string "model"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["account_id", "created_at"], name: "index_memory_changes_on_account_id_and_created_at"
     t.index ["account_id", "status"], name: "index_memory_changes_on_account_id_and_status"
     t.index ["memory_id"], name: "index_memory_changes_on_memory_id"
     t.index ["submitted_by_id"], name: "index_memory_changes_on_submitted_by_id"

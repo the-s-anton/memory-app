@@ -2,11 +2,13 @@ ada_personal:
   name: Personal
   personal: true
   onboarded_at: <%= 1.week.ago.to_fs(:db) %>
+  memory_kind_counts: { company: 1 }
 
 grace_personal:
   name: Personal
   personal: true
   onboarded_at: <%= 1.week.ago.to_fs(:db) %>
+  memory_kind_counts: { note: 1 }
 
 analytical_engine:
   name: Analytical Engine

@@ -16,13 +16,13 @@
 
   <div class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
     <%= render "accounts/overviews/stat", id: "stat-pages", label: "Pages",
-          value: number_with_delimiter(@kind_counts.values.sum),
+          value: number_with_delimiter(Current.account.memories_count),
           note: "Active pages your assistants can read" %>
     <%= render "accounts/overviews/stat", id: "stat-sources", label: "Sources",
-          value: number_with_delimiter(@source_count),
+          value: number_with_delimiter(Current.account.memory_sources_count),
           note: "Links that changes were taken from" %>
     <%= render "accounts/overviews/stat", id: "stat-merges", label: "Merged duplicates",
-          value: number_with_delimiter(@merge_count),
+          value: number_with_delimiter(Current.account.merged_memories_count),
           note: "Pages folded into another page" %>
     <%= render "accounts/overviews/stat", id: "stat-maintenance", label: "Last maintenance",
           value: Current.account.memories_maintained_at ? "#{time_ago_in_words(Current.account.memories_maintained_at)} ago" : "Not yet",
@@ -52,7 +52,7 @@
           <li>
             <%= link_to account_memories_path(Current.account, kind: kind), class: "#{ComponentsHelper::SECONDARY_BUTTON_CLASSES} h-8 px-3" do %>
               <span><%= kind.humanize.pluralize %></span>
-              <span class="text-muted-foreground tabular-nums"><%= number_with_delimiter(@kind_counts.fetch(kind, 0)) %></span>
+              <span class="text-muted-foreground tabular-nums"><%= number_with_delimiter(Current.account.memory_kind_counts.fetch(kind, 0)) %></span>
             <% end %>
           </li>
         <% end %>
