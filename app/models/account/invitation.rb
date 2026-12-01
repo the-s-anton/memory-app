@@ -14,16 +14,16 @@ class Account::Invitation < ApplicationRecord
 
   after_create_commit :deliver
 
-  def self.accept(token)
+  # The invitee signs in (or up) by magic link first: the link lives for days and gets
+  # forwarded, so it never proves the address or starts a session on its own.
+  def self.accept(token, user)
     transaction do
-      pending.lock.find_by(token: token)&.accept
+      pending.lock.find_by(token: token, email_address: user.email_address)&.accept(user)
     end
   end
 
-  # Signs up the invitee on first use, like MagicLink#consume: the link proves the address.
-  def accept
-    User.find_or_create_by!(email_address: email_address).tap do |user|
-      account.memberships.find_or_create_by!(user: user)
+  def accept(user)
+    account.memberships.find_or_create_by!(user: user).tap do
       update!(accepted_at: Time.current)
     end
   end

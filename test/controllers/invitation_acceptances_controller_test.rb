@@ -15,18 +15,36 @@ class InvitationAcceptancesControllerTest < ActionDispatch::IntegrationTest
       @invitation.token
   end
 
-  test "accepting signs a new invitee up and opens the account" do
+  test "a forwarded link signs no one in: a new invitee proves the address by sign-in link" do
     invitation = accounts(:analytical_engine).invitations.create!(
       inviter: memberships(:ada_analytical_engine), email_address: "new@example.com"
     )
 
     post invitation_acceptance_path, params: { token: invitation.token }
 
+    assert_redirected_to new_magic_link_path
+    assert_equal "Sign in as new@example.com to join Analytical Engine.", flash[:notice]
+    assert_nil cookies[:session_id]
+    assert_not User.exists?(email_address: "new@example.com")
+    assert_nil invitation.reload.accepted_at
+  end
+
+  test "a new invitee signs up by sign-in link, then joins" do
+    invitation = accounts(:analytical_engine).invitations.create!(
+      inviter: memberships(:ada_analytical_engine), email_address: "new@example.com"
+    )
+    post invitation_acceptance_path, params: { token: invitation.token }
+
+    post magic_links_path, params: { magic_link: { email_address: "new@example.com" } }
+    post session_path, params: { token: MagicLink.find_by!(email_address: "new@example.com").token }
+    assert_redirected_to invitation_acceptance_url(token: invitation.token)
+
+    post invitation_acceptance_path, params: { token: invitation.token }
     assert_redirected_to account_root_path(accounts(:analytical_engine))
-    assert cookies[:session_id]
     follow_redirect!
-    assert_response :success
     assert_select "h1", "Analytical Engine"
+    assert User.find_by!(email_address: "new@example.com").memberships
+      .find_by!(account: accounts(:analytical_engine)).member?
   end
 
   test "an existing person signs in first: the invitation link never opens their accounts" do

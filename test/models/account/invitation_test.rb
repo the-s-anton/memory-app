@@ -41,30 +41,28 @@ class Account::InvitationTest < ActiveSupport::TestCase
     assert_includes invitation.errors[:email_address], "already belongs to a member"
   end
 
-  test "accepting makes the invitee a member once, signing up a new person" do
-    invitation = @account.invitations.create!(inviter: @owner, email_address: "new@example.com")
+  test "accepting makes the signed-in invitee a member once, leaving their other accounts" do
+    invitation = account_invitations(:grace_to_analytical_engine)
 
-    user = Account::Invitation.accept(invitation.token)
-
-    assert_equal "new@example.com", user.email_address
-    assert user.memberships.find_by!(account: @account).member?
+    assert Account::Invitation.accept(invitation.token, users(:grace)).member?
+    assert_equal [ accounts(:analytical_engine), accounts(:grace_personal) ].sort_by(&:id),
+      users(:grace).accounts.sort_by(&:id)
     assert invitation.reload.accepted_at
-    assert_nil Account::Invitation.accept(invitation.token)
+    assert_nil Account::Invitation.accept(invitation.token, users(:grace))
   end
 
-  test "accepting adds an existing person without touching their other accounts" do
-    user = Account::Invitation.accept(account_invitations(:grace_to_analytical_engine).token)
+  test "only the invited address can accept" do
+    invitation = account_invitations(:grace_to_analytical_engine)
 
-    assert_equal users(:grace), user
-    assert_equal [ accounts(:analytical_engine), accounts(:grace_personal) ].sort_by(&:id),
-      user.accounts.sort_by(&:id)
+    assert_nil Account::Invitation.accept(invitation.token, users(:ada))
+    assert_nil invitation.reload.accepted_at
   end
 
   test "an expired invitation can't be accepted" do
     invitation = account_invitations(:grace_to_analytical_engine)
     invitation.update_columns(created_at: (Account::Invitation::EXPIRES_IN + 1.minute).ago)
 
-    assert_nil Account::Invitation.accept(invitation.token)
+    assert_nil Account::Invitation.accept(invitation.token, users(:grace))
     assert_not users(:grace).accounts.include?(@account)
   end
 end

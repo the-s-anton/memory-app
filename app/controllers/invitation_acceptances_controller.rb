@@ -5,14 +5,13 @@ class InvitationAcceptancesController < ApplicationController
   }
 
   before_action :set_invitation
-  before_action :refuse_someone_else, :require_existing_invitee_to_sign_in, only: :create
+  before_action :require_invitee_to_sign_in, :refuse_someone_else, only: :create
 
   def show
   end
 
   def create
-    if user = Account::Invitation.accept(@invitation.token)
-      start_new_session_for user unless authenticated?
+    if Account::Invitation.accept(@invitation.token, Current.user)
       redirect_to account_root_path(@invitation.account)
     else
       redirect_expired
@@ -31,12 +30,12 @@ class InvitationAcceptancesController < ApplicationController
   end
 
   def refuse_someone_else
-    head :forbidden if authenticated? && !@invitation.for?(Current.user)
+    head :forbidden unless @invitation.for?(Current.user)
   end
 
-  # The link lives for days, unlike a sign-in link, so it only ever signs up a new person.
-  def require_existing_invitee_to_sign_in
-    if !authenticated? && User.exists?(email_address: @invitation.email_address)
+  # Signing in (or up) by magic link proves the address; a forwarded invitation can't.
+  def require_invitee_to_sign_in
+    unless authenticated?
       session[:return_to_after_authenticating] = invitation_acceptance_url(token: @invitation.token)
       redirect_to new_magic_link_path,
         notice: "Sign in as #{@invitation.email_address} to join #{@invitation.account.name}."
