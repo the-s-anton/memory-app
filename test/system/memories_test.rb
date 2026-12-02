@@ -39,7 +39,6 @@ class MemoriesTest < ApplicationSystemTestCase
 
     within "#search-results" do
       assert_selector "mark", text: "engines"
-      assert_text "Keyword and meaning"
     end
 
     click_on "Clear search"

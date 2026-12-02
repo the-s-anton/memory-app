@@ -234,7 +234,7 @@ class Memory::ChangeTest < ActiveSupport::TestCase
 
     assert_requested(:post, "https://api.openai.com/v1/responses") do |request|
       prompt = JSON.parse(request.body).dig("input", 0, "content")
-      prompt.include?(%(submitted_by="ada" via="an assistant over MCP"))
+      prompt.include?(%(submitted_by="ada" via="an assistant"))
     end
   end
 

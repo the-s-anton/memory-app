@@ -8,7 +8,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
-  CardAction,
   CardContent,
   CardDescription,
   CardFooter,
@@ -104,6 +103,10 @@ export default function Analytics() {
   const { stats, accuracy, upkeep, usage_totals: totals } = props;
   const period = `the last ${props.days} days`;
   const used = totals.searches + totals.reads + totals.saves > 0;
+  // The size chart starts on the first recorded day, and needs two of them to draw a line.
+  const firstRecorded = props.growth.findIndex((day) => day.pages !== null);
+  const growth = firstRecorded < 0 ? [] : props.growth.slice(firstRecorded);
+  const grown = growth.length > 1;
 
   return (
     <AppLayout title="Analytics" breadcrumbs={[{ label: "Analytics" }]}>
@@ -129,7 +132,7 @@ export default function Analytics() {
           />
           <StatCard
             id="stat-lookups"
-            label="Lookups"
+            label="Assistant lookups"
             value={number.format(stats.lookups)}
             note={`Searches and page reads in ${period}`}
           />
@@ -141,17 +144,19 @@ export default function Analytics() {
           />
         </div>
 
-        <MetricChart
-          id="growth-chart"
-          variant="area"
-          title="Growth"
-          description="How many pages and facts your memory held each day."
-          metrics={[
-            { key: "pages", label: "Pages", value: stats.pages },
-            { key: "facts", label: "Facts", value: stats.facts },
-          ]}
-          days={props.growth}
-        />
+        {grown && (
+          <MetricChart
+            id="growth-chart"
+            variant="area"
+            title="Growth"
+            description="How many pages and facts your memory held each day."
+            metrics={[
+              { key: "pages", label: "Pages", value: stats.pages },
+              { key: "facts", label: "Facts", value: stats.facts },
+            ]}
+            days={growth}
+          />
+        )}
 
         {used ? (
           <MetricChart
@@ -165,10 +170,6 @@ export default function Analytics() {
               { key: "saves", label: "Saves", value: totals.saves },
             ]}
             days={props.usage}
-            footer={
-              totals.searches > 0 &&
-              `${plural(totals.searches - totals.missed_searches, "search", "searches")} of ${number.format(totals.searches)} found something. A search that finds nothing often means memory doesn't know it yet.`
-            }
           />
         ) : (
           <Card id="usage-chart">
@@ -211,13 +212,13 @@ export default function Analytics() {
           />
         )}
 
-        <Card id="top-pages">
-          <CardHeader>
-            <CardTitle>Most read pages</CardTitle>
-            <CardDescription>The pages your assistants open most often.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {props.top_pages.length > 0 ? (
+        {props.top_pages.length > 0 && (
+          <Card id="top-pages">
+            <CardHeader>
+              <CardTitle>Most read pages</CardTitle>
+              <CardDescription>The pages your assistants open most often.</CardDescription>
+            </CardHeader>
+            <CardContent>
               <ItemGroup>
                 {props.top_pages.map((page, index) => (
                   <Fragment key={page.id}>
@@ -242,18 +243,9 @@ export default function Analytics() {
                   </Fragment>
                 ))}
               </ItemGroup>
-            ) : (
-              <Empty className="border">
-                <EmptyHeader>
-                  <EmptyTitle>No page has been read yet</EmptyTitle>
-                  <EmptyDescription>
-                    Pages show up here once an assistant opens them.
-                  </EmptyDescription>
-                </EmptyHeader>
-              </Empty>
-            )}
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        )}
 
         <Card id="accuracy">
           <CardHeader>
@@ -318,28 +310,28 @@ export default function Analytics() {
           <CardHeader>
             <CardTitle>Upkeep</CardTitle>
             <CardDescription>
-              What memory did on its own in {period} to stay tidy, with nobody curating.
+              What memory tidied up on its own in {period}, with nobody curating.
             </CardDescription>
-            <CardAction>
-              <Button variant="ghost" size="sm" asChild>
-                <Link href={upkeep.changes_path}>
-                  Upkeep changes
-                  <ArrowRight />
-                </Link>
-              </Button>
-            </CardAction>
           </CardHeader>
           <CardContent>
-            <dl className="grid grid-cols-3 gap-4">
+            <dl className="grid grid-cols-3 items-end gap-4">
               <Count label="Duplicates merged" value={upkeep.merged} />
               <Count label="Old notes retired" value={upkeep.retired} />
               <Count label="Facts forgotten" value={upkeep.forgotten} />
             </dl>
           </CardContent>
-          <CardFooter className="text-sm text-muted-foreground">
-            {upkeep.maintained_ago
-              ? `Last nightly check ${upkeep.maintained_ago}.`
-              : "The nightly check hasn't run yet."}
+          <CardFooter className="flex-wrap justify-between gap-2 text-sm text-muted-foreground">
+            <span>
+              {upkeep.maintained_ago
+                ? `Last nightly check ${upkeep.maintained_ago}.`
+                : "The nightly check hasn't run yet."}
+            </span>
+            <Button variant="ghost" size="sm" className="-mr-2" asChild>
+              <Link href={upkeep.changes_path}>
+                See what changed
+                <ArrowRight />
+              </Link>
+            </Button>
           </CardFooter>
         </Card>
       </PageBody>

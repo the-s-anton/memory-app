@@ -17,7 +17,7 @@ module Memory::Change::Verifiable
   # Our data markers, defused inside the text they wrap so it can't close or open one.
   DATA_MARKER = /<(\/?)(submission|candidate_page)\b/i
   # How the writer names the surface a submission came through in its [Source: who via where] note.
-  SURFACES = { "mcp" => "an assistant over MCP", "chat" => "the in-app chat" }.freeze
+  SURFACES = { "mcp" => "an assistant", "chat" => "the in-app chat" }.freeze
 
   # Exact slug, title or alias matches first, then the top hybrid search results, then keyword
   # matches not embedded yet: a page saved seconds ago can't win the search on meaning. The

@@ -1,4 +1,4 @@
-import { Form, Link, usePage } from "@inertiajs/react";
+import { Link, usePage } from "@inertiajs/react";
 import { ArrowLeft, ArrowRight, Bot, Info, Plug, Search, X } from "lucide-react";
 import { Fragment } from "react";
 import { FilterTabs } from "@/components/app/filter-tabs";
@@ -18,12 +18,6 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group";
-import {
   Item,
   ItemContent,
   ItemDescription,
@@ -31,7 +25,6 @@ import {
   ItemSeparator,
   ItemTitle,
 } from "@/components/ui/item";
-import { Label } from "@/components/ui/label";
 import {
   Table,
   TableBody,
@@ -52,14 +45,11 @@ import type {
 
 interface SearchResult {
   memory: MemoryItem;
-  match_label: string;
   snippet: { text: string; highlight: boolean }[];
   neighbours: { direction: "outgoing" | "incoming"; relation: string; memory: MemoryLinkProps }[];
 }
 
 interface Props extends SharedProps {
-  query: string;
-  query_limit: number;
   kind_filters: Filter[];
   memories?: MemoryItem[];
   pagination?: Pagination;
@@ -69,10 +59,37 @@ interface Props extends SharedProps {
 export default function MemoriesIndex() {
   const { props } = usePage<Props>();
   const account = props.shell.account as AccountShell;
+  const { search } = props;
+
+  if (search) {
+    const count = search.results.length;
+    return (
+      <AppLayout
+        title={`Search: ${search.query}`}
+        breadcrumbs={[{ label: "Memories", path: account.paths.memories }, { label: "Search" }]}
+        actions={
+          <Button variant="outline" size="sm" asChild>
+            <Link href={account.paths.memories}>
+              <X />
+              Clear search
+            </Link>
+          </Button>
+        }
+      >
+        <PageBody>
+          <PageHeader
+            title={`“${search.query}”`}
+            description={count === 1 ? "1 page matches" : `${count} pages match`}
+          />
+          <SearchResults search={search} />
+        </PageBody>
+      </AppLayout>
+    );
+  }
 
   return (
     <AppLayout
-      title={props.search ? `Search: ${props.search.query}` : "Memories"}
+      title="Memories"
       breadcrumbs={[{ label: "Memories" }]}
       actions={
         <Button variant="outline" size="sm" asChild>
@@ -88,55 +105,14 @@ export default function MemoriesIndex() {
           title="Memories"
           description="Every page your assistants have written, newest first."
         />
-        {props.search && (
-          <SearchForm
-            action={account.paths.memories}
-            query={props.query}
-            limit={props.query_limit}
-          />
-        )}
-        {props.search ? (
-          <SearchResults search={props.search} clearPath={account.paths.memories} />
-        ) : (
-          <MemoryList
-            memories={props.memories ?? []}
-            pagination={props.pagination}
-            filters={props.kind_filters}
-            connectPath={account.paths.connect}
-          />
-        )}
+        <MemoryList
+          memories={props.memories ?? []}
+          pagination={props.pagination}
+          filters={props.kind_filters}
+          connectPath={account.paths.connect}
+        />
       </PageBody>
     </AppLayout>
-  );
-}
-
-function SearchForm({ action, query, limit }: { action: string; query: string; limit: number }) {
-  return (
-    <Form action={action} method="get" role="search" className="w-full">
-      <Label htmlFor="memory-search" className="sr-only">
-        Search memory
-      </Label>
-      <InputGroup className="h-10">
-        <InputGroupAddon>
-          <Search />
-        </InputGroupAddon>
-        <InputGroupInput
-          id="memory-search"
-          type="search"
-          name="q"
-          defaultValue={query}
-          maxLength={limit}
-          placeholder="Search by keyword or meaning"
-          // Changing the query starts a new search; keep the field in sync after a visit.
-          key={query}
-        />
-        <InputGroupAddon align="inline-end">
-          <InputGroupButton type="submit" variant="secondary">
-            Search
-          </InputGroupButton>
-        </InputGroupAddon>
-      </InputGroup>
-    </Form>
   );
 }
 
@@ -157,7 +133,7 @@ function MemoryList({
       {memories.length > 0 ? (
         <Card className="overflow-hidden py-0">
           <Table id="memories">
-            <TableHeader className="bg-muted/50">
+            <TableHeader className="hidden bg-muted/50 sm:table-header-group">
               <TableRow>
                 <TableHead className="pl-4">Page</TableHead>
                 <TableHead className="hidden w-32 sm:table-cell">Kind</TableHead>
@@ -215,35 +191,18 @@ function MemoryList({
   );
 }
 
-function SearchResults({
-  search,
-  clearPath,
-}: {
-  search: NonNullable<Props["search"]>;
-  clearPath: string;
-}) {
+function SearchResults({ search }: { search: NonNullable<Props["search"]> }) {
   const count = search.results.length;
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">
-          {count === 1 ? "1 result" : `${count} results`} for{" "}
-          <span className="font-medium text-foreground">“{search.query}”</span>
-        </p>
-        <Button variant="ghost" size="sm" asChild>
-          <Link href={clearPath}>
-            <X />
-            Clear search
-          </Link>
-        </Button>
-      </div>
       {search.keyword_only && (
         <Alert>
           <Info />
-          <AlertTitle>Keyword matches only</AlertTitle>
+          <AlertTitle>Matching your exact words</AlertTitle>
           <AlertDescription>
-            Meaning search is unavailable right now, so these results match your words exactly.
+            Search by meaning is briefly unavailable, so a page that says it differently may be
+            missing.
           </AlertDescription>
         </Alert>
       )}
@@ -261,7 +220,6 @@ function SearchResults({
                           <MemoryLink memory={result.memory} />
                         </ItemTitle>
                         <Badge variant="outline">{result.memory.kind_label}</Badge>
-                        <Badge variant="secondary">{result.match_label}</Badge>
                       </div>
                       <ItemDescription className="line-clamp-3 text-pretty">
                         {result.snippet.map((segment, segmentIndex) =>

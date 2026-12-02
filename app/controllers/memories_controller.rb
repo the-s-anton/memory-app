@@ -59,8 +59,6 @@ class MemoriesController < ApplicationController
   def index_props(kind = nil)
     account = Current.account
     {
-      query: params[:q].to_s,
-      query_limit: Memory::QUERY_LENGTH_LIMIT,
       kind_filters: [ nil, *Memory.kinds.keys ].map do |value|
         {
           value: value,

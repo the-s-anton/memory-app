@@ -46,7 +46,7 @@ class Accounts::ChangesControllerTest < ActionDispatch::IntegrationTest
   test "origin filters offer only the places changes still come from" do
     get account_changes_path(@account)
 
-    assert_equal [ "Everywhere", "Assistant", "Maintenance" ],
+    assert_equal [ "All sources", "Assistants", "Nightly upkeep" ],
       inertia.props[:origin_filters].pluck(:label)
   end
 

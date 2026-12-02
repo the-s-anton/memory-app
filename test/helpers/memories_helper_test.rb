@@ -54,4 +54,16 @@ class MemoriesHelperTest < ActionView::TestCase
 
     assert_match(/\Aworks at /, html.at_css("li").text)
   end
+
+  test "a search snippet reads as plain text, not Markdown" do
+    hit = "#{Memory::HIGHLIGHT_START}acme#{Memory::HIGHLIGHT_STOP}"
+    snippet = "funding] Quillstone raised a Series A. ([source](https://example.com/q)) " \
+      "## Relations - works_at #{hit} ## Timeline - **2026-11-24** Joined [[acme]]."
+
+    segments = snippet_segments(snippet)
+
+    assert_equal "Quillstone raised a Series A. Relations: works at acme. " \
+      "Timeline: 2026-11-24 Joined acme.", segments.pluck(:text).join
+    assert_equal [ "acme" ], segments.select { it[:highlight] }.pluck(:text)
+  end
 end

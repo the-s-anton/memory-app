@@ -74,13 +74,12 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
     get account_memories_path(@account, q: "cto")
 
     assert_response :success
-    assert_inertia_props query: "cto"
+    assert_equal "cto", inertia.props[:search][:query]
     results = inertia.props[:search][:results]
     assert_equal [ "Jane Doe", "Acme" ], results.map { |each| each[:memory][:title] }
     result = results.first
     assert_equal [ "Jane Doe", account_memory_path(@account, jane) ],
       result[:memory].values_at(:title, :path)
-    assert_equal "Keyword and meaning", result[:match_label]
     assert_equal [ "CTO" ], highlights(result)
     assert_equal [ "Acme" ], result[:neighbours].map { |neighbour| neighbour[:memory][:title] }
     assert_no_inertia_prop :memories
@@ -94,7 +93,7 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
 
     result = inertia.props[:search][:results].sole
     assert_equal [ "budget" ], highlights(result)
-    assert_match "bold** plan sets the", result[:snippet].map { |segment| segment[:text] }.join
+    assert_match "bold plan sets the", result[:snippet].map { |segment| segment[:text] }.join
   end
 
   test "search says so when only keywords could be searched" do

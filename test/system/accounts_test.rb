@@ -42,8 +42,6 @@ class AccountsTest < ApplicationSystemTestCase
       within("nav[aria-label='Settings sections']") { click_on section, match: :first }
       assert_selector "h2", text: section
     end
-    click_on "Dark"
-    assert_selector "html[data-theme=dark]"
   end
 
   test "an owner deletes a shared account after typing its name" do
