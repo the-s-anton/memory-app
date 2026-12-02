@@ -40,6 +40,12 @@ Stripe's own [Dashboard basics](https://docs.stripe.com/dashboard/basics) and
    the full content width; reading (a memory or skill page) and forms (Settings, a new account)
    use a narrower measure. Rows stay one line where possible and truncate with the full text a
    click away.
-11. **Products erode as they grow.** After every change, walk the main journeys (open Home,
+   From tablets up the content panel is a fixed frame and only its content scrolls; phones
+   scroll the page.
+11. **Quiet elevation.** Resting surfaces (cards, the content panel, buttons) are separated by
+   borders with at most a faint edge shadow in light and none in dark; only what floats
+   (menus, popovers, dialogs) gets a soft lift. Shadows come from the theme's `--shadow-*`
+   tokens, never per component.
+12. **Products erode as they grow.** After every change, walk the main journeys (open Home,
    find a page, read it, check its history, check what was turned away) on phone, tablet and
    desktop, light and dark.

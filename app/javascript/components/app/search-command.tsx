@@ -130,7 +130,7 @@ export function SearchCommand({
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
-          className="top-1/4 translate-y-0 overflow-hidden p-0"
+          className="top-1/6 translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-2xl"
           showCloseButton={false}
         >
           <DialogHeader className="sr-only">
@@ -139,14 +139,18 @@ export function SearchCommand({
               Find a page or a skill by its name or what it says.
             </DialogDescription>
           </DialogHeader>
-          <Command shouldFilter={false} className="**:data-[slot=command-input-wrapper]:h-12">
+          <Command
+            shouldFilter={false}
+            className="**:data-[slot=command-group]:p-2 **:data-[slot=command-input-wrapper]:h-14 **:data-[slot=command-input-wrapper]:px-4 **:data-[slot=command-item]:gap-3 **:data-[slot=command-item]:rounded-md **:data-[slot=command-item]:px-3 **:data-[slot=command-item]:py-2.5"
+          >
             <CommandInput
               value={query}
               onValueChange={setQuery}
               placeholder="Search pages and skills…"
               aria-label="Search memory"
+              className="h-14 text-base"
             />
-            <CommandList id="search-suggestions">
+            <CommandList id="search-suggestions" className="max-h-80 sm:max-h-112">
               {loading && pages === null ? (
                 <div className="flex justify-center py-6" role="status" aria-label="Searching">
                   <Spinner />
@@ -159,16 +163,11 @@ export function SearchCommand({
               {pages && pages.length > 0 && (
                 <CommandGroup heading={trimmed ? "Pages" : "Recently updated"}>
                   {pages.map((page) => (
-                    <CommandItem
-                      key={page.id}
-                      value={page.id}
-                      onSelect={() => visit(page.path)}
-                      className="gap-3"
-                    >
+                    <CommandItem key={page.id} value={page.id} onSelect={() => visit(page.path)}>
                       <FileText className="text-muted-foreground" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-medium">{page.title}</p>
-                        <p className="truncate text-xs text-muted-foreground">{page.summary}</p>
+                        <p className="truncate text-muted-foreground">{page.summary}</p>
                       </div>
                       <span className="shrink-0 text-xs text-muted-foreground">
                         {page.kind_label}
@@ -184,14 +183,11 @@ export function SearchCommand({
                       key={skill.path}
                       value={skill.path}
                       onSelect={() => visit(skill.path)}
-                      className="gap-3"
                     >
                       <ListChecks className="text-muted-foreground" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-medium">{skill.name}</p>
-                        <p className="truncate text-xs text-muted-foreground">
-                          {skill.description}
-                        </p>
+                        <p className="truncate text-muted-foreground">{skill.description}</p>
                       </div>
                       <span className="shrink-0 text-xs text-muted-foreground">
                         {skill.category_label}
@@ -205,7 +201,6 @@ export function SearchCommand({
                   <CommandItem
                     value="search-everything"
                     onSelect={() => visit(withQuery(searchPath, trimmed))}
-                    className="gap-3"
                   >
                     <Search className="text-muted-foreground" />
                     <span className="truncate">Search everything for “{trimmed}”</span>
