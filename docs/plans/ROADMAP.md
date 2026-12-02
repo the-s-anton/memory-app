@@ -11,7 +11,7 @@ Every version of the product lives in this one repository and one Claude project
 | Version | Plan files | Status |
 | --- | --- | --- |
 | v1: core memory | `memory-v1-tech-plan.md`, `memory-v1-build-tasks.md` | Current: built on main, waiting for the production deploy and pilot |
-| v2: connectors | `memory-v2-tech-plan.md`, `memory-v2-build-tasks.md` | Draft, awaiting Anton's approval; build only after approval and pilot evidence |
+| v2: connectors | `memory-v2-tech-plan.md`, `memory-v2-build-tasks.md` | Draft (revised 2026-12-02), awaiting Anton's approval |
 
 To work on a version, read its two plan files. To switch the current version, change the Status column; only Anton approves that change.
 
@@ -21,7 +21,7 @@ To work on a version, read its two plan files. To switch the current version, ch
 
 ## Next
 
-- **v2: connectors (drafted 2026-12-01, awaiting approval).** `memory-v2-tech-plan.md`, `memory-v2-build-tasks.md`. A member connects their own Google account (Gmail, Calendar, Drive, read-only) inside one memory account; assistants search and read it on demand with that person's token; nothing is stored; only what the person saves becomes memory. The plan recommends starting only once the pilot shows people need it beyond their assistant's built-in connectors, and calling Google directly instead of through Composio.
+- **v2: connectors (drafted 2026-12-01, revised 2026-12-02, awaiting approval).** `memory-v2-tech-plan.md`, `memory-v2-build-tasks.md`. A person connects their Google accounts (several allowed; Gmail, Calendar with calendar choice, Drive; read-only) once in Settings, and every assistant on their memory connection searches them on demand with the person's tokens; nothing is stored; only what the person saves becomes memory. Three fixed connector tools (search across all accounts in one call, read one item in pages, list) whatever the number of connections, with capped answers, modelled on Composio's Tool Router. Why (Anton, 2026-12-02): people using Claude and ChatGPT together would otherwise connect everything twice, and neither handles several Google accounts or calendars well. The plan recommends calling Google directly instead of through Composio.
 - Pilot feedback decides the rest. Add items here only after real usage shows they are needed.
 
 ## How a new stage starts
