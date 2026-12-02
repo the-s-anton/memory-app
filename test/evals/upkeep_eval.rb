@@ -4,7 +4,8 @@
 # assistant saves that arrive out of order. Deletes the account at the end.
 # Needs the production providers (embeddings, merger and writer models):
 #   fly console -a <app> --vm-memory 1024 -C "bin/rails runner test/evals/upkeep_eval.rb"
-set = YAML.load_file(Rails.root.join("test/evals/upkeep/corpus.yml"))
+# UPKEEP_CORPUS points at another corpus file, e.g. one copied onto a release without it.
+set = YAML.load_file(ENV.fetch("UPKEEP_CORPUS") { Rails.root.join("test/evals/upkeep/corpus.yml") })
 corpus, saves = set.values_at("pages", "out_of_order_saves")
 clock = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
 user = User.create!(email_address: "upkeep-eval-#{SecureRandom.hex(4)}@example.com")
