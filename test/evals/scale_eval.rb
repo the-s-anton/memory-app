@@ -100,6 +100,9 @@ if phase.in?(%w[ score all ])
   end
 
   threads = Integer(ENV.fetch("SCALE_CLIENTS", 8))
+  if ActiveRecord::Base.connection_pool.size < threads
+    abort "Run with RAILS_MAX_THREADS=#{threads} or more so every client gets a connection"
+  end
   queue = Queue.new
   questions.each { queue << it.fetch("question") }
   latencies = Concurrent::Array.new
