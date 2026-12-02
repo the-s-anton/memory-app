@@ -28,7 +28,8 @@ Rails.application.routes.draw do
       resource :profile, only: :show
     end
     resources :changes, only: :index, module: :accounts
-    resource :maintenance, only: :show, module: :accounts
+    # Typing-ahead in the search dialog: page titles and words, no model calls.
+    resources :suggestions, only: :index, module: :accounts
     resource :analytics, only: :show, module: :accounts
 
     # Read-only: assistants write memory over MCP; people read it and its history here.

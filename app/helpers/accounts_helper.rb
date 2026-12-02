@@ -1,26 +1,18 @@
 # Props for the account's pages: the overview, and the assistant setup (onboarding, settings).
 module AccountsHelper
   RECENT_CHANGES = 5
+  RECENT_PAGES = 5
 
+  # The homepage: what changed lately. Growth, use and accuracy live on Analytics.
   def overview_props(account)
     changes = account.memory_changes.newest_first.includes(:memory, :version).limit(RECENT_CHANGES)
+    pages = account.memories.active.recently_updated.limit(RECENT_PAGES)
     {
       stats: {
         pages: account.memories_count,
-        sources: account.memory_sources_count,
-        merged: account.merged_memories_count,
         maintained_ago: (time_ago(account.memories_maintained_at) if account.memories_maintained_at)
       },
-      kind_counts: Memory.kinds.keys.map do |kind|
-        {
-          kind: kind,
-          label: kind.humanize.pluralize,
-          count: account.memory_kind_counts.fetch(kind, 0),
-          path: account_memories_path(account, kind: kind)
-        }
-      end,
-      activity_days: Memory::Change::ACTIVITY_DAYS,
-      daily_counts: daily_count_props(account.memory_changes.daily_counts),
+      recent_pages: pages.map { |memory| memory_item_props(memory) },
       recent_changes: changes.map { |change| change_props(change) }
     }
   end

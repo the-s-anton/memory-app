@@ -78,7 +78,7 @@ module AnalyticsHelper
         **analytics.outcomes.slice(:merged, :retired, :forgotten),
         maintained_ago:
           (time_ago(account.memories_maintained_at) if account.memories_maintained_at?),
-        maintenance_path: account_maintenance_path(account)
+        changes_path: account_changes_path(account, origin: "maintenance")
       }
     }
   end

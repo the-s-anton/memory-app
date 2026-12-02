@@ -29,19 +29,16 @@ class Accounts::OverviewsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_inertia_component "accounts/overview"
     assert_equal "Personal", inertia.props[:shell][:account][:name]
-    assert_inertia_props stats: {
-      pages: 2,
-      merged: 1,
-      sources: 1,
-      maintained_ago: "about 2 hours ago"
-    }
+    assert_equal({ "pages" => 2, "maintained_ago" => "about 2 hours ago" }, inertia.props[:stats])
+    assert_equal [ "Jane Doe", "Acme" ], inertia.props[:recent_pages].map { |page| page[:title] },
+      "recently updated pages, newest first"
     changes = inertia.props[:recent_changes]
     assert_equal 3, changes.size
     assert_equal "Merged into acme", changes.first[:reason],
       "references read as plain words outside a page"
     assert_equal [ "New person from the conversation", "secret: Looks like a credential" ],
       changes.drop(1).map { |change| change[:reason] }.sort
-    assert_equal Memory::Change::ACTIVITY_DAYS, inertia.props[:daily_counts].size
+    assert_no_inertia_prop :daily_counts, "the chart lives on Analytics"
     assert_equal Turbo::StreamsChannel.signed_stream_name([ @account, :memory ]),
       inertia.props[:shell][:account][:live_stream]
   end
