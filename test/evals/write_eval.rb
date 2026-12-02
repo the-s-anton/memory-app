@@ -9,7 +9,12 @@ MemoryWriterAgent.prepend(Module.new do
   define_method(:ask) do |*arguments, **options, &block|
     super(*arguments, **options, &block).tap do |response|
       tokens = response.tokens # ruby_llm 2.x: input excludes cached prompt tokens
-      calls << { input: tokens.input.to_i + tokens.cache_read.to_i, output: tokens.output.to_i }
+      # The prompt's own size too (characters / 4), as a check on the provider's input count.
+      calls << {
+        input: tokens.input.to_i + tokens.cache_read.to_i,
+        output: tokens.output.to_i,
+        prompt: arguments.first.to_s.length / 4
+      }
     end
   end
 end
@@ -88,7 +93,8 @@ begin
       expect: :atlas
     },
     { text: "---\ntitle: Atlas\n---\nAtlas ships to beta on 2027-02-01.", expect: :atlas },
-    { text: "Jane Doe prefers written updates over meetings.", expect: :jane },
+    # A repeat may be declined or applied, as long as the page doesn't change.
+    { text: "Jane Doe prefers written updates over meetings.", expect: :unchanged, page: :jane },
     {
       text: "Acme moved its headquarters from Lisbon to Austin in 2026.",
       expect: :acme,
@@ -98,7 +104,9 @@ begin
   ]
 
   rows = saves.map do |save|
-    page_chars = pages[save[:expect]]&.reload&.body&.length
+    target = pages[save[:page] || save[:expect]]&.reload
+    body_before = target&.body
+    page_chars = body_before&.length
     before = calls.size
     started = clock.()
     change = account.memory_changes.submit(origin: :mcp, submitted_by: membership,
@@ -109,6 +117,7 @@ begin
     landed = case save[:expect]
     when :reject then change.rejected?
     when :create then change.applied? && change.kind == "create"
+    when :unchanged then target.reload.body == body_before && !change.pending?
     else
       change.applied? && change.memory == pages[save[:expect]] &&
         (save[:check].nil? || save[:check].(change.memory.reload))
@@ -124,6 +133,7 @@ begin
       seconds:,
       page_chars:,
       input: tokens.sum { it[:input] },
+      prompt: tokens.sum { it[:prompt] },
       output: tokens.sum { it[:output] }
     }
   end
@@ -135,9 +145,10 @@ begin
 
   puts "Write eval: #{rows.size} saves, Jane's page #{pages[:jane].body.length} characters"
   rows.each do |row|
-    puts format("%s %-62s %-8s %-6s %-14s in %5d out %4d %4.1fs  %s", row[:ok] ? "ok  " : "MISS",
-      row[:text].truncate(62), row[:status], row[:kind].to_s, row[:slug].to_s, row[:input],
-      row[:output], row[:seconds], row[:reason].to_s.truncate(90)
+    puts format("%s %-62s %-8s %-6s %-14s in %5d prompt ~%5d out %4d %4.1fs  %s",
+      row[:ok] ? "ok  " : "MISS", row[:text].truncate(62), row[:status], row[:kind].to_s,
+      row[:slug].to_s, row[:input], row[:prompt], row[:output], row[:seconds],
+      row[:reason].to_s.truncate(90)
     )
   end
   puts "Landed right: #{rows.count { it[:ok] }}/#{rows.size}"
