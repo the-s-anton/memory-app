@@ -2,16 +2,18 @@
 
 Source of truth for what v1 builds. Exported from the planning doc on 2026-11-30. Build order lives in `memory-v1-build-tasks.md`.
 
+**Status (2026-12-02):** all eight milestones are built on main. Decisions made since are dated lines in `ROADMAP.md`; where this text and a later ROADMAP decision differ, the decision wins. The biggest changes: one MCP connection per person, the in-app chat removed, a read-only React (Inertia) web app, skills, and the jolts.xyz domain.
 
-v1 is one Rails app: a **shared memory** of Markdown pages with simple typed links, searched by keyword and by meaning, and reachable from Claude, ChatGPT or any MCP client through **one MCP connector per person** that reaches every account they belong to (changed 2026-12-01 from one connector per account; see ROADMAP). Connectors to Gmail, Calendar and other tools are **deferred to v2**; people keep using their assistant's built-in connectors alongside our memory. Final version for the build agent, November 30, 2026.
 
-Architecture (diagram in the planning doc): Claude, ChatGPT and other MCP clients (one connector per account) and the web app (chat, memory, history, account switcher) both go through the Rails app, which resolves the account from the URL and checks it against the session or the MCP token. Inside one account: search (keyword + semantic, fused) reads memory; every write goes through the write checks (validate, verify, version) before it reaches memory; nightly maintenance reads memory and submits merges and link fixes through the same checks.
+v1 is one Rails app: a **shared memory** of Markdown pages with simple typed links, searched by keyword and by meaning, and reachable from Claude, ChatGPT or any MCP client through **one MCP connector per person** that reaches every account they belong to (changed 2026-12-01 from one connector per account; see ROADMAP). Connectors to Gmail, Calendar and other tools are **not in v1** (a v2 draft was shelved on 2026-12-02 and lives in `archive/`); people keep using their assistant's built-in connectors alongside our memory. Final version for the build agent, November 30, 2026.
+
+Architecture (diagram in the planning doc): Claude, ChatGPT and other MCP clients (one connection per person at `/mcp`) and the web app (read-only memory, history, activity, analytics, skills, settings) both go through the Rails app, which resolves the account from the URL and checks it against the session or the MCP token. Inside one account: search (keyword + semantic, fused) reads memory; every write goes through the write checks (validate, verify, version) before it reaches memory; nightly maintenance reads memory and submits merges and link fixes through the same checks.
 
 Assistants and the web app go through the same three memory tools and the same authorization rule. Every write passes the automated checks and leaves a version behind.
 
 ## v1 scope and principles
 
-**What v1 does.** A person signs up, gets a personal account, can create or join other accounts (for example a work account), and adds the app as a connector in Claude or ChatGPT once. From then on the assistant can search the memory of every account they belong to, read pages with their links, and save new memories, which are checked and applied automatically. The web app adds a chat, a memory browser with page history, and an account switcher.
+**What v1 does.** A person signs up, gets a personal account, can create or join other accounts (for example a work account), and adds the app as a connector in Claude or ChatGPT once. From then on the assistant can search the memory of every account they belong to, read pages with their links, and save new memories, which are checked and applied automatically. The web app is a reader: a memory browser with page history, activity, analytics, skills and settings, and an account switcher. Only assistants write memory (2026-12-02).
 
 **Principles**
 
@@ -22,7 +24,7 @@ Assistants and the web app go through the same three memory tools and the same a
 5. **Sources are links.** Facts and timeline lines carry a source: a Markdown link when there is a URL, a short `[Source: ...]` note when someone just said it.
 6. **Links, not a graph engine.** One `memory_links` table, five relation types, parsed from the Markdown with a regex. One hop of neighbours in results; no traversal.
 7. **Keyword and meaning.** Every search runs Postgres full-text search and pgvector and fuses the lists. An index of all pages is available up front.
-8. **No connectors in v1.** Claude and ChatGPT already connect to Gmail, Calendar and Drive; ours come back in v2 if users need more.
+8. **No connectors in v1.** Claude and ChatGPT already connect to Gmail, Calendar and Drive. The v2 connectors draft is shelved (`archive/`).
 9. **Follow the docs.** RubyLLM's Rails guide, the official MCP Ruby SDK, Doorkeeper, neighbor and the starter's AGENTS.md, as written, before anything custom.
 
 **What we take from GBrain, and what we leave**
@@ -50,7 +52,7 @@ Build on the rails-starter as it is: Rails 8.1.4, Ruby 4.0.6, PostgreSQL, Solid 
 
 ParadeDB's `pg_search` Postgres extension (BM25 ranking) is not available on Fly Managed Postgres; built-in full-text search and `pg_trgm` are. The `pg_search` Ruby gem was used until 2026-12-01 and removed: its ranking subquery ignores the caller's scope, so every search read every account's pages.
 
-**RubyLLM, per its Rails guide (what's left in the starter):**
+**RubyLLM, per its Rails guide (what's left in the starter):** steps 1 to 4 set up the in-app chat, which was removed on 2026-12-01; they stay as history.
 
 1. Add `belongs_to :account` and `belongs_to :membership` to `Chat`, plus a `reply_error` column. Don't add a content presence validation to `Message`: streaming and tool-call messages can be empty.
 2. Turn on message broadcasting (`config.broadcast_messages = true`) and render chats with `turbo_stream_from @chat` and one partial per role.
@@ -324,18 +326,7 @@ The server also publishes a short prompt for assistants: read the index first; s
 
 ## In-app chat
 
-The web app's chat is a thin RubyLLM setup with the same three memory operations as the MCP tools, so behaviour matches what people see in Claude or ChatGPT.
-
-- `Accounts::ChatsController` creates chats through `Current.account` with `Current.membership`; `Chats::MessagesController#create` calls `chat.ask_later(...)` and enqueues `Chats::ReplyJob`.
-- The job loads the chat through `MemoryAgent`, so its instructions and tools are restored, completes with broadcasting, and re-enqueues while the chat is still running.
-- `MemoryAgent`'s tools live under `app/tools/memory_agent/` (separate from the MCP tool classes) and call the same model methods: index and search, get, and create.
-- Messages stream in through `turbo_stream_from @chat` with one partial per role, as the RubyLLM Rails guide shows.
-- Failures set `reply_error` and render in place; rate limits and outages retry, bad requests are discarded.
-- "Remember this" in chat makes the agent call create; the reply says whether it was applied and to which page.
-
-**As built in milestone 5.** Chats belong to one membership and are private to it; the account comes from the membership. `ChatsController` (index, create, show) sits beside `MemoriesController` under `/accounts/:account_id/chats`, and `Chats::MessagesController#create` adds a message; both 404 for another person's chat and rate-limit sends to `Chat::MESSAGES_PER_MINUTE` per person. `MemoryAgent`'s tools (`MemoryAgent::IndexTool`, `GetTool`, `CreateTool`) take their name, description and argument schema from the MCP tools and answer through `ApplicationTool.answer`, so the chat sees exactly the text, data markers and write outcomes an assistant gets through the connector; saves are `origin: chat` changes submitted by the chat's membership, and only declared arguments pass through. The agent's instructions are applied at runtime (not stored), so each reply knows today's date, and allow `MemoryAgent::TOOL_ROUNDS` tool rounds per reply. Replies stream as plain text through a TypeScript port of RubyLLM's chat message controller (MIT); the saved reply replaces itself with sanitized server-rendered Markdown in which `[[slug]]` citations link to the account's pages. Searches and reads show as one line ("Searched memory for ...") without the page text; a save shows "Memory updated" with a link to the page, or "Not saved" with the reason. RubyLLM writes `reply_error` on a failed reply and clears it on the next. Not built: stopping a reply, model choice, attachments, deleting chats.
-
-Ideas taken from the reference designs here: search memory before answering and cite the pages used as clickable links (GBrain's "brain-first" convention and its clickable page references); show each memory update in the conversation with a way to open it (Perplexity's and ChatGPT's "memory updated" notice). GBrain's per-turn reminder hook and automatic capture of entity mentions were left out: v1 saves only what the person states or confirms.
+Removed on 2026-12-01 (Anton): people reach memory through MCP only. Its pages, models, jobs and tables are gone; `chat` stays as a historical `Memory::Change` origin. Git history before that date has the design.
 
 ## Security
 
@@ -349,19 +340,13 @@ Ideas taken from the reference designs here: search memory before answering and 
 
 ## Later: connectors (v2)
 
-Not built in v1. Kept here so v2 starts from decisions already made. Build it when pilot users keep asking for something their assistant's built-in connectors don't do, such as several Google accounts at once or the same setup across Claude and ChatGPT.
-
-- **Composio** holds OAuth tokens and runs calls through its REST API; use our own OAuth apps for Google and other consent-screen tools, and turn on "Don't store data" before the first real connection. Composio disclosed a credential incident in May 2026; review its current security documentation and DPA first.
-- **One connection per toolkit per person per account:** a `connections` table unique on membership and toolkit. Personal Gmail goes in the personal account, work Gmail in the work account; tools take a toolkit name, not a connection ID. Relax it later only if users ask.
-- **Search, don't sync:** connector results are fetched per request and never written to memory automatically; an assistant can save a memory from one, with the result's link as its source.
-- **Tools to add:** list connections, get a connect link, search a connection, list available actions, run an action (destructive, with its own write scope, always logged).
-- **Before launch:** Google's verification of restricted Gmail scopes.
+Shelved on 2026-12-02 (Anton). The draft is `archive/memory-v2-tech-plan.md` and `archive/memory-v2-build-tasks.md`; build nothing from it unless Anton revives it.
 
 ## Not in v1
 
 | Skip | Why |
 | --- | --- |
-| Connectors (Gmail, Calendar, Drive, Slack) | Claude and ChatGPT already have them; v1 tests memory first (see Later) |
+| Connectors (Gmail, Calendar, Drive, Slack) | Claude and ChatGPT already have them; v1 tests memory first (v2 draft shelved, see `archive/`) |
 | Markdown files in git as the source of truth | Sync conflicts, no per-account permissions; a Markdown column keeps the same format |
 | Graph engine, multi-hop traversal, automatic entity extraction | Modest gain in GBrain's own benchmark; one hop of links covers most questions |
 | LLM writes without checks or versions; merging people on a name alone | Namesake corruption and lost history; every write is validated, verified and versioned |

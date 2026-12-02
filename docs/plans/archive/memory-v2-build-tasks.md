@@ -2,7 +2,7 @@
 
 **Status: Shelved (Anton, 2026-12-02).** Kept for reference only. Do not build anything from this plan unless Anton revives it and `ROADMAP.md` marks v2 as current.
 
-Build v2 in five milestones, in order. Each ends with a working, tested slice. The design behind every task is `docs/plans/memory-v2-tech-plan.md`; where this list and the tech plan disagree, stop and ask.
+Build v2 in five milestones, in order. Each ends with a working, tested slice. The design behind every task is `docs/plans/archive/memory-v2-tech-plan.md`; where this list and the tech plan disagree, stop and ask.
 
 ## Working rules
 
@@ -67,7 +67,7 @@ Done when: tests with synthetic Google responses cover an unchanged item making 
 ## Milestone 5: Pilot readiness
 
 - [ ] Production rehearsal of connect (two accounts), search, read, save, a source edit retiring its fact, and disconnect against real test Google accounts, only after approval to deploy.
-- [ ] A short pilot note in `/mnt/project-files/memory-v2/`: how to add test users, the weekly reconnect in Testing mode, and the queries that measure connections per person, searches per week and saves cited from Google links.
+- [ ] A short pilot note in `the project files`: how to add test users, the weekly reconnect in Testing mode, and the queries that measure connections per person, searches per week and saves cited from Google links.
 - [ ] Decide with Anton, from pilot numbers, whether to start Google's sensitive verification (Calendar) and the restricted-scope assessment (Gmail, Drive).
 
 Done when: a pilot user connects work and personal Google, finds an email from Claude and an event from ChatGPT through the same memory connection, saves a fact from one with its link, and a teammate sees the memory but cannot search the first person's mail.

@@ -2,6 +2,8 @@
 
 Build v1 in eight milestones, in order. Each milestone ends with a working, tested slice. The design behind every task is `docs/plans/memory-v1-tech-plan.md`; where this list and the tech plan disagree, stop and ask. Connectors are not part of v1.
 
+**Status (2026-12-02):** milestones 0 to 7 are done; only the production rehearsal is open. Later decisions are in `ROADMAP.md` and win over this list.
+
 ## Working rules
 
 - Follow the repo's AGENTS.md change loop: read docs/architecture.md first; for each behaviour change write the smallest failing test, run it, implement on the owning record, run the focused test, then `bin/format` and `bin/ci`.

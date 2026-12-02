@@ -179,4 +179,4 @@ Scopes: `openid email`, plus `gmail.readonly`, `calendar.readonly` (needed for t
 | Write scopes on Google | No v2 need; restricted write scopes raise review and risk |
 | Everything in v1's "Not in v1" list | Still holds |
 
-Step-by-step tasks: `docs/plans/memory-v2-build-tasks.md`.
+Step-by-step tasks: `docs/plans/archive/memory-v2-build-tasks.md`.

@@ -1,6 +1,6 @@
 # REVIEW.md
 
-Rules for reviewing pull requests in this repository. The reviewer thread reads this before every review. Keep it short; add a rule only after the same problem shows up on two pull requests.
+Rules for reviewing changes in this repository. Work goes straight to main (no pull requests), so a review thread reviews a milestone's commits after they land and pushes fixes for real bugs. Keep it short; add a rule only after the same problem shows up in two reviews.
 
 ## What Important means here
 
@@ -22,11 +22,11 @@ Everything else is a Nit at most.
 - Every account-owned query goes through `Current.account` or `Current.membership` associations.
 - New controllers and MCP tools have a cross-account access test.
 - Conventions in AGENTS.md: generators, `bundle add`, vanilla Rails, traits in concerns, no service objects, named constants instead of literals, route helpers for URLs.
-- The milestone's "Done when" in the current plan's build-tasks file (see `docs/plans/ROADMAP.md`) is actually met, with evidence in the PR description.
+- The milestone's "Done when" in the current plan's build-tasks file (see `docs/plans/ROADMAP.md`) is actually met, with evidence in the commit or the thread.
 
 ## Keep it quiet
 
 - At most five Nits per review.
 - Skip `Gemfile.lock`, `package-lock.json`, `db/schema.rb` and generated files.
 - Every finding cites a file and line and says what breaks. No style-only findings.
-- Don't repeat a finding already posted on the PR. After the third review round on one PR, stop and summarize what is unresolved instead of reviewing again.
+- Fix real bugs and push; report findings you don't fix in the review thread. Skip nits that aren't worth a commit.
