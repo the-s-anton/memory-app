@@ -48,6 +48,8 @@ class User < ApplicationRecord
 
   private
   def create_personal_account
-    build_owned_account(name: Account::PERSONAL_NAME, personal: true).save!
+    build_owned_account(name: Account::PERSONAL_NAME, personal: true,
+      purpose: Account::PERSONAL_PURPOSE
+    ).save!
   end
 end

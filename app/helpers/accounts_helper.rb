@@ -60,7 +60,8 @@ module AccountsHelper
     ]
   end
 
-  # What the current account is for, and where its owner changes it (nil for other members).
+  # What the current account is for, and where its owner changes it in Settings (nil for other
+  # members).
   def purpose_props
     account = Current.account
     {

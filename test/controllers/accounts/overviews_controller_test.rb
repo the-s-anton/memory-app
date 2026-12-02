@@ -84,14 +84,12 @@ class Accounts::OverviewsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match "Personal", inertia.props[:setup][:prompt]
   end
 
-  test "onboarding asks what a new account is for until it has a purpose" do
+  test "onboarding only connects an assistant: what an account is for lives in Settings" do
     accounts(:analytical_engine).update!(onboarded_at: nil)
 
     get account_root_path(accounts(:analytical_engine))
 
-    assert_equal account_purpose_path(accounts(:analytical_engine)),
-      inertia.props[:purpose][:update_path]
-    assert_equal "", inertia.props[:purpose][:value]
+    assert_no_inertia_prop :purpose
   end
 
   test "the dashboard reads its counts from the account instead of counting pages and sources" do

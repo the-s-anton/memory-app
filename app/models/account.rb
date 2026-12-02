@@ -2,6 +2,8 @@ class Account < ApplicationRecord
   include Deletable, Exportable, MemoryCounts
 
   PERSONAL_NAME = "Personal"
+  # What a new personal account is for until its person says otherwise in Settings.
+  PERSONAL_PURPOSE = "My work, the people I know, my goals, my preferences and how I like to work"
   # Every connection's instructions carry each account's purpose, so it stays a sentence or two.
   PURPOSE_LENGTH_LIMIT = 280
 

@@ -15,6 +15,12 @@ class UserTest < ActiveSupport::TestCase
     assert_equal membership.account, user.personal_account
   end
 
+  test "the personal account starts out saying what it's for, so onboarding needn't ask" do
+    user = User.create!(email_address: "linus@example.com")
+
+    assert_equal Account::PERSONAL_PURPOSE, user.personal_account.purpose
+  end
+
   test "a user whose personal account cannot be saved is not created" do
     user = User.new(email_address: "linus@example.com")
     user.define_singleton_method(:build_owned_account) do |attributes|
