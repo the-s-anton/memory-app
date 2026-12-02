@@ -22,7 +22,7 @@ class ToolInvocation < ApplicationRecord
     raise
   ensure
     elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
-    create!(account_id: membership.account_id, membership: membership, tool: tool,
+    create!(account: membership.account, membership: membership, tool: tool,
       status: status, duration_ms: (elapsed * 1000).round, arguments: filter(arguments)
     )
   end
