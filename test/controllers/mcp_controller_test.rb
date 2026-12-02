@@ -76,6 +76,31 @@ class McpControllerTest < ActionDispatch::IntegrationTest
       result.dig("structuredContent", "accounts").pluck("name")
   end
 
+  test "memories_index lists every page of a kind that mentions a phrase, for list questions" do
+    personal = accounts(:ada_personal)
+    membership = memberships(:ada_personal)
+    [
+      [ "Onyx Bio", "company", "A lab company based in Berlin." ],
+      [ "Coral Freight", "company", "A freight company based in Berlin." ],
+      [ "Slate", "company", "A company based in Pune." ],
+      [ "Paolo Yamamoto", "person", "Works from Berlin." ]
+    ].each do |title, kind, content|
+      personal.memories.create!(creator: membership,
+        body: "---\ntitle: #{title}\nkind: #{kind}\n---\n#{content}\n"
+      )
+    end
+
+    result = call_tool(nil, @token, "memories_index",
+      { account: "Personal", kind: "company", mentioning: "based in Berlin" }
+    )["result"]
+    index = result.dig("structuredContent", "accounts", 0, "index")
+
+    assert_equal [ "coral-freight", "onyx-bio" ], index.lines.map { it.split(" · ").first }.sort
+    refused = call_tool(nil, @token, "memories_index", { kind: "customer" })["result"]
+    assert refused["isError"]
+    assert_includes refused.dig("content", 0, "text"), "not one of"
+  end
+
   test "search searches every account in one ranking and labels each result" do
     result = call_tool(nil, @token, "search", { query: "Acme" })["result"]
     results = result.dig("structuredContent", "results")

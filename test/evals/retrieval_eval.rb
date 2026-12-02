@@ -64,7 +64,12 @@ class RetrievalEval < ActiveSupport::TestCase
       .map { |result| result.memory.slug }
     seconds = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
     ranks = question.fetch("answers").map { |answer| slugs.index(answer)&.succ }
-    rank = question["all"] ? (ranks.max unless ranks.include?(nil)) : ranks.compact.min
+    # A question with more answers than the cutoff counts as found when they fill the top ranks.
+    rank = if question["all"]
+      (ranks.max - [ ranks.size - CUTOFF, 0 ].max unless ranks.include?(nil))
+    else
+      ranks.compact.min
+    end
     question.merge("rank" => rank, "top" => slugs.first(CUTOFF), "seconds" => seconds)
   end
 

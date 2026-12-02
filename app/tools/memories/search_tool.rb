@@ -13,6 +13,8 @@ class Memories::SearchTool < ApplicationTool
     keyword and semantic search across every account this connection reaches, best first, up to
     #{Memory::RESULT_LIMIT} pages a call, each with a snippet, how it matched and its linked pages.
     Open a result with fetch and its id. Pass next_cursor back as cursor for the next results.
+    To list every page a question asks about ("which customers are in Berlin?"), use
+    memories_index with kind and mentioning.
   TEXT
   input_schema(
     properties: {

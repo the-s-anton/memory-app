@@ -19,7 +19,8 @@ long pages) and 209 questions in eleven kinds.
 | aggregate | every customer in a city must be in the top 5 |
 | timeline | which of 30 look-alike projects had an event in a month: every project has that event and some line in that month, but only one has both on one line |
 
-`all: true` questions rank at their last answer page. Run it exactly like the first eval:
+`all: true` questions rank at their last answer page, less any answers past five (six answers
+in the top six count as found). Run it exactly like the first eval:
 
     EVAL_SET=retrieval_hard EVAL_OPENAI_API_BASE=http://127.0.0.1:8765/v1 \
       MEMORY_RERANK_MODEL=gpt-6-luna bin/rails test test/evals/retrieval_eval.rb
