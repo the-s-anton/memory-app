@@ -38,6 +38,16 @@ class Assistants::ClaudeCode::PluginsControllerTest < ActionDispatch::Integratio
     assert_equal MemoryAssistantPrompt.turn_rule, files.fetch(rule_file).strip
   end
 
+  test "the plugin carries what Anthropic's plugin directory requires to list it" do
+    get claude_code_plugin_url
+
+    files = unzip(response.body)
+    manifest = JSON.parse(files.fetch(".claude-plugin/plugin.json"))
+    assert_equal privacy_policy_url, manifest.fetch("privacyPolicyUrl")
+    assert manifest.fetch("license").present?
+    assert_operator files.fetch("README.md").split.size, :>=, 40
+  end
+
   test "the archive is the same bytes on every request, so its checksum holds" do
     get claude_code_plugin_url
     first = response.body

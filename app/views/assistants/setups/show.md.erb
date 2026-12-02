@@ -1,6 +1,6 @@
 <% product = Rails.configuration.x.product_name %>
 <% server = product.parameterize %>
-<% plugin = ClaudeCodePlugin.new(mcp_url: mcp_url, homepage: root_url) %>
+<% plugin = ClaudeCodePlugin.new(mcp_url: mcp_url, homepage: root_url, privacy_policy_url: privacy_policy_url, marketplace_url: claude_code_marketplace_url) %>
 <% rule_command = "printf '%s\\n' '#{MemoryAssistantPrompt.turn_rule}'" %>
 # Connect <%= product %> to an assistant
 

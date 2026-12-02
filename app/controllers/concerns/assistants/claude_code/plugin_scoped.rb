@@ -10,6 +10,8 @@ module Assistants::ClaudeCode::PluginScoped
 
   private
   def set_plugin
-    @plugin = ClaudeCodePlugin.new(mcp_url: mcp_url, homepage: root_url)
+    @plugin = ClaudeCodePlugin.new(mcp_url: mcp_url, homepage: root_url,
+      privacy_policy_url: privacy_policy_url, marketplace_url: claude_code_marketplace_url
+    )
   end
 end

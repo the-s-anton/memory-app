@@ -5,15 +5,18 @@
 # built byte for byte the same from the same inputs.
 class ClaudeCodePlugin
   # Claude Code updates an installed plugin when this changes: bump it with the plugin's files.
-  VERSION = "1.0.0"
+  VERSION = "1.0.1"
   RULE_FILE = "hooks/memory-rule.md"
+  # The plugin's own files are configuration anyone may reuse; the service has its own terms.
+  LICENSE = "MIT"
   # Fixed entry times keep the archive, and so its checksum, stable between requests.
   ENTRY_TIME = Zip::DOSTime.new(2026, 1, 1)
 
-  attr_reader :mcp_url, :homepage
+  attr_reader :mcp_url, :homepage, :privacy_policy_url, :marketplace_url
 
-  def initialize(mcp_url:, homepage:)
-    @mcp_url, @homepage = mcp_url, homepage
+  def initialize(mcp_url:, homepage:, privacy_policy_url:, marketplace_url:)
+    @mcp_url, @homepage, @privacy_policy_url, @marketplace_url =
+      mcp_url, homepage, privacy_policy_url, marketplace_url
   end
 
   def name
@@ -56,8 +59,10 @@ class ClaudeCodePlugin
   def files
     {
       ".claude-plugin/plugin.json" => json(name: name, version: VERSION, description: description,
-        author: owner, homepage: homepage, network: { hosts: [ URI(mcp_url).host ] }
+        author: owner, homepage: homepage, license: LICENSE, privacyPolicyUrl: privacy_policy_url,
+        network: { hosts: [ URI(mcp_url).host ] }
       ),
+      "README.md" => readme,
       ".mcp.json" => json(mcpServers: { name => { type: "http", url: mcp_url } }),
       "hooks/hooks.json" => json(hooks: { UserPromptSubmit: [ { hooks: [ rule_hook ] } ] }),
       RULE_FILE => "#{MemoryAssistantPrompt.turn_rule}\n"
@@ -66,6 +71,32 @@ class ClaudeCodePlugin
 
   def rule_hook
     { type: "command", command: %(cat "${CLAUDE_PLUGIN_ROOT}/#{RULE_FILE}"), timeout: 5 }
+  end
+
+  def readme
+    product = Rails.configuration.x.product_name
+    <<~MARKDOWN
+      # #{product} for Claude Code
+
+      #{product} is shared Markdown memory for you and your teams. This plugin connects Claude
+      Code to it and adds one hook: before every message you send, it reminds Claude to search
+      #{product} for the people, projects and decisions the message touches, and to save the
+      durable facts you state or confirm.
+
+      Install it in your terminal:
+
+      ```sh
+      claude plugin marketplace add #{marketplace_url}
+      claude plugin install #{name}@#{name}
+      ```
+
+      Then run `/mcp`, pick `#{name}` and sign in with your email. There is no API
+      key. The hook prints a fixed line of text and reads nothing on your computer.
+
+      - Connector: #{mcp_url}
+      - Website: #{homepage}
+      - Privacy: #{privacy_policy_url}
+    MARKDOWN
   end
 
   def owner
