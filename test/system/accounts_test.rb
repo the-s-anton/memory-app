@@ -112,7 +112,7 @@ class AccountsTest < ApplicationSystemTestCase
 
   private
   def sign_in(user)
-    visit new_magic_link_path
+    visit new_session_path
     sign_in_with_emailed_link user.email_address
   end
 
@@ -121,7 +121,7 @@ class AccountsTest < ApplicationSystemTestCase
     click_on "Email me a sign-in link"
     assert_text "Check your email"
 
-    visit magic_link_path(token: MagicLink.where(email_address:).last.token)
+    visit session_magic_link_path(token: MagicLink.where(email_address:).last.token)
     assert_text "Continue as #{email_address}"
     click_on "Sign in"
     assert_selector "[data-slot=sidebar-inset] h1"

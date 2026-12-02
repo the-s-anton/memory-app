@@ -31,7 +31,7 @@ class AccountAccessTest < ActionDispatch::IntegrationTest
   test "signed-out visitors are sent to sign in" do
     get account_root_path(accounts(:analytical_engine))
 
-    assert_redirected_to new_magic_link_path
+    assert_redirected_to new_session_path
   end
 
   test "the home page sends a signed-in user to their personal account" do

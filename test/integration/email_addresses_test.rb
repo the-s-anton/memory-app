@@ -29,8 +29,8 @@ class EmailAddressesTest < ActionDispatch::IntegrationTest
     assert_equal "ada@engines.example was added. You can sign in with it now.", flash[:notice]
 
     sign_out
-    post magic_links_path, params: { magic_link: { email_address: "ada@engines.example" } }
-    post session_path,
+    post session_path, params: { magic_link: { email_address: "ada@engines.example" } }
+    post session_magic_link_path,
       params: { token: MagicLink.find_by!(email_address: "ada@engines.example").token }
     get account_settings_profile_path(accounts(:ada_personal))
     assert_response :success
@@ -69,7 +69,7 @@ class EmailAddressesTest < ActionDispatch::IntegrationTest
 
     get email_address_verification_path(token: verification.token)
 
-    assert_redirected_to new_magic_link_path
+    assert_redirected_to new_session_path
     assert_empty User.with_email_address("ada@engines.example")
   end
 

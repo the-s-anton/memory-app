@@ -11,14 +11,14 @@
       <%= render "logo_mark", class: "size-7" %>
       <%= product %>
     <% end %>
-    <%= link_to "Sign in", new_magic_link_path, class: ComponentsHelper::SECONDARY_BUTTON_CLASSES %>
+    <%= link_to "Sign in", new_session_path, class: ComponentsHelper::SECONDARY_BUTTON_CLASSES %>
   </header>
 
   <section class="max-w-2xl py-16 sm:py-24">
     <h1 class="text-4xl font-semibold tracking-tight text-balance text-foreground sm:text-5xl">Your AI assistants remember what matters.</h1>
     <p class="mt-6 text-lg text-pretty text-muted-foreground">One shared memory for Claude, ChatGPT and your team. It learns the people, projects and decisions you mention, and keeps itself accurate without anyone tidying it up.</p>
     <div class="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3">
-      <%= link_to "Get started", new_magic_link_path, class: "#{ComponentsHelper::PRIMARY_BUTTON_CLASSES} h-10 px-6" %>
+      <%= link_to "Get started", new_session_path, class: "#{ComponentsHelper::PRIMARY_BUTTON_CLASSES} h-10 px-6" %>
       <p class="text-sm text-muted-foreground">Works with Claude, ChatGPT, Claude Code, Codex and Cursor.</p>
     </div>
   </section>

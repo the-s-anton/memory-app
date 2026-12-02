@@ -27,11 +27,12 @@ class SkillsTest < ApplicationSystemTestCase
 
   private
   def sign_in(user)
-    visit new_magic_link_path
+    visit new_session_path
     fill_in "Email address", with: user.email_address
     click_on "Email me a sign-in link"
     assert_text "Check your email"
-    visit magic_link_path(token: MagicLink.where(email_address: user.email_address).last.token)
+    token = MagicLink.where(email_address: user.email_address).last.token
+    visit session_magic_link_path(token:)
     click_on "Sign in"
     assert_selector "h1", text: "Home"
   end

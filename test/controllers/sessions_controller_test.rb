@@ -1,27 +1,67 @@
 require "test_helper"
 
 class SessionsControllerTest < ActionDispatch::IntegrationTest
-  test "a valid link signs the user in" do
-    post session_path, params: { token: magic_links(:ada).token }
-
-    assert_redirected_to root_path
-    assert cookies[:session_id]
-    follow_redirect!
-    assert_redirected_to account_root_path(accounts(:ada_personal))
+  test "requesting a link emails it and gives the same answer for any address" do
+    [ users(:ada).email_address, "nobody@example.com" ].each do |email_address|
+      assert_enqueued_emails 1 do
+        post session_path, params: { magic_link: { email_address: } }
+      end
+      assert_redirected_to new_session_path
+      follow_redirect!
+      assert_select "[role=status]", /We sent a sign-in link/
+    end
   end
 
-  test "a used or expired link does not sign in" do
-    post session_path, params: { token: magic_links(:expired).token }
+  test "after a link is sent the page waits on the inbox instead of asking for an address again" do
+    post session_path, params: { magic_link: { email_address: " Ada@Example.com " } }
+    follow_redirect!
 
-    assert_redirected_to new_magic_link_path
-    assert_nil cookies[:session_id]
+    assert_select "[role=status]", /ada@example\.com/
+    assert_select "input[type=email]", count: 0
+    assert_select "a[href=?]", new_session_path, text: "use a different email"
+
+    get new_session_path
+    assert_select "input[type=email]"
+  end
+
+  test "one address gets a few links an hour however many addresses ask for it" do
+    email_address = users(:ada).email_address
+    SessionsController::ADDRESS_LIMIT.times do |attempt|
+      assert_enqueued_emails 1 do
+        post session_path, params: { magic_link: { email_address: } },
+          env: { "REMOTE_ADDR" => "203.0.113.#{attempt}" }
+      end
+    end
+
+    assert_no_enqueued_emails do
+      post session_path, params: { magic_link: { email_address: email_address.upcase } },
+        env: { "REMOTE_ADDR" => "198.51.100.7" }
+    end
+    assert_redirected_to new_session_path
+  end
+
+  test "an invalid address shows the error" do
+    assert_no_enqueued_emails do
+      post session_path, params: { magic_link: { email_address: "not an email" } }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select "[role=alert]", /is invalid/
+  end
+
+  test "a signed-in user is sent home" do
+    sign_in_as users(:ada)
+
+    get new_session_path
+
+    assert_redirected_to root_path
   end
 
   test "a sign-in after a signed-out form submission goes home, not back to that form's action" do
     delete session_path
-    assert_redirected_to new_magic_link_path
+    assert_redirected_to new_session_path
 
-    post session_path, params: { token: magic_links(:ada).token }
+    post session_magic_link_path, params: { token: magic_links(:ada).token }
 
     assert_redirected_to root_path
   end
@@ -31,26 +71,8 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
 
     delete session_path
 
-    assert_redirected_to new_magic_link_path
+    assert_redirected_to new_session_path
     assert_empty cookies[:session_id]
-  end
-
-  test "the sign-in page offers to stay signed in on this device, ticked" do
-    get magic_link_path(token: magic_links(:ada).token)
-
-    assert_select "input[type=checkbox][name=remember][checked]"
-  end
-
-  test "staying signed in sets a lasting cookie; otherwise it ends with the browser" do
-    post session_path, params: { token: magic_links(:ada).token, remember: "1" }
-    assert Session.order(:created_at).last.remember?
-    assert_match(/expires=/i, response.headers["Set-Cookie"].to_s)
-
-    delete session_path
-    post magic_links_path, params: { magic_link: { email_address: "ada@example.com" } }
-    post session_path, params: { token: MagicLink.order(:created_at).last.token, remember: "0" }
-    assert_not Session.order(:created_at).last.remember?
-    assert_no_match(/expires=/i, response.headers["Set-Cookie"].to_s)
   end
 
   test "an idle session asks to sign in again and is removed" do
@@ -60,7 +82,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     travel Session::IDLE_TIMEOUT + 1.minute do
       get account_root_path(accounts(:ada_personal))
 
-      assert_redirected_to new_magic_link_path
+      assert_redirected_to new_session_path
       assert_not Session.exists?(session.id)
     end
   end
@@ -78,7 +100,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     travel Session::ABSOLUTE_TIMEOUT + 1.minute do
       get account_root_path(accounts(:ada_personal))
 
-      assert_redirected_to new_magic_link_path
+      assert_redirected_to new_session_path
     end
   end
 
@@ -89,7 +111,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     travel Session::BROWSER_IDLE_TIMEOUT + 1.minute do
       get account_root_path(accounts(:ada_personal))
 
-      assert_redirected_to new_magic_link_path
+      assert_redirected_to new_session_path
     end
   end
 end

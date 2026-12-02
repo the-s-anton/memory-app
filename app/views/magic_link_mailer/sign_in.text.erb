@@ -1,5 +1,5 @@
 Sign in to <%= Rails.configuration.x.product_name %> with this link:
 
-<%= magic_link_url(token: @magic_link.token) %>
+<%= session_magic_link_url(token: @magic_link.token) %>
 
 It works once and expires in <%= distance_of_time_in_words(MagicLink::EXPIRES_IN) %>. If you didn't ask for it, you can ignore this email.
