@@ -88,6 +88,33 @@ class Memory::SearchableTest < ActiveSupport::TestCase
     assert_equal [ jose ], @account.memories.search("jose").results.map(&:memory)
   end
 
+  test "a name typed with swapped letters in a question finds the page among similar names" do
+    aaron = create_memory("Aaron Castillo", "Works from Lisbon.")
+    create_memory("Aaron Russo", "Works from Berlin.")
+    create_memory("Carla Castillo", "Works from Madrid.")
+    create_memory("Marta Park", "Works from Seoul.")
+    stub_embedding_outage
+
+    results = @account.memories.search("what's Aaorn Catsillo's time zone").results
+
+    assert_equal aaron, results.first.memory
+    assert_equal "Marta Park",
+      @account.memories.search("what's Matra Park's time zone").results.first.memory.title
+  end
+
+  test "the reranker judges the question with its misspelled name corrected" do
+    create_memory("Aaron Castillo", "Works from Lisbon.")
+    create_memory("Carla Castillo", "Works from Madrid.")
+    stub_embedding_outage
+    stub_rerank { |passages| passages.map { 5 } }
+
+    with_reranking { @account.memories.search("what's Aaorn Catsillo's time zone").results }
+
+    assert_requested(:post, RERANK_URL) do |sent|
+      sent.body.include?("<query>what&#39;s aaron castillo&#39;s time zone</query>")
+    end
+  end
+
   test "a paraphrase is found by meaning alone, with the page opening as its snippet" do
     jane = create_memory("Jane Doe", "Jane decides what the platform team spends on servers.",
       embedding: synthetic_vector(1)

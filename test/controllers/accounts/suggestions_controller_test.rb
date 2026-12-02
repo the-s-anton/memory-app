@@ -28,4 +28,26 @@ class Accounts::SuggestionsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :not_found
   end
+
+  test "suggestions include the account's skills and library skills by name or description" do
+    @account.skills.create!(name: "pr-review", description: "Review a pull request",
+      category: "coding", body: "b"
+    )
+    create_library_skill("call-prep", category: "sales", description: "Prepare for a review call.")
+    create_library_skill("debug")
+
+    get account_suggestions_path(@account, q: "review"), as: :json
+
+    assert_equal [
+      [ "pr-review", account_skill_path(@account, "pr-review"), false ],
+      [ "call-prep", account_library_skill_path(@account, "call-prep"), true ]
+    ],
+      response.parsed_body["skills"].map { it.values_at("name", "path", "library") }
+  end
+
+  test "an empty query suggests no skills" do
+    get account_suggestions_path(@account), as: :json
+
+    assert_empty response.parsed_body["skills"]
+  end
 end
