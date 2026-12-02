@@ -16,7 +16,7 @@ class MemoriesTest < ApplicationSystemTestCase
 
     click_on "History"
     within "[role=dialog]" do
-      assert_text "Edit from the web editor"
+      assert_text "Edit from nightly maintenance"
       assert_selector "del", text: "Acme builds analytical engines."
       assert_selector "ins", text: "Acme builds difference engines."
       assert_no_button "Restore"
