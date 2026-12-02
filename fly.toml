@@ -1,5 +1,6 @@
-# Set app to a globally unique name before launch. No Fly resources are provisioned by this file.
-app = "replace-with-your-app-name"
+# The production app (Anton, 2026-12-02: the former test app becomes production; it serves
+# APP_HOST app.jolts.xyz). Fly app names can't be renamed. Deploys need Anton's OK.
+app = "memory-app-test"
 primary_region = "iad"
 kill_signal = "SIGTERM"
 kill_timeout = "30s"

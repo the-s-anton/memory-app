@@ -14,4 +14,16 @@ class TermsOfServicesControllerTest < ActionDispatch::IntegrationTest
 
     assert_select "a[href=?]", terms_of_service_path
   end
+
+  test "both legal pages name the contact address when one is configured" do
+    previous = Rails.configuration.x.support_email
+    Rails.configuration.x.support_email = "help@example.com"
+
+    [ terms_of_service_path, privacy_policy_path ].each do |path|
+      get path
+      assert_select "a[href=?]", "mailto:help@example.com"
+    end
+  ensure
+    Rails.configuration.x.support_email = previous
+  end
 end

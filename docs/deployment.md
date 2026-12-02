@@ -1,8 +1,10 @@
 # Fly production runbook
 
-This repository has a production Dockerfile and fly.toml template. It does not
-create paid resources or deploy automatically. Before first deployment, select the
-app name/region and obtain explicit authorization to provision and deploy.
+Production is the Fly app `memory-app-test` in `iad`, serving `app.jolts.xyz` (Anton,
+2026-12-02: the test app became production; Fly apps can't be renamed). Nothing deploys
+automatically; every production deploy and every change that costs money needs Anton's OK.
+There is no separate staging app; live evals that create throwaway accounts now run
+against production, so run them only with his OK and let them clean up.
 
 ## Database and processes
 
@@ -22,7 +24,7 @@ Fly runs `bin/rails db:prepare` once as release_command before rollout. The Dock
 entrypoint does not independently run migrations on every web/worker boot.
 The web process uses Thruster on port 8080 in front of Puma; worker runs bin/jobs.
 Keep at least one worker running; HTTP auto-start does not wake a stopped worker.
-After creation run `fly scale count web=2 worker=1 -a YOUR_APP` and inspect status.
+After creation run `fly scale count web=2 worker=1 -a memory-app-test` and inspect status.
 Two always-on 1GB web machines with rolling deploys keep the app up through deploys and
 single-machine restarts; the worker restarts whenever its process exits. Queued jobs
 wait out a worker restart, so one worker is enough at this size.
@@ -56,6 +58,9 @@ Set via Fly secrets or an approved secret manager; do not paste values into logs
   (config/initializers/sentry.rb) and lists Sentry on the privacy page. No request bodies,
   cookies, IPs or emails are sent. Without it, nothing is reported anywhere but the logs.
 
+- SUPPORT_EMAIL (optional): a contact address shown on /privacy and /terms for questions
+  and login deletion requests.
+
 Production boot fails if the required ones are missing or APP_HOST is malformed. Asset builds
 use SECRET_KEY_BASE_DUMMY and do not require runtime secrets. This flag must never
 be set on a deployed service. No RAILS_MASTER_KEY is required by the template.
@@ -68,14 +73,36 @@ machine disk. Set bucket policies, CORS and lifecycle rules for the actual produ
 ## Authorized deploy and acceptance
 
 ```sh
-fly deploy --remote-only -a YOUR_APP
-fly status -a YOUR_APP
-fly checks list -a YOUR_APP
-fly logs -a YOUR_APP
+fly deploy --remote-only -a memory-app-test
+fly status -a memory-app-test
+fly checks list -a memory-app-test
+fly logs -a memory-app-test
 ```
 
-Request https://YOUR_APP/up, then exercise a real page, database write, queued job
+Request https://memory-app-test/up, then exercise a real page, database write, queued job
 and email to an authorized test recipient. /up is web process liveness only.
+
+## Promoting the former test app (2026-12-02)
+
+What memory-app-test needed beyond the test setup, each with Anton's OK where it costs money
+or touches production:
+
+1. Database to Basic (point-in-time restore, pooling, no idle pause): fork the Developer
+   cluster into a Basic one, then point the app at it in a short quiet window.
+   ```sh
+   fly mpg fork zp2wjrem85zodn4q --plan Basic --name memory-prod-db
+   fly mpg status                      # wait for ready; enable vector, pg_trgm, unaccent if absent
+   fly secrets set -a memory-app-test DATABASE_URL=<fork direct URL>
+   ```
+   Writes between the fork and the switch are lost, so do it before users or in a quiet
+   window. Keep the old cluster a week, then `fly mpg destroy` it.
+2. Decide whether test data stays (eval accounts, throwaway pages) or the database starts
+   empty: drop all tables via `bin/rails runner` and deploy (db:prepare reloads the schema).
+3. A production OpenAI project and key with a monthly hard budget; `fly secrets set
+   OPENAI_API_KEY=...`.
+4. `SENTRY_DSN`, `SUPPORT_EMAIL`; an uptime monitor on `/up` and `/up/jobs`.
+5. Drop `APP_HOST_ALIASES` (memory-app-test.fly.dev) once no connector uses it, so
+   connector URLs live only on app.jolts.xyz.
 
 ## Monitoring
 
@@ -85,7 +112,7 @@ and email to an authorized test recipient. /up is web process liveness only.
   signal that the worker is down: Fly checks HTTP services only. Its JSON also counts jobs
   that failed for good (`failed_jobs`).
 - **Errors:** SENTRY_DSN above. Jobs report only their final failure, not each retry.
-- **Logs:** `fly logs -a YOUR_APP`, tagged with the request id. Search words, tokens and
+- **Logs:** `fly logs -a memory-app-test`, tagged with the request id. Search words, tokens and
   memory text are filtered (config/initializers/filter_parameter_logging.rb).
 - **Failed jobs:** `SolidQueue::FailedExecution` holds the error of each job that ran out
   of retries; retry one with `SolidQueue::FailedExecution.find(id).retry` in a console.
@@ -106,7 +133,7 @@ fly mpg backup list CLUSTER_ID --all
 fly mpg restore CLUSTER_ID --pitr-time 2026-12-01T12:00:00Z --name memory-restore-drill
 fly mpg status                       # wait for the new cluster
 # Point a one-off console at the restored cluster and check counts, then destroy it:
-fly console -a YOUR_APP --vm-memory 1024 \
+fly console -a memory-app-test --vm-memory 1024 \
   -e DATABASE_URL=RESTORED_URL -C "bin/rails runner 'p [Account.count, Memory.count]'"
 fly mpg destroy RESTORED_CLUSTER_ID
 ```

@@ -14,6 +14,9 @@ Rails.application.config.action_mailer.default_url_options = {
 }
 
 # Shown on the privacy page. Update it in the same change that adds or swaps a provider.
+# Where people write with questions or deletion requests; the legal pages show it once it's set.
+Rails.application.config.x.support_email = ENV["SUPPORT_EMAIL"].presence
+
 Rails.application.config.x.subprocessors = [
   {
     name: "OpenAI",
