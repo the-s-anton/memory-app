@@ -243,7 +243,8 @@ class Memory::Search
     order << "memory_chunks.position"
     Memory::Chunk.where(memory_id: ids).joins(sql(CHUNK_WORDS_SQL))
       .select("DISTINCT ON (memory_chunks.memory_id) memory_chunks.memory_id, " \
-        "memory_chunks.content")
+        "memory_chunks.content"
+             )
       .order(Arel.sql(order.join(", ")))
       .to_h { |chunk| [ chunk.memory_id, chunk.content ] }
   end
