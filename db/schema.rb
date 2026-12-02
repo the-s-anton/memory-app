@@ -10,8 +10,9 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_023739) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_025446) do
   # These are extensions that must be enabled in order to support this database
+  enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
   enable_extension "unaccent"
@@ -210,6 +211,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_023739) do
     t.index ["source_id", "target_slug", "relation"], name: "index_memory_links_on_source_id_and_target_slug_and_relation", unique: true
     t.index ["source_id"], name: "index_memory_links_on_source_id"
     t.index ["target_id"], name: "index_memory_links_on_target_id"
+  end
+
+  create_table "memory_name_words", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "account_id", null: false
+    t.string "word", null: false
+    t.index ["account_id", "word"], name: "index_memory_name_words_on_account_id_and_word", unique: true
   end
 
   create_table "memory_pair_decisions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -642,6 +649,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_023739) do
   add_foreign_key "memory_links", "accounts"
   add_foreign_key "memory_links", "memories", column: "source_id"
   add_foreign_key "memory_links", "memories", column: "target_id", on_delete: :nullify
+  add_foreign_key "memory_name_words", "accounts", on_delete: :cascade
   add_foreign_key "memory_pair_decisions", "accounts"
   add_foreign_key "memory_pair_decisions", "memories", column: "other_memory_id", on_delete: :cascade
   add_foreign_key "memory_pair_decisions", "memories", on_delete: :cascade

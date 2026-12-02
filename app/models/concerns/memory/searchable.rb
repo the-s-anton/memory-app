@@ -18,6 +18,11 @@ module Memory::Searchable
   LINK_EXPANSION_SOURCES = 1
   FUSION_CONSTANT = 60
   TRIGRAM_THRESHOLD = 0.3
+  # A query word no page holds may be a misspelled name: vocabulary words (Memory::NameWord)
+  # within this many edits, one for words under NAME_TYPO_LENGTH letters, count as that name.
+  NAME_EDIT_DISTANCE = 2
+  NAME_TYPO_LENGTH = 5
+  NAME_WORD_MINIMUM = 4
   # Cosine distance past which a page is unrelated to the query (similarity below 0.25).
   SEMANTIC_MAX_DISTANCE = 0.75
   # Searches run in web requests and the 20-second write budget, not the provider's 300s default.
@@ -44,6 +49,8 @@ module Memory::Searchable
     before_save :index_words, if: -> {
       will_save_change_to_title? || will_save_change_to_aliases? || will_save_change_to_body?
     }
+    after_save -> { Memory::NameWord.remember(account, [ title, *aliases ]) },
+      if: -> { saved_change_to_title? || saved_change_to_aliases? }
 
     scope :indexed, ->(limit = INDEX_LIMIT) { active.recently_updated.limit(limit) }
     scope :exact_match, ->(query) do

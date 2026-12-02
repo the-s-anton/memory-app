@@ -49,6 +49,7 @@ module Memory::Forgettable
         .update_all(markdown: FORGOTTEN, decision_reason: nil)
       merged_duplicates.each(&:destroy!)
       destroy!
+      Memory::NameWord.forget_unused(account, pages.flat_map { [ it.title, *it.aliases ] })
       record_forgetting(by:, origin:, memory: nil, reason: "Forgot a page and its history")
     end
   end
@@ -71,6 +72,7 @@ module Memory::Forgettable
         page.update!(body: self.class.without_text(page.body, text), applying_change: change)
       end
       purge_history(pages, text)
+      Memory::NameWord.forget_unused(account, [ text ])
       change
     end
   end

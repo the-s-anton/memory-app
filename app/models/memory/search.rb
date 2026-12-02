@@ -114,11 +114,12 @@ class Memory::Search
   def ranked
     keyword_ids = keyword_candidate_ids
     term_ids = @rare_term_ids = rare_term_candidate_ids
+    name_ids = misspelled_name_candidate_ids
     semantic_ids = semantic_candidate_ids
     exact_ids = @memories.exact_match(query).pluck(:id)
-    lists = [ keyword_ids, term_ids, semantic_ids ]
+    lists = [ keyword_ids, term_ids, name_ids, semantic_ids ]
     head = fused(lists.map { |ids| ids.first(Memory::CANDIDATE_LIMIT) })
-    @keyword_ids = keyword_ids | term_ids
+    @keyword_ids = keyword_ids | term_ids | name_ids
     ranked_ids = exact_ids + reranked(head - exact_ids)
     ranked_ids = with_linked_pages(ranked_ids) if @rerank
 
@@ -150,6 +151,57 @@ class Memory::Search
     @memories.where(sql(SIMILAR_TITLE_SQL, threshold: Memory::TRIGRAM_THRESHOLD))
       .order(Arel.sql("#{sql(TITLE_SIMILARITY_SQL)} DESC"), :id)
       .limit(Memory::RESULT_DEPTH).pluck(:id)
+  end
+
+  # Pages whose title or aliases name what the query's unknown words misspell ("Aaorn Catsillo"
+  # finds Aaron Castillo), those matching the most query words in their names first. A
+  # misspelling inside a question defeats both the keyword index and title trigrams.
+  def misspelled_name_candidate_ids
+    words = query.downcase.scan(/[[:alpha:]]+/).select { it.length >= Memory::NAME_WORD_MINIMUM }
+    unknown, known = words.uniq.partition { |word| unknown_word?(word) }
+    corrections = Memory::NameWord.corrections(account_ids, unknown)
+    return [] if corrections.empty?
+
+    corrected = corrections.values.map { |names| name_query(names) }
+    groups = corrected + known.map { name_query([ it ]) }.compact
+    matches = @memories.where(sql(TERMS_MATCH_SQL, terms: corrected.join(" | ")))
+      .pluck(:id, Arel.sql(sql(TERM_FLAGS_SQL, terms: groups)))
+    ranked = matches.sort_by { |_, flags| -flags.sum }.first(Memory::CANDIDATE_LIMIT).map(&:first)
+    @corrected_query = corrected_query(corrections, ranked.first)
+    ranked
+  end
+
+  # The query with its misspellings replaced by the best match's names, so the reranker judges
+  # "Javier Quinn" rather than "Jaiver Qiunn".
+  def corrected_query(corrections, best_id)
+    names = @memories.where(id: best_id).pick(:title, :aliases).then do |title, aliases|
+      [ title, *aliases ]
+    end
+    words = names.join(" ").unicode_normalize(:nfkd).delete("\u0300-\u036f").downcase
+      .scan(/[[:alnum:]]+/)
+    corrections.reduce(query) do |text, (typo, fixes)|
+      fix = (fixes & words).first
+      fix ? text.gsub(/(?<![[:alnum:]])#{Regexp.escape(typo)}(?![[:alnum:]])/i, fix) : text
+    end
+  end
+
+  # True when no page holds the word and it isn't a stop word the index leaves out.
+  def unknown_word?(word)
+    terms = Memory.connection.select_values(sql(QUERY_TERMS_SQL, query: word))
+    terms.any? && @memories.where(sql(TERMS_MATCH_SQL, terms: terms.map { prefix_term(it) }
+      .join(" & ")
+    )
+                                 ).none?
+  end
+
+  # A tsquery matching any of the names in a page's title or aliases (weights A and B).
+  def name_query(names)
+    lexemes = names.flat_map { Memory.connection.select_values(sql(QUERY_TERMS_SQL, query: it)) }
+    lexemes.uniq.map { "'#{it.gsub("'", "''")}':AB" }.join(" | ").presence&.then { "(#{it})" }
+  end
+
+  def account_ids
+    @memories.where_values_hash.fetch("account_id")
   end
 
   # The query's words as the dictionary indexes them: accents removed, stemmed, no stop words.
@@ -212,8 +264,7 @@ class Memory::Search
     @keyword_only = false
     @closest_passages = {}
     @query_vector = Memory.embedding_for(query, timeout: Memory::QUERY_EMBEDDING_TIMEOUT).vector
-    account_id = @memories.where_values_hash.fetch("account_id")
-    @closest_passages = closest_chunks(Memory::Chunk.where(account_id:))
+    @closest_passages = closest_chunks(Memory::Chunk.where(account_id: account_ids))
       .select { |chunk| chunk.neighbor_distance <= Memory::SEMANTIC_MAX_DISTANCE }
       .first(Memory::RESULT_DEPTH).to_h { |chunk| [ chunk.memory_id, chunk.content ] }
     @closest_passages.keys
@@ -256,7 +307,7 @@ class Memory::Search
     candidates = fused_ids.first(Memory::RERANK_CANDIDATE_LIMIT)
     return fused_ids unless @rerank && Memory::Search::Reranker.enabled? && candidates.many?
 
-    order = Memory::Search::Reranker.new(query, passages_for(candidates)).order
+    order = Memory::Search::Reranker.new(@corrected_query || query, passages_for(candidates)).order
     return fused_ids unless order
 
     @reranked = true
