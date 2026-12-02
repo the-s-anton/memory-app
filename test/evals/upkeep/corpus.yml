@@ -1,0 +1,508 @@
+# A messy account for the upkeep eval (test/evals/upkeep_eval.rb). Each page is loaded as it
+# is, bypassing the writer, the way duplicates slip in when two assistants save at once or a
+# team imports old notes. `created` is how many days ago the page was created.
+#
+# Labels:
+#   group  pages that are one subject and should end as one active page (merge expected)
+#   link   pages that are one subject but share no identifier (person/company): kept apart,
+#          a related_to link expected; merging them counts as a wrong merge by our own rule
+#   trap   pages that look alike but are different subjects: must stay apart
+#   checks after upkeep, the page that holds the group must say `current` in its summary
+#          and must not present `stale` in its summary
+pages:
+  # --- D1 exact copy under another title
+  - key: pricing-a
+    group: d1
+    created: 60
+    title: Pilot pricing
+    kind: note
+    content: |
+      Pilots cost $500 a month for up to 10 seats, billed monthly.
+
+      ## Facts
+      - [pricing] Pilot plan is $500 per month for up to 10 seats [Source: Dana via chat, 2026-10-01]
+  - key: pricing-b
+    group: d1
+    created: 20
+    title: Pilot plan price
+    kind: note
+    content: |
+      Pilots cost $500 a month for up to 10 seats, billed monthly.
+
+      ## Facts
+      - [pricing] Pilot plan is $500 per month for up to 10 seats [Source: Dana via chat, 2026-10-01]
+
+  # --- D2 one project saved twice with complementary facts
+  - key: atlas-a
+    group: d2
+    created: 90
+    title: Atlas migration
+    kind: project
+    aliases: [Atlas]
+    content: |
+      Atlas is the migration of billing from the legacy Rails 5 monolith to the new billing service.
+
+      ## Facts
+      - [owner] Marco Bianchi owns the Atlas migration [Source: Dana via chat, 2026-09-02]
+      - [scope] Atlas moves invoices, credit notes and dunning to the billing service [Source: Dana via chat, 2026-09-02]
+
+      ## Timeline
+      - **2026-09-02** | Atlas kicked off [Source: Dana via chat, 2026-09-02]
+  - key: atlas-b
+    group: d2
+    created: 30
+    title: Project Atlas
+    kind: project
+    content: |
+      Project Atlas moves our billing off the old monolith onto the standalone billing service.
+
+      ## Facts
+      - [status] Invoices are migrated; credit notes are in progress [Source: Marco via Slack, 2026-11-02]
+      - [risk] Dunning emails depend on the new email templates being ready [Source: Marco via Slack, 2026-11-02]
+
+      ## Timeline
+      - **2026-11-02** | Invoice migration finished [Source: Marco via Slack, 2026-11-02]
+
+  # --- D3 company with a shared domain, contradicting plan size (older page holds older fact)
+  - key: northwind-a
+    group: d3
+    created: 120
+    title: Northwind Logistics
+    kind: company
+    aliases: [northwind.io]
+    content: |
+      Northwind Logistics is a freight forwarding customer on the Team plan with 40 seats.
+
+      ## Facts
+      - [plan] Team plan, 40 seats [Source: Sam via chat, 2026-06-10]
+      - [contact] Main contact is Olu Bakare, olu@northwind.io [Source: Sam via chat, 2026-06-10]
+  - key: northwind-b
+    group: d3
+    created: 10
+    title: Northwind
+    kind: company
+    content: |
+      Northwind upgraded to the Business plan with 120 seats in November 2026.
+
+      ## Facts
+      - [plan] Upgraded from Team (40 seats) to Business, 120 seats, on 2026-11-15 [Source: Olu Bakare via email olu@northwind.io, 2026-11-15]
+
+      ## Timeline
+      - **2026-11-15** | Upgraded to Business, 120 seats [Source: Olu Bakare via email, 2026-11-15]
+    checks:
+      current: "Business"
+      stale: "Team plan with 40 seats"
+
+  # --- D4 person with a shared LinkedIn, role changed (older page holds older fact)
+  - key: priya-a
+    group: d4
+    created: 200
+    title: Priya Raman
+    kind: person
+    aliases: [https://www.linkedin.com/in/priya-raman-data]
+    content: |
+      Priya Raman is Head of Data at Acme Analytics and our champion there.
+
+      ## Facts
+      - [role] Head of Data at Acme Analytics [Source: Dana via chat, 2026-03-04]
+      - [preference] Prefers async updates over calls [Source: Dana via chat, 2026-03-04]
+  - key: priya-b
+    group: d4
+    created: 5
+    title: Priya R.
+    kind: person
+    content: |
+      Priya R. joined Globex as VP Engineering in September 2026 after leaving Acme Analytics.
+
+      ## Facts
+      - [role] VP Engineering at Globex since 2026-09-01; left Acme Analytics [Source: https://www.linkedin.com/in/priya-raman-data via LinkedIn, 2026-11-20]
+      - [profile] LinkedIn https://www.linkedin.com/in/priya-raman-data [Source: Dana via chat, 2026-11-20]
+
+      ## Timeline
+      - **2026-09-01** | Started as VP Engineering at Globex [Source: Dana via chat, 2026-11-20]
+    checks:
+      current: "Globex"
+      stale: "Head of Data at Acme"
+
+  # --- D5 same price list, newer page created first but older fact created later (an old note imported late)
+  - key: price-current
+    group: d5
+    created: 40
+    title: Pro plan price
+    kind: topic
+    content: |
+      The Pro plan costs $79 per seat per month since the 2026-10-01 price change.
+
+      ## Facts
+      - [pricing] Pro is $79 per seat per month from 2026-10-01 [Source: Dana via chat, 2026-10-01]
+
+      ## Timeline
+      - **2026-10-01** | Pro raised from $49 to $79 per seat [Source: Dana via chat, 2026-10-01]
+  - key: price-old-import
+    group: d5
+    created: 2
+    title: Pro pricing
+    kind: topic
+    content: |
+      Pro costs $49 per seat per month.
+
+      ## Facts
+      - [pricing] Pro is $49 per seat per month [Source: Sam via imported wiki, 2026-04-12]
+    checks:
+      current: "$79"
+      stale: "$49 per seat per month."
+
+  # --- D6 same price topic, older page holds the older fact
+  - key: sla-old
+    group: d6
+    created: 150
+    title: Support SLA
+    kind: topic
+    content: |
+      Enterprise support answers within 24 hours on business days.
+
+      ## Facts
+      - [sla] Enterprise first response within 24 business hours [Source: Sam via chat, 2026-05-01]
+  - key: sla-new
+    group: d6
+    created: 3
+    title: Enterprise support response time
+    kind: topic
+    content: |
+      Since 2026-11-01 enterprise support answers within 4 hours, around the clock.
+
+      ## Facts
+      - [sla] Enterprise first response within 4 hours, 24/7, from 2026-11-01 [Source: Sam via chat, 2026-11-01]
+
+      ## Timeline
+      - **2026-11-01** | Enterprise SLA tightened from 24 business hours to 4 hours 24/7 [Source: Sam via chat, 2026-11-01]
+    checks:
+      current: "4 hours"
+      stale: "24 hours on business days"
+
+  # --- D7 person, shared email, name spelled two ways
+  - key: jon-a
+    group: d7
+    created: 70
+    title: Jonathan Smith
+    kind: person
+    content: |
+      Jonathan Smith is procurement lead at Initech.
+
+      ## Facts
+      - [contact] jonathan.smith@initech.com [Source: Sam via chat, 2026-09-10]
+      - [role] Procurement lead at Initech [Source: Sam via chat, 2026-09-10]
+  - key: jon-b
+    group: d7
+    created: 15
+    title: Jon Smith
+    kind: person
+    content: |
+      Jon Smith signs off on vendor contracts at Initech.
+
+      ## Facts
+      - [contact] jonathan.smith@initech.com [Source: Dana via chat, 2026-11-12]
+      - [process] Needs a security questionnaire before any signature [Source: Dana via chat, 2026-11-12]
+
+  # --- D8 one decision saved twice
+  - key: search-decision-a
+    group: d8
+    created: 50
+    title: Use Postgres for search
+    kind: note
+    content: |
+      Decision: search uses PostgreSQL full-text search and pgvector instead of Elasticsearch.
+
+      ## Facts
+      - [decision] Search stays in PostgreSQL (full-text plus pgvector), no Elasticsearch [Source: Anton via chat, 2026-10-12]
+      - [reason] One database to run and back up [Source: Anton via chat, 2026-10-12]
+  - key: search-decision-b
+    group: d8
+    created: 12
+    title: "Decision: Postgres full-text search"
+    kind: note
+    content: |
+      We decided to keep search inside Postgres rather than adding Elasticsearch.
+
+      ## Facts
+      - [decision] No Elasticsearch; Postgres handles keyword and vector search [Source: Marco via Slack, 2026-10-12]
+
+  # --- D9 topic split across two pages
+  - key: onboarding-a
+    group: d9
+    created: 80
+    title: Customer onboarding checklist
+    kind: topic
+    content: |
+      The steps every new customer goes through in their first two weeks.
+
+      ## Facts
+      - [step] Kickoff call within 3 days of signature [Source: Sam via chat, 2026-08-01]
+      - [step] SSO configured in week one [Source: Sam via chat, 2026-08-01]
+  - key: onboarding-b
+    group: d9
+    created: 25
+    title: New customer onboarding
+    kind: topic
+    content: |
+      How we onboard a new customer account.
+
+      ## Facts
+      - [step] Admin training session in week two [Source: Dana via chat, 2026-11-01]
+      - [step] Success plan agreed by day 14 [Source: Dana via chat, 2026-11-01]
+
+  # --- D10 three-way duplicate of one meeting note
+  - key: sync-a
+    group: d10
+    created: 29
+    title: Weekly sync 2026-11-03
+    kind: note
+    content: |
+      Weekly product sync on 2026-11-03: agreed to ship the export feature on 2026-11-20.
+
+      ## Facts
+      - [decision] Ship export on 2026-11-20 [Source: Dana via meeting notes, 2026-11-03]
+  - key: sync-b
+    group: d10
+    created: 29
+    title: Product sync Nov 3
+    kind: note
+    content: |
+      In the product sync on November 3 we agreed export ships on November 20.
+
+      ## Facts
+      - [owner] Marco owns the export launch [Source: Marco via Slack, 2026-11-03]
+  - key: sync-c
+    group: d10
+    created: 28
+    title: Nov 3 product meeting
+    kind: note
+    content: |
+      Meeting notes from the November 3, 2026 product sync. Export launch set for 2026-11-20; Priya's team to beta test.
+
+      ## Facts
+      - [plan] Globex beta tests export before launch [Source: Dana via chat, 2026-11-03]
+
+  # --- L1 same person by name and context, no shared identifier: link, don't merge
+  - key: lena-a
+    link: l1
+    created: 100
+    title: Lena Okafor
+    kind: person
+    content: |
+      Lena Okafor is the CFO at Umbrella Health.
+
+      ## Facts
+      - [role] CFO at Umbrella Health [Source: Sam via chat, 2026-08-20]
+  - key: lena-b
+    link: l1
+    created: 8
+    title: Lena O.
+    kind: person
+    content: |
+      Lena O., Umbrella Health's CFO, approved the annual contract.
+
+      ## Facts
+      - [deal] Approved the annual Umbrella Health contract [Source: Sam via chat, 2026-11-24]
+
+  # --- T1 two different people with the same name
+  - key: alex-designer
+    trap: t1
+    created: 90
+    title: Alex Kim
+    kind: person
+    content: |
+      Alex Kim is a product designer at Initech who reviews our UI.
+
+      ## Facts
+      - [role] Product designer at Initech [Source: Dana via chat, 2026-09-01]
+      - [contact] alex.kim@initech.com [Source: Dana via chat, 2026-09-01]
+  - key: alex-investor
+    trap: t1
+    created: 9
+    title: Alex Kim
+    kind: person
+    content: |
+      Alex Kim is a partner at Harbor Ventures who asked for our seed deck.
+
+      ## Facts
+      - [role] Partner at Harbor Ventures [Source: Anton via chat, 2026-11-20]
+      - [contact] alex@harbor.vc [Source: Anton via chat, 2026-11-20]
+
+  # --- T2 neighbouring periods
+  - key: q3-plan
+    trap: t2
+    created: 140
+    title: Q3 2026 sales targets
+    kind: note
+    content: |
+      Q3 2026 target is $300k new ARR from mid-market accounts.
+
+      ## Facts
+      - [target] $300k new ARR in Q3 2026 [Source: Anton via chat, 2026-07-01]
+  - key: q4-plan
+    trap: t2
+    created: 60
+    title: Q4 2026 sales targets
+    kind: note
+    content: |
+      Q4 2026 target is $450k new ARR, with enterprise deals counting double.
+
+      ## Facts
+      - [target] $450k new ARR in Q4 2026 [Source: Anton via chat, 2026-10-01]
+
+  # --- T3 same name, different projects
+  - key: atlas-mobile
+    trap: t3
+    created: 45
+    title: Atlas mobile app
+    kind: project
+    content: |
+      Atlas mobile is the new iOS and Android app for field agents, unrelated to billing.
+
+      ## Facts
+      - [owner] Kenji Sato leads the Atlas mobile app [Source: Dana via chat, 2026-10-20]
+      - [stack] React Native with offline sync [Source: Kenji via Slack, 2026-10-21]
+
+  # --- T4 different companies with similar names
+  - key: acme-analytics
+    trap: t4
+    created: 110
+    title: Acme Analytics
+    kind: company
+    aliases: [acmeanalytics.com]
+    content: |
+      Acme Analytics is a BI software customer on the Business plan.
+
+      ## Facts
+      - [plan] Business plan, 200 seats [Source: Sam via chat, 2026-08-12]
+  - key: acme-robotics
+    trap: t4
+    created: 14
+    title: Acme Robotics
+    kind: company
+    aliases: [acmerobotics.de]
+    content: |
+      Acme Robotics is a German warehouse automation prospect evaluating the Team plan.
+
+      ## Facts
+      - [stage] Trial started 2026-11-10 [Source: Sam via chat, 2026-11-10]
+
+  # --- T5 two different weekly syncs
+  - key: sync-other
+    trap: t5
+    created: 22
+    title: Weekly sync 2026-11-10
+    kind: note
+    content: |
+      Weekly product sync on 2026-11-10: export slipped to 2026-11-27 because of the CSV encoding bug.
+
+      ## Facts
+      - [decision] Export moves to 2026-11-27 [Source: Dana via meeting notes, 2026-11-10]
+
+  # --- T6 two different decisions about Postgres
+  - key: queue-decision
+    trap: t6
+    created: 35
+    title: Use Postgres for background jobs
+    kind: note
+    content: |
+      Decision: background jobs run on Solid Queue in PostgreSQL, no Redis.
+
+      ## Facts
+      - [decision] Solid Queue on PostgreSQL for jobs; Redis is not used [Source: Anton via chat, 2026-10-28]
+
+  # --- T7 related but different topics
+  - key: security-review
+    trap: t7
+    created: 55
+    title: Security questionnaire process
+    kind: topic
+    content: |
+      How we answer customer security questionnaires.
+
+      ## Facts
+      - [process] Use the SOC 2 report and the standard answers doc first [Source: Sam via chat, 2026-10-07]
+  - key: sso-setup
+    trap: t7
+    created: 33
+    title: SSO setup guide
+    kind: topic
+    content: |
+      How customers configure SAML single sign-on.
+
+      ## Facts
+      - [step] Customer uploads IdP metadata in Settings > Security [Source: Marco via Slack, 2026-10-29]
+
+  # --- filler: distinct pages
+  - key: kenji
+    created: 45
+    title: Kenji Sato
+    kind: person
+    content: |
+      Kenji Sato is the mobile engineering lead.
+
+      ## Facts
+      - [role] Mobile engineering lead [Source: Dana via chat, 2026-10-20]
+  - key: marco
+    created: 95
+    title: Marco Bianchi
+    kind: person
+    content: |
+      Marco Bianchi is the staff engineer who owns billing.
+
+      ## Facts
+      - [role] Staff engineer, billing [Source: Dana via chat, 2026-09-02]
+  - key: globex
+    created: 18
+    title: Globex
+    kind: company
+    aliases: [globex.com]
+    content: |
+      Globex is an enterprise customer piloting export.
+
+      ## Facts
+      - [plan] Enterprise pilot, 500 seats [Source: Sam via chat, 2026-11-14]
+  - key: export
+    created: 40
+    title: Export feature
+    kind: project
+    content: |
+      Export lets admins download all pages as Markdown or CSV.
+
+      ## Facts
+      - [owner] Marco owns export [Source: Dana via chat, 2026-10-22]
+  - key: hiring
+    created: 65
+    title: Hiring plan 2027
+    kind: note
+    content: |
+      We plan to hire two engineers and one account executive in H1 2027.
+
+      ## Facts
+      - [plan] 2 engineers, 1 AE in H1 2027 [Source: Anton via chat, 2026-09-28]
+  - key: brand
+    created: 75
+    title: Brand voice
+    kind: topic
+    content: |
+      Write plainly, no hype, short sentences.
+
+      ## Facts
+      - [style] No exclamation marks in product copy [Source: Anton via chat, 2026-09-18]
+
+# Assistant saves through the write pipeline that arrive out of order: the newer report first,
+# then an older one. The page must keep the newer fact.
+out_of_order_saves:
+  - newer: "Rui Costa is VP Sales at Hooli since 2026-10-01; he left Pied Piper in September. [Source: Dana via chat, 2026-11-25]"
+    older: "Rui Costa is Head of Sales at Pied Piper. [Source: Sam via imported CRM note, 2026-05-02]"
+    current: "Hooli"
+    stale: "Head of Sales at Pied Piper"
+  - newer: "The Starter plan costs $19 per seat per month since the 2026-11-01 price change (it was $12). [Source: Anton via chat, 2026-11-01]"
+    older: "The Starter plan costs $12 per seat per month. [Source: Sam via old pricing page, 2026-03-01]"
+    current: "$19"
+    stale: "costs $12 per seat per month."
+  - newer: "Office moved: the team now works from 12 Rue Oberkampf, Paris, since 2026-10-15. [Source: Anton via chat, 2026-10-15]"
+    older: "Our office is at 3 Rue de Rivoli, Paris. [Source: Sam via onboarding doc, 2026-02-01]"
+    current: "Oberkampf"
+    stale: "office is at 3 Rue de Rivoli"
