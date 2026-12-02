@@ -10,15 +10,7 @@ module Account::MemoryCounts
   end
 
   def recount_memories
-    update_columns(memory_kind_counts: memories.active.group(:kind).count,
-      merged_memories_count: memories.merged.count
-    )
+    update_columns(memory_kind_counts: memories.active.group(:kind).count)
     Account::MemoryDay.snapshot(self)
-  end
-
-  def recount_memory_sources
-    update_columns(
-      memory_sources_count: memory_changes.applied.with_source.distinct.count(:source_url)
-    )
   end
 end

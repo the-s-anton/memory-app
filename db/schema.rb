@@ -70,8 +70,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_154159) do
     t.string "name", null: false
     t.boolean "personal", default: false, null: false
     t.jsonb "memory_kind_counts", default: {}, null: false
-    t.integer "merged_memories_count", default: 0, null: false
-    t.integer "memory_sources_count", default: 0, null: false
     t.integer "memory_changes_count", default: 0, null: false
     t.integer "skills_count", default: 0, null: false
     t.datetime "onboarded_at"

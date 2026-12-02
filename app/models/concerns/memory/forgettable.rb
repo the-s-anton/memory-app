@@ -53,7 +53,6 @@ module Memory::Forgettable
       record_forgetting(by:, origin:, memory: nil, reason: "Forgot a page and its history").tap do
         # The pages' changes went with them in one delete, past the counter cache.
         Account.reset_counters(account.id, :memory_changes)
-        account.recount_memory_sources
       end
     end
   end

@@ -102,7 +102,6 @@ class Memory::ForgettableTest < ActiveSupport::TestCase
     assert_equal [ "forget", "applied", nil ], [ change.kind, change.status, change.memory ]
     assert_not_includes change.decision_reason, "Jane"
     assert_equal @account.memory_changes.count, @account.reload.memory_changes_count
-    assert_equal 0, @account.memory_sources_count
   end
 
   test "a fact counts as on the page whatever its case, but not when it spans lines" do
