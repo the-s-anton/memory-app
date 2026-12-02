@@ -10,12 +10,14 @@ module AccountsHelper
   def overview_props(account)
     changes = account.memory_changes.newest_first.includes(:memory, :version).limit(RECENT_CHANGES)
     pages = account.memories.active.recently_updated.limit(RECENT_PAGES)
+    week = Account::Analytics.new(account, days: HOME_DAYS)
     {
       stats: {
         pages: account.memories_count,
         maintained_ago: (time_ago(account.memories_maintained_at) if account.memories_maintained_at)
       },
-      tiles: home_tiles(account, Account::Analytics.new(account, days: HOME_DAYS)),
+      tiles: home_tiles(account, week),
+      days: week.dates.map { |date| l(date, format: :short) },
       recent_changes: changes.map { |change| change_props(change) },
       recent_pages: pages.map { |memory| memory_item_props(memory) }
     }

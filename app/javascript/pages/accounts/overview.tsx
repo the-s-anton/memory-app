@@ -25,6 +25,7 @@ interface Tile {
 interface Props extends SharedProps {
   stats: { pages: number; maintained_ago: string | null };
   tiles: Tile[];
+  days: string[];
   recent_changes: Change[];
   recent_pages: MemoryItem[];
 }
@@ -76,7 +77,12 @@ export default function Overview() {
                   </p>
                 </CardHeader>
                 <CardContent className="px-4">
-                  <Sparkline values={tile.series} label={tile.key} color={TILE_COLORS[tile.key]} />
+                  <Sparkline
+                    values={tile.series}
+                    labels={props.days}
+                    unit={tile.label.toLowerCase()}
+                    color={TILE_COLORS[tile.key]}
+                  />
                 </CardContent>
               </Card>
             ))}

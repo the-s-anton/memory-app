@@ -34,6 +34,7 @@ class Accounts::OverviewsControllerTest < ActionDispatch::IntegrationTest
     assert_equal %w[ pages saves searches turned_away ], tiles.pluck(:key)
     assert_equal [ 2, 1 ], tiles.values_at(0, 3).pluck(:value)
     assert tiles.all? { |tile| tile[:series].size == 7 }, "each number has a week of daily values"
+    assert_equal I18n.l(Date.current, format: :short), inertia.props[:days].last
     assert_equal [ "Jane Doe", "Acme" ], inertia.props[:recent_pages].pluck(:title)
     changes = inertia.props[:recent_changes]
     assert_equal 3, changes.size
