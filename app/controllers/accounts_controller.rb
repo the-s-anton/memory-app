@@ -4,7 +4,9 @@ class AccountsController < ApplicationController
     with: -> { redirect_to new_account_path, alert: "That's enough new accounts for today." }
 
   def new
-    render inertia: "accounts/new", props: { create_path: accounts_path }
+    render inertia: "accounts/new", props: {
+      create_path: accounts_path, purpose_limit: Account::PURPOSE_LENGTH_LIMIT
+    }
   end
 
   def create
@@ -19,6 +21,6 @@ class AccountsController < ApplicationController
 
   private
   def account_params
-    params.expect(account: [ :name ])
+    params.expect(account: [ :name, :purpose ])
   end
 end

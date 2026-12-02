@@ -60,8 +60,20 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
 
     assert_equal "Memory: Personal", body.dig("result", "serverInfo", "title")
     assert body.dig("result", "instructions").start_with?(
-      "#{MemoryAssistantPrompt::TEXT}This connection reaches: Personal (personal).\n"
+      "#{MemoryAssistantPrompt::TEXT}This connection reaches:\n" \
+        "- Personal (personal: only this person)\n"
     )
+  end
+
+  test "the instructions say what each account is for, so saves go to the right one" do
+    @account.update!(purpose: "Ada's life, people and side projects")
+
+    body = mcp_call(@account, @token, "initialize",
+      { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } }
+    )
+
+    assert_includes body.dig("result", "instructions"),
+      "- Personal (personal: only this person): Ada's life, people and side projects\n"
   end
 
   test "a read-only token neither sees nor can call the write tool" do

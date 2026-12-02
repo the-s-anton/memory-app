@@ -2,8 +2,11 @@ class Account < ApplicationRecord
   include Deletable, Exportable, MemoryCounts
 
   PERSONAL_NAME = "Personal"
+  # Every connection's instructions carry each account's purpose, so it stays a sentence or two.
+  PURPOSE_LENGTH_LIMIT = 280
 
   normalizes :name, with: ->(name) { name.strip }
+  normalizes :purpose, with: ->(purpose) { purpose.squish }
 
   # Memories and changes go first: they point at memberships.
   has_many :memories, dependent: :destroy
@@ -19,8 +22,16 @@ class Account < ApplicationRecord
   has_many :users, through: :memberships
 
   validates :name, presence: true
+  validates :purpose, length: { maximum: PURPOSE_LENGTH_LIMIT }
 
   scope :personal, -> { where(personal: true) }
+
+  # How an assistant's instructions name this account: who reads it and what it's for, so the
+  # assistant saves each fact where it belongs.
+  def assistant_label
+    audience = personal? ? "personal: only this person" : "shared with its members"
+    [ "#{name} (#{audience})", purpose.presence ].compact.join(": ")
+  end
 
   # Nothing saved here yet, by assistants or people.
   def unused?

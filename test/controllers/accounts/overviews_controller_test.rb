@@ -56,9 +56,7 @@ class Accounts::OverviewsControllerTest < ActionDispatch::IntegrationTest
     assert_inertia_component "accounts/onboarding"
     assert_no_inertia_prop :stats
     setup = inertia.props[:setup]
-    assert_match(/#{Regexp.escape(setup_url)}.*"Analytical Engine".*shared with everyone/,
-      setup[:prompt]
-    )
+    assert_includes setup[:prompt], setup_url
     assert_not setup[:connected]
     assert_includes setup[:claude_code_command],
       "claude plugin marketplace add #{claude_code_marketplace_url}"
@@ -77,13 +75,23 @@ class Accounts::OverviewsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "ChatGPT", inertia.props[:setup][:assistant_name]
   end
 
-  test "a personal account's prompt says the memory is just for the person" do
+  test "the prompt names no account: one connection reaches them all, each with its purpose" do
     sign_in_as users(:grace)
     accounts(:grace_personal).update!(onboarded_at: nil)
 
     get account_root_path(accounts(:grace_personal))
 
-    assert_match "just for me", inertia.props[:setup][:prompt]
+    assert_no_match "Personal", inertia.props[:setup][:prompt]
+  end
+
+  test "onboarding asks what a new account is for until it has a purpose" do
+    accounts(:analytical_engine).update!(onboarded_at: nil)
+
+    get account_root_path(accounts(:analytical_engine))
+
+    assert_equal account_purpose_path(accounts(:analytical_engine)),
+      inertia.props[:purpose][:update_path]
+    assert_equal "", inertia.props[:purpose][:value]
   end
 
   test "the dashboard reads its counts from the account instead of counting pages and sources" do

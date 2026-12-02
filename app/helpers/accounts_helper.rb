@@ -60,6 +60,16 @@ module AccountsHelper
     ]
   end
 
+  # What the current account is for, and where its owner changes it (nil for other members).
+  def purpose_props
+    account = Current.account
+    {
+      value: account.purpose,
+      limit: Account::PURPOSE_LENGTH_LIMIT,
+      update_path: (account_purpose_path(account) if Current.membership.owner?)
+    }
+  end
+
   def settings_sections(account)
     [
       { label: "Account", path: account_settings_path(account) },
@@ -78,9 +88,7 @@ module AccountsHelper
     user = Current.user
     {
       setup: {
-        prompt: render(partial: "assistants/prompt", formats: :text,
-          locals: { account: account }
-        ).strip,
+        prompt: render(partial: "assistants/prompt", formats: :text).strip,
         product_name: Rails.configuration.x.product_name,
         email_address: user.email_address,
         connected: user.assistant_connected?,

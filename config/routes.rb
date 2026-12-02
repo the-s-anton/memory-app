@@ -29,6 +29,7 @@ Rails.application.routes.draw do
     resource :download, only: :show, module: :accounts
     # Settings open on the account section; the others sit beside it under /settings.
     resource :settings, only: %i[ show update ], module: :accounts
+    resource :purpose, only: :update, module: :accounts
     scope "settings", as: :settings, module: "accounts/settings" do
       resource :members, only: :show
       resource :assistants, only: :show

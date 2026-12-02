@@ -1,6 +1,7 @@
 import { Form, Link, router, usePage } from "@inertiajs/react";
 import { LogOut, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { AccountPurposeCard } from "@/components/app/account-purpose";
 import { SettingsLayout } from "@/components/app/settings-layout";
 import {
   AlertDialog,
@@ -36,11 +37,12 @@ import {
 } from "@/components/ui/item";
 import { Spinner } from "@/components/ui/spinner";
 import { errorMessage } from "@/lib/utils";
-import type { SettingsProps } from "@/types";
+import type { AccountPurpose, SettingsProps } from "@/types";
 
 interface Props extends SettingsProps {
   name: string;
   personal: boolean;
+  purpose: AccountPurpose;
   update_path: string | null;
   leave_path: string | null;
   delete_path: string | null;
@@ -76,6 +78,8 @@ export default function AccountSettings() {
           </CardContent>
         </Card>
       )}
+
+      <AccountPurposeCard purpose={props.purpose} personal={props.personal} />
 
       <Card>
         <CardHeader>

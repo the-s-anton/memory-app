@@ -5,12 +5,14 @@ import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
 import { AppLayout } from "@/layouts/app-layout";
 import { errorMessage } from "@/lib/utils";
 import type { SharedProps } from "@/types";
 
 interface Props extends SharedProps {
   create_path: string;
+  purpose_limit: number;
 }
 
 export default function NewAccount() {
@@ -27,6 +29,7 @@ export default function NewAccount() {
           <Form action={props.create_path} method="post">
             {({ errors, processing }) => {
               const error = errorMessage(errors.name);
+              const purposeError = errorMessage(errors.purpose);
               return (
                 <>
                   <CardContent>
@@ -45,6 +48,24 @@ export default function NewAccount() {
                       ) : (
                         <FieldDescription>
                           People see this name when they switch accounts.
+                        </FieldDescription>
+                      )}
+                    </Field>
+                    <Field data-invalid={purposeError ? true : undefined} className="mt-6">
+                      <FieldLabel htmlFor="account_purpose">What it's for</FieldLabel>
+                      <Textarea
+                        id="account_purpose"
+                        name="account[purpose]"
+                        rows={2}
+                        maxLength={props.purpose_limit}
+                        aria-invalid={purposeError ? true : undefined}
+                        placeholder="Our roadmap, customers, decisions and who owns what"
+                      />
+                      {purposeError ? (
+                        <FieldError>{purposeError}</FieldError>
+                      ) : (
+                        <FieldDescription>
+                          Optional. Your team's assistants read it to decide what to save here.
                         </FieldDescription>
                       )}
                     </Field>

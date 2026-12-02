@@ -13,6 +13,13 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to account_settings_members_path(account)
   end
 
+  test "a new account can say what it's for, so assistants know what to save there" do
+    post accounts_path,
+      params: { account: { name: "Compilers", purpose: "The COBOL compiler team" } }
+
+    assert_equal "The COBOL compiler team", Account.find_by!(name: "Compilers").purpose
+  end
+
   test "an account needs a name" do
     assert_no_difference -> { Account.count } do
       post accounts_path, params: { account: { name: " " } }

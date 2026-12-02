@@ -65,7 +65,7 @@ class Memories::SaveTool < ApplicationTool
     def respond(memberships:, origin:, assistant:, markdown:, target_slug: nil, source_url: nil, **)
       if memberships.many?
         return refuse("Nothing was saved. Name the account these facts belong to in `account`: " \
-          "#{account_names(memberships)}."
+          "#{memberships.map { it.account.assistant_label }.join("; ")}."
                      )
       end
 

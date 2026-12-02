@@ -1,4 +1,3 @@
-<%# locals: (account: nil) -%>
 <div id="connect-assistant" class="<%= ComponentsHelper::CARD_CLASSES %>" data-controller="clipboard">
   <div class="<%= ComponentsHelper::CARD_HEADER_CLASSES %> sm:grid-cols-2 sm:items-center">
     <div class="grid gap-1.5">
@@ -16,7 +15,7 @@
       <summary class="<%= ComponentsHelper::QUIET_LINK_CLASSES %> w-fit cursor-pointer">Show the prompt</summary>
       <label for="assistant-prompt" class="sr-only">Prompt for your assistant</label>
       <textarea id="assistant-prompt" readonly rows="9" data-clipboard-target="source"
-        class="<%= ComponentsHelper::TEXTAREA_CLASSES %> mt-3 font-mono text-xs"><%= render(partial: "assistants/prompt", formats: :text, locals: { account: }).strip %></textarea>
+        class="<%= ComponentsHelper::TEXTAREA_CLASSES %> mt-3 font-mono text-xs"><%= render(partial: "assistants/prompt", formats: :text).strip %></textarea>
     </details>
     <p class="text-muted-foreground">
       Or add the connector yourself:

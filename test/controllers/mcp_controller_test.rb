@@ -61,8 +61,9 @@ class McpControllerTest < ActionDispatch::IntegrationTest
 
     assert_equal "Memory", body.dig("result", "serverInfo", "title")
     instructions = body.dig("result", "instructions")
-    assert_includes instructions, "Personal (personal), Analytical Engine"
-    assert_includes instructions, "pass `account` to memories_save"
+    assert_includes instructions, "- Personal (personal: only this person)\n"
+    assert_includes instructions, "- Analytical Engine (shared with its members)\n"
+    assert_includes instructions, "Pass `account` to memories_save"
   end
 
   test "initialize gives the brand mark and website, so connector lists show our logo" do
@@ -229,7 +230,8 @@ class McpControllerTest < ActionDispatch::IntegrationTest
       )["result"]
 
       assert result["isError"]
-      assert_includes result.dig("content", 0, "text"), "Personal, Analytical Engine"
+      assert_includes result.dig("content", 0, "text"),
+        "Personal (personal: only this person); Analytical Engine"
     end
   end
 
