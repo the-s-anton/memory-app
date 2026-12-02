@@ -25,6 +25,16 @@ module AccountsHelper
     }
   end
 
+  def settings_sections(account)
+    [
+      { label: "Account", path: account_settings_path(account) },
+      { label: "Members", path: account_settings_members_path(account) },
+      { label: "Assistants", path: account_settings_assistants_path(account) },
+      { label: "Data", path: account_settings_data_path(account) },
+      { label: "Profile", path: account_settings_profile_path(account) }
+    ]
+  end
+
   # How a person connects an assistant: the starter prompt, each app's one-step command or link,
   # and whether one of their assistants has connected yet.
   def setup_props(account)

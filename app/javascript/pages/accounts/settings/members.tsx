@@ -1,7 +1,7 @@
 import { Form, Link, router, usePage } from "@inertiajs/react";
 import { Mail, Plus, Send, UserPlus } from "lucide-react";
 import { Fragment, useState } from "react";
-import { PageBody, PageHeader } from "@/components/app/page";
+import { SettingsLayout } from "@/components/app/settings-layout";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -31,11 +31,10 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Spinner } from "@/components/ui/spinner";
-import { AppLayout } from "@/layouts/app-layout";
 import { errorMessage } from "@/lib/utils";
-import type { SharedProps } from "@/types";
+import type { SettingsProps } from "@/types";
 
-interface Props extends SharedProps {
+interface Props extends SettingsProps {
   account_name: string;
   personal: boolean;
   owner: boolean;
@@ -62,113 +61,109 @@ export default function Members() {
   const { props } = usePage<Props>();
 
   return (
-    <AppLayout title="Members" breadcrumbs={[{ label: "Members" }]}>
-      <PageBody className="max-w-4xl">
-        <PageHeader
-          title="Members"
-          description={
-            props.personal
-              ? "Personal memory is yours alone."
-              : "Everyone here reads and writes the same memory, in the web app and through their own assistant."
-          }
-        />
+    <SettingsLayout
+      title="Members"
+      description={
+        props.personal
+          ? "Personal memory is yours alone."
+          : "Everyone here reads and writes the same memory, in the web app and through their own assistant."
+      }
+    >
+      {props.personal && <SharedAccountCard newAccountPath={props.new_account_path} />}
 
-        {props.personal && <SharedAccountCard newAccountPath={props.new_account_path} />}
+      {props.owner && !props.personal && (
+        <InviteCard createPath={props.create_path} expiresIn={props.expires_in} />
+      )}
 
-        {props.owner && !props.personal && (
-          <InviteCard createPath={props.create_path} expiresIn={props.expires_in} />
-        )}
+      <Card>
+        <CardHeader>
+          <CardTitle>People</CardTitle>
+          <CardDescription>
+            {props.members.length === 1 ? "1 member" : `${props.members.length} members`}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ItemGroup id="members">
+            {props.members.map((member, index) => (
+              <Fragment key={member.id}>
+                {index > 0 && <ItemSeparator />}
+                <Item size="sm" className="px-0">
+                  <ItemMedia>
+                    <Avatar className="size-8 rounded-lg">
+                      <AvatarFallback className="rounded-lg text-xs">
+                        {member.initials}
+                      </AvatarFallback>
+                    </Avatar>
+                  </ItemMedia>
+                  <ItemContent className="min-w-48">
+                    <ItemTitle className="w-full truncate">{member.email_address}</ItemTitle>
+                  </ItemContent>
+                  <ItemActions className="ml-auto">
+                    <Badge variant={member.role === "Owner" ? "default" : "secondary"}>
+                      {member.role}
+                    </Badge>
+                    {member.remove_path && (
+                      <RemoveButton
+                        email={member.email_address}
+                        path={member.remove_path}
+                        accountName={props.account_name}
+                      />
+                    )}
+                  </ItemActions>
+                </Item>
+              </Fragment>
+            ))}
+          </ItemGroup>
+        </CardContent>
+      </Card>
 
+      {props.owner && !props.personal && (
         <Card>
           <CardHeader>
-            <CardTitle>People</CardTitle>
+            <CardTitle>Pending invitations</CardTitle>
             <CardDescription>
-              {props.members.length === 1 ? "1 member" : `${props.members.length} members`}
+              Invitations expire after {props.expires_in}. Sending one again restarts that.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <ItemGroup id="members">
-              {props.members.map((member, index) => (
-                <Fragment key={member.id}>
-                  {index > 0 && <ItemSeparator />}
-                  <Item size="sm" className="px-0">
-                    <ItemMedia>
-                      <Avatar className="size-8 rounded-lg">
-                        <AvatarFallback className="rounded-lg text-xs">
-                          {member.initials}
-                        </AvatarFallback>
-                      </Avatar>
-                    </ItemMedia>
-                    <ItemContent className="min-w-48">
-                      <ItemTitle className="w-full truncate">{member.email_address}</ItemTitle>
-                    </ItemContent>
-                    <ItemActions className="ml-auto">
-                      <Badge variant={member.role === "Owner" ? "default" : "secondary"}>
-                        {member.role}
-                      </Badge>
-                      {member.remove_path && (
-                        <RemoveButton
-                          email={member.email_address}
-                          path={member.remove_path}
-                          accountName={props.account_name}
+            {props.invitations.length > 0 ? (
+              <ItemGroup id="invitations">
+                {props.invitations.map((invitation, index) => (
+                  <Fragment key={invitation.id}>
+                    {index > 0 && <ItemSeparator />}
+                    <Item size="sm" className="px-0">
+                      <ItemMedia variant="icon">
+                        <Mail />
+                      </ItemMedia>
+                      {/* Wide enough that the actions wrap below on a phone. */}
+                      <ItemContent className="min-w-48">
+                        <ItemTitle className="w-full truncate">
+                          {invitation.email_address}
+                        </ItemTitle>
+                        <ItemDescription>{invitation.status}</ItemDescription>
+                      </ItemContent>
+                      <ItemActions className="ml-auto">
+                        <ResendButton path={invitation.resend_path} />
+                        <WithdrawButton
+                          email={invitation.email_address}
+                          path={invitation.withdraw_path}
                         />
-                      )}
-                    </ItemActions>
-                  </Item>
-                </Fragment>
-              ))}
-            </ItemGroup>
+                      </ItemActions>
+                    </Item>
+                  </Fragment>
+                ))}
+              </ItemGroup>
+            ) : (
+              <Empty className="border border-dashed p-6">
+                <EmptyHeader>
+                  <EmptyDescription>No pending invitations.</EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            )}
           </CardContent>
         </Card>
-
-        {props.owner && !props.personal && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Pending invitations</CardTitle>
-              <CardDescription>
-                Invitations expire after {props.expires_in}. Sending one again restarts that.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {props.invitations.length > 0 ? (
-                <ItemGroup id="invitations">
-                  {props.invitations.map((invitation, index) => (
-                    <Fragment key={invitation.id}>
-                      {index > 0 && <ItemSeparator />}
-                      <Item size="sm" className="px-0">
-                        <ItemMedia variant="icon">
-                          <Mail />
-                        </ItemMedia>
-                        {/* Wide enough that the actions wrap below on a phone. */}
-                        <ItemContent className="min-w-48">
-                          <ItemTitle className="w-full truncate">
-                            {invitation.email_address}
-                          </ItemTitle>
-                          <ItemDescription>{invitation.status}</ItemDescription>
-                        </ItemContent>
-                        <ItemActions className="ml-auto">
-                          <ResendButton path={invitation.resend_path} />
-                          <WithdrawButton
-                            email={invitation.email_address}
-                            path={invitation.withdraw_path}
-                          />
-                        </ItemActions>
-                      </Item>
-                    </Fragment>
-                  ))}
-                </ItemGroup>
-              ) : (
-                <Empty className="border border-dashed p-6">
-                  <EmptyHeader>
-                    <EmptyDescription>No pending invitations.</EmptyDescription>
-                  </EmptyHeader>
-                </Empty>
-              )}
-            </CardContent>
-          </Card>
-        )}
-      </PageBody>
-    </AppLayout>
+      )}
+    </SettingsLayout>
   );
 }
 

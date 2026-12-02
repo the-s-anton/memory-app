@@ -1,15 +1,5 @@
 import { Link } from "@inertiajs/react";
-import {
-  Check,
-  ChevronsUpDown,
-  LogOut,
-  Monitor,
-  Moon,
-  Plug,
-  Plus,
-  Settings2,
-  Sun,
-} from "lucide-react";
+import { Check, ChevronsUpDown, LogOut, Moon, Plug, Plus, Settings2, Sun } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,15 +15,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
-import { useTheme } from "@/lib/theme";
+import { THEMES, useTheme } from "@/lib/theme";
 import type { AccountChoice, AccountShell, Theme } from "@/types";
 import { SignOutForm } from "./sign-out-form";
-
-const THEMES: { value: Theme; label: string; icon: typeof Sun }[] = [
-  { value: "light", label: "Light", icon: Sun },
-  { value: "dark", label: "Dark", icon: Moon },
-  { value: "system", label: "System", icon: Monitor },
-];
 
 // The one menu at the top of the sidebar, like Notion's workspace menu: who is signed in, every
 // account they can switch to, a new account, connecting an assistant, this account's settings,

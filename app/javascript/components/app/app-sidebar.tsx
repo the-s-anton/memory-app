@@ -7,7 +7,6 @@ import {
   ListTree,
   type LucideIcon,
   Search,
-  Users,
   Wrench,
 } from "lucide-react";
 import type { ComponentProps } from "react";
@@ -76,9 +75,6 @@ export function AppSidebar({ shell, ...props }: ComponentProps<typeof Sidebar> &
         { title: "Index", path: account.paths.index, icon: ListTree },
       ]
     : [];
-  const accountItems: NavItem[] = account
-    ? [{ title: "Members", path: account.paths.members, icon: Users }]
-    : [];
 
   return (
     <Sidebar collapsible="icon" variant="inset" {...props}>
@@ -112,8 +108,7 @@ export function AppSidebar({ shell, ...props }: ComponentProps<typeof Sidebar> &
       </SidebarHeader>
       <SidebarContent>
         {account && <NavGroup label="Memory" items={memoryItems} />}
-        {/* Settings lives in the account menu. A personal account's Members page offers a shared one. */}
-        {accountItems.length > 0 && <NavGroup label="Account" items={accountItems} />}
+        {/* Settings, members included, live in the account menu. */}
       </SidebarContent>
       <SidebarRail />
     </Sidebar>

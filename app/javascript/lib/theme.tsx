@@ -1,3 +1,4 @@
+import { type LucideIcon, Monitor, Moon, Sun } from "lucide-react";
 import { createContext, type ReactNode, useCallback, useContext, useState } from "react";
 import type { Theme } from "@/types";
 import { rememberPreference, THEME_COOKIE } from "./preferences";
@@ -8,6 +9,12 @@ interface ThemeState {
   theme: Theme;
   setTheme: (theme: Theme) => void;
 }
+
+export const THEMES: { value: Theme; label: string; icon: LucideIcon }[] = [
+  { value: "light", label: "Light", icon: Sun },
+  { value: "dark", label: "Dark", icon: Moon },
+  { value: "system", label: "System", icon: Monitor },
+];
 
 const ThemeContext = createContext<ThemeState | null>(null);
 

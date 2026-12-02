@@ -10,10 +10,10 @@ class Accounts::InvitationsControllerTest < ActionDispatch::IntegrationTest
   test "an owner sees members and pending invitations" do
     sign_in_as users(:ada)
 
-    get account_invitations_path(@account)
+    get account_settings_members_path(@account)
 
     assert_response :success
-    assert_inertia_component "accounts/members"
+    assert_inertia_component "accounts/settings/members"
     assert_inertia_props owner: true, create_path: account_invitations_path(@account)
     assert_includes members, [ "ada@example.com", "Owner" ]
     assert_equal [ "grace@example.com" ], inertia.props[:invitations].map { |invitation|
@@ -29,7 +29,7 @@ class Accounts::InvitationsControllerTest < ActionDispatch::IntegrationTest
         params: { account_invitation: { email_address: "new@example.com" } }
     end
 
-    assert_redirected_to account_invitations_path(@account)
+    assert_redirected_to account_settings_members_path(@account)
     assert @account.invitations.exists?(email_address: "new@example.com",
       inviter: memberships(:ada_analytical_engine)
     )
@@ -41,7 +41,7 @@ class Accounts::InvitationsControllerTest < ActionDispatch::IntegrationTest
     post account_invitations_path(@account),
       params: { account_invitation: { email_address: "ada@example.com" } }
 
-    assert_redirected_to account_invitations_path(@account)
+    assert_redirected_to account_settings_members_path(@account)
     follow_redirect!
     assert_match "already belongs to a member", inertia.props[:errors][:email_address].sole
   end
@@ -51,7 +51,7 @@ class Accounts::InvitationsControllerTest < ActionDispatch::IntegrationTest
 
     delete account_invitation_path(@account, account_invitations(:grace_to_analytical_engine))
 
-    assert_redirected_to account_invitations_path(@account)
+    assert_redirected_to account_settings_members_path(@account)
     assert_not Account::Invitation.exists?(account_invitations(:grace_to_analytical_engine).id)
   end
 
@@ -59,7 +59,7 @@ class Accounts::InvitationsControllerTest < ActionDispatch::IntegrationTest
     @account.memberships.create!(user: users(:grace), role: :member)
     sign_in_as users(:grace)
 
-    get account_invitations_path(@account)
+    get account_settings_members_path(@account)
     assert_response :success
     assert_equal 2, members.size
     assert_inertia_props owner: false, invitations: []
@@ -75,7 +75,7 @@ class Accounts::InvitationsControllerTest < ActionDispatch::IntegrationTest
   test "a personal account offers a shared account for inviting people" do
     sign_in_as users(:ada)
 
-    get account_invitations_path(accounts(:ada_personal))
+    get account_settings_members_path(accounts(:ada_personal))
 
     assert_response :success
     assert_inertia_props personal: true, new_account_path: new_account_path
@@ -85,7 +85,7 @@ class Accounts::InvitationsControllerTest < ActionDispatch::IntegrationTest
     sign_in_as users(:ada)
     account_invitations(:grace_to_analytical_engine).update_columns(sent_at: 2.days.ago)
 
-    get account_invitations_path(@account)
+    get account_settings_members_path(@account)
 
     invitation = inertia.props[:invitations].sole
     assert_equal "Sent 2 days ago, expires in 5 days", invitation[:status]
@@ -103,7 +103,7 @@ class Accounts::InvitationsControllerTest < ActionDispatch::IntegrationTest
       )
     end
 
-    assert_redirected_to account_invitations_path(@account)
+    assert_redirected_to account_settings_members_path(@account)
     assert_equal "Invitation sent to grace@example.com again.", flash[:notice]
   end
 
