@@ -1,13 +1,55 @@
-<section class="mx-auto w-full max-w-2xl py-24">
-  <p class="text-sm font-medium uppercase tracking-wide text-muted-foreground"><%= Rails.configuration.x.product_name %></p>
-  <h1 class="mt-4 text-4xl font-semibold tracking-tight text-foreground">Shared memory for you, your team and your assistants.</h1>
-  <p class="mt-6 text-lg text-muted-foreground">Markdown pages that Claude, ChatGPT and your team read and write, kept accurate without manual curation.</p>
+<% product = Rails.configuration.x.product_name %>
+<% steps = [
+  [ "Sign in with your email", "The link we send creates your account. There's no password." ],
+  [ "Connect your assistant", "Pick Claude, ChatGPT or another app, then follow two short steps." ],
+  [ "Just talk", "Your assistant saves what's worth keeping and looks it up before it answers. You can read all of it here." ]
+] %>
 
-  <div class="mt-10">
+<div class="flex min-h-svh w-full flex-col">
+  <header class="flex h-16 items-center justify-between">
+    <%= link_to root_path, class: "flex items-center gap-2 rounded-md text-base font-semibold tracking-tight text-foreground #{ComponentsHelper::FOCUS_RING_CLASSES}" do %>
+      <%= render "logo_mark", class: "size-7" %>
+      <%= product %>
+    <% end %>
+    <%= link_to "Sign in", new_magic_link_path, class: ComponentsHelper::SECONDARY_BUTTON_CLASSES %>
+  </header>
+
+  <section class="max-w-2xl py-16 sm:py-24">
+    <h1 class="text-4xl font-semibold tracking-tight text-balance text-foreground sm:text-5xl">Your AI assistants remember what matters.</h1>
+    <p class="mt-6 text-lg text-pretty text-muted-foreground">One shared memory for Claude, ChatGPT and your team. It learns the people, projects and decisions you mention, and keeps itself accurate without anyone tidying it up.</p>
+    <div class="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3">
+      <%= link_to "Get started", new_magic_link_path, class: "#{ComponentsHelper::PRIMARY_BUTTON_CLASSES} h-10 px-6" %>
+      <p class="text-sm text-muted-foreground">Works with Claude, ChatGPT, Claude Code, Codex and Cursor.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="how-it-works" class="border-t py-12 sm:py-16">
+    <h2 id="how-it-works" class="text-sm font-medium text-muted-foreground">How it works</h2>
+    <ol class="mt-6 grid gap-8 sm:grid-cols-3 sm:gap-6">
+      <% steps.each.with_index(1) do |(title, text), number| %>
+        <li class="flex gap-4 sm:flex-col sm:gap-3">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-full border text-sm font-medium text-foreground"><%= number %></span>
+          <div>
+            <h3 class="font-medium text-foreground"><%= title %></h3>
+            <p class="mt-1 text-sm text-pretty text-muted-foreground"><%= text %></p>
+          </div>
+        </li>
+      <% end %>
+    </ol>
+  </section>
+
+  <section class="border-t py-12 sm:py-16">
     <%= render "assistants/copy_prompt" %>
-  </div>
-  <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
-    <p>Your assistant asks you to sign in with your email the first time, which creates your account.</p>
-    <%= link_to "Sign in with email", new_magic_link_path, class: ComponentsHelper::SECONDARY_BUTTON_CLASSES %>
-  </div>
-</section>
+  </section>
+
+  <footer class="mt-auto flex flex-wrap items-center justify-between gap-4 border-t py-8">
+    <span class="flex items-center gap-2 text-sm text-muted-foreground">
+      <%= render "logo_mark", class: "size-5" %>
+      <%= product %>
+    </span>
+    <nav aria-label="Legal" class="flex gap-4">
+      <%= link_to "Privacy", privacy_policy_path, class: ComponentsHelper::QUIET_LINK_CLASSES %>
+      <%= link_to "Terms", terms_of_service_path, class: ComponentsHelper::QUIET_LINK_CLASSES %>
+    </nav>
+  </footer>
+</div>

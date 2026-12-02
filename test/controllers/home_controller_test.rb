@@ -9,6 +9,13 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select "button[data-action='clipboard#copy']", "Copy prompt"
   end
 
+  test "a newcomer starts by signing in, which creates the account and then guides the setup" do
+    get root_path
+
+    assert_select "a[href=?]", new_magic_link_path, text: "Get started"
+    assert_select "header a[href=?]", new_magic_link_path, text: "Sign in"
+  end
+
   test "pages only run our own scripts and can't be framed" do
     get root_path
 

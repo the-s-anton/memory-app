@@ -2,13 +2,13 @@
 <div id="connect-assistant" class="<%= ComponentsHelper::CARD_CLASSES %>" data-controller="clipboard">
   <div class="<%= ComponentsHelper::CARD_HEADER_CLASSES %> sm:grid-cols-2 sm:items-center">
     <div class="grid gap-1.5">
-      <h2 class="<%= ComponentsHelper::CARD_TITLE_CLASSES %>">Connect your assistant</h2>
+      <h2 class="<%= ComponentsHelper::CARD_TITLE_CLASSES %>">Already in a coding assistant?</h2>
       <p class="<%= ComponentsHelper::CARD_DESCRIPTION_CLASSES %>">
-        Using Claude Code, Codex or Cursor? Paste this prompt and it connects itself. For Claude or
-        ChatGPT, sign in first: you'll get a short guide with a link to the right screen.
+        In Claude Code, Codex or Cursor, paste this prompt and it connects itself. It asks you to
+        sign in with your email the first time.
       </p>
     </div>
-    <button type="button" class="<%= ComponentsHelper::PRIMARY_BUTTON_CLASSES %> sm:justify-self-end"
+    <button type="button" class="<%= ComponentsHelper::SECONDARY_BUTTON_CLASSES %> sm:justify-self-end"
       data-clipboard-target="button" data-action="clipboard#copy">Copy prompt</button>
   </div>
   <div class="<%= ComponentsHelper::CARD_CONTENT_CLASSES %> space-y-3 text-sm">

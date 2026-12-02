@@ -5,7 +5,7 @@ class AccountsTest < ApplicationSystemTestCase
     visit root_path
     click_on "Copy prompt"
     assert_button "Copied"
-    click_on "Sign in with email"
+    click_on "Get started"
     sign_in_with_emailed_link "linus@example.com"
     open_account_switcher
     click_on "Sign out"
