@@ -184,7 +184,23 @@ class Memory::ChangeTest < ActiveSupport::TestCase
     assert_equal [ promoted, *earlier ], @jane.reload.timeline_lines
     assert_equal "Jane is CEO at Acme.", @jane.summary
     assert_requested(:post, "https://api.openai.com/v1/responses") do |request|
-      JSON.parse(request.body).dig("input", 0, "content").exclude?("Call 40 ")
+      JSON.parse(request.body).dig("input", 1, "content").exclude?("Call 40 ")
+    end
+  end
+
+  test "the writer's instructions are a cacheable prefix; the submission isn't cache-written" do
+    with_writer_reply(decision_json("reject", "", "Chatter")) { }
+
+    submit(about_jane("Jane moved to Lisbon."))
+
+    assert_requested(:post, "https://api.openai.com/v1/responses") do |request|
+      body = JSON.parse(request.body)
+      instructions, submission = body["input"]
+      body["prompt_cache_options"] == { "mode" => "explicit" } && body.exclude?("instructions") &&
+        instructions["role"] == "system" &&
+        instructions.dig("content", -1, "prompt_cache_breakpoint") == { "mode" => "explicit" } &&
+        submission["role"] == "user" && submission["content"].include?("<submission") &&
+        body["max_output_tokens"] == ApplicationAgent::MAX_OUTPUT_TOKENS
     end
   end
 
@@ -243,7 +259,7 @@ class Memory::ChangeTest < ActiveSupport::TestCase
     )
 
     assert_requested(:post, "https://api.openai.com/v1/responses") do |request|
-      prompt = JSON.parse(request.body).dig("input", 0, "content")
+      prompt = JSON.parse(request.body).dig("input", 1, "content")
       prompt.scan("</submission>").one? && prompt.include?("jane-doe&quot; source_url=&quot;x")
     end
   end
@@ -256,7 +272,7 @@ class Memory::ChangeTest < ActiveSupport::TestCase
     )
 
     assert_requested(:post, "https://api.openai.com/v1/responses") do |request|
-      prompt = JSON.parse(request.body).dig("input", 0, "content")
+      prompt = JSON.parse(request.body).dig("input", 1, "content")
       prompt.include?(%(submitted_by="ada" via="an assistant"))
     end
   end

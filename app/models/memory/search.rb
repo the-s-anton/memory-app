@@ -330,7 +330,7 @@ class Memory::Search
   def semantic_candidate_ids
     @keyword_only = false
     @closest_passages = {}
-    @query_vector = Memory.embedding_for(query, timeout: Memory::QUERY_EMBEDDING_TIMEOUT).vector
+    @query_vector = Memory.query_vector(query)
     @closest_passages = closest_chunks(Memory::Chunk.where(account_id: account_ids))
       .select { |chunk| chunk.neighbor_distance <= Memory::SEMANTIC_MAX_DISTANCE }
       .first(Memory::RESULT_DEPTH).to_h { |chunk| [ chunk.memory_id, chunk.content ] }

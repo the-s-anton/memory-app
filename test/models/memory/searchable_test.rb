@@ -334,6 +334,26 @@ class Memory::SearchableTest < ActiveSupport::TestCase
       .map(&:memory), other
   end
 
+  test "a repeated search reuses its query embedding and reranker order" do
+    create_memory("Deploy log", "Deploys deploys deploys on Monday.",
+      embedding: synthetic_vector(1)
+    )
+    create_memory("Deploy freeze", "Deploys stop in late December.", embedding: synthetic_vector(2))
+    stub_embeddings("deploy schedule" => synthetic_vector(1, 2))
+    stub_rerank { |passages| passages.map { |_, text| text.include?("December") ? 9 : 2 } }
+
+    orders = with_cache do
+      with_reranking do 2.times.map do
+        @account.memories.search("deploy schedule").results.map(&:memory)
+      end
+      end
+    end
+
+    assert_equal orders.first, orders.second
+    assert_requested(:post, EmbeddingTestHelper::EMBEDDINGS_URL, times: 1)
+    assert_requested(:post, RERANK_URL, times: 1)
+  end
+
   test "a search that asks for no reranking makes no model call" do
     create_memory("Deploy log", "Deploys deploys deploys on Monday.")
     create_memory("Deploy freeze", "Deploys stop in late December.")
@@ -431,6 +451,14 @@ class Memory::SearchableTest < ActiveSupport::TestCase
     memory.chunks.create!(position:, content:, digest: "synthetic-#{position}", embedding: vector,
       embedding_model: "text-embedding-3-small"
     )
+  end
+
+  def with_cache
+    previous = Rails.cache
+    Rails.cache = ActiveSupport::Cache::MemoryStore.new
+    yield
+  ensure
+    Rails.cache = previous
   end
 
   def with_reranking

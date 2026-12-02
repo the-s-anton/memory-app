@@ -2,6 +2,8 @@
 class MemoryMergerAgent < ApplicationAgent
   inputs :request_timeout
 
+  cached_instructions
+
   schema MemoryMergeSchema
   context -> { RubyLLM.context { |config| config.request_timeout = request_timeout } }
 end

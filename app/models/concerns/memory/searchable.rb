@@ -28,6 +28,8 @@ module Memory::Searchable
   SEMANTIC_MAX_DISTANCE = 0.75
   # Searches run in web requests and the 20-second write budget, not the provider's 300s default.
   QUERY_EMBEDDING_TIMEOUT = 5
+  # Assistants repeat searches; a query's vector never changes for one embedding model.
+  QUERY_EMBEDDING_CACHE_FOR = 1.week
   SNIPPET_LENGTH = 300
   SEARCH_DICTIONARY = "english"
   # Private-use characters around highlighted words, so a page's own Markdown (`**bold**`)
@@ -72,6 +74,19 @@ module Memory::Searchable
     # matching candidates themselves.
     def search(query, rerank: true)
       Memory::Search.new(active, query, rerank:)
+    end
+
+    # The query's embedding, from the cache when the same text was searched recently.
+    def query_vector(query)
+      key = [
+        "memory-query-vector",
+        RubyLLM.config.default_embedding_model,
+        Memory::EMBEDDING_DIMENSIONS,
+        Digest::SHA256.hexdigest(query)
+      ]
+      Rails.cache.fetch(key, expires_in: QUERY_EMBEDDING_CACHE_FOR) do
+        embedding_for(query, timeout: QUERY_EMBEDDING_TIMEOUT).vector
+      end
     end
 
     # The account's map for assistants: one `slug · kind · title · summary` line per active page.

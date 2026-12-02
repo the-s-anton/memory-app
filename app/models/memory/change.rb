@@ -115,7 +115,8 @@ class Memory::Change < ApplicationRecord
 
     deadline = monotonic_now + budget
     candidates
-    remaining = deadline - monotonic_now
+    # Whole seconds, so writer calls share pooled provider connections (pooled per timeout).
+    remaining = (deadline - monotonic_now).floor
     raise BudgetExceeded, "Subject lookup used the whole budget" unless remaining.positive?
 
     verify(request_timeout: remaining)

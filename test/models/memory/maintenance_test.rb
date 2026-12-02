@@ -181,7 +181,7 @@ class Memory::MaintenanceTest < ActiveSupport::TestCase
     maintain
 
     assert_requested(:post, "https://api.openai.com/v1/responses", at_least_times: 1) do |request|
-      prompt = JSON.parse(request.body).dig("input", 0, "content")
+      prompt = JSON.parse(request.body).dig("input", 1, "content")
       prompt.include?(%(slug="jane-doe" updated="#{Date.current.iso8601}"))
     end
   end

@@ -78,6 +78,8 @@ gem "aws-sdk-s3", "~> 1.235", require: false
 gem "vite_rails", "~> 3.11"
 
 gem "ruby_llm", "~> 2.2"
+# Keeps provider connections open between calls, skipping a TLS handshake per request.
+gem "faraday-net_http_persistent", "~> 2.3"
 
 gem "neighbor", "~> 1.2"
 gem "commonmarker", "~> 3.0"

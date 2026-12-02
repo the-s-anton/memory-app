@@ -8,10 +8,12 @@ calls = []
 MemoryWriterAgent.prepend(Module.new do
   define_method(:ask) do |*arguments, **options, &block|
     super(*arguments, **options, &block).tap do |response|
-      tokens = response.tokens # ruby_llm 2.x: input excludes cached prompt tokens
+      tokens = response.tokens # ruby_llm 2.x: input excludes cache reads and writes
       # The prompt's own size too (characters / 4), as a check on the provider's input count.
       calls << {
-        input: tokens.input.to_i + tokens.cache_read.to_i,
+        input: tokens.input.to_i + tokens.cache_read.to_i + tokens.cache_write.to_i,
+        cached: tokens.cache_read.to_i,
+        written: tokens.cache_write.to_i,
         output: tokens.output.to_i,
         prompt: arguments.first.to_s.length / 4
       }
@@ -134,6 +136,8 @@ begin
       page_chars:,
       input: tokens.sum { it[:input] },
       prompt: tokens.sum { it[:prompt] },
+      cached: tokens.sum { it[:cached] },
+      written: tokens.sum { it[:written] },
       output: tokens.sum { it[:output] }
     }
   end
@@ -145,9 +149,11 @@ begin
 
   puts "Write eval: #{rows.size} saves, Jane's page #{pages[:jane].body.length} characters"
   rows.each do |row|
-    puts format("%s %-62s %-8s %-6s %-14s in %5d prompt ~%5d out %4d %4.1fs  %s",
+    puts format("%s %-62s %-8s %-6s %-14s in %5d (cached %5d, written %5d) prompt ~%5d " \
+      "out %4d %4.1fs  %s",
       row[:ok] ? "ok  " : "MISS", row[:text].truncate(62), row[:status], row[:kind].to_s,
-      row[:slug].to_s, row[:input], row[:prompt], row[:output], row[:seconds],
+      row[:slug].to_s, row[:input], row[:cached], row[:written], row[:prompt], row[:output],
+      row[:seconds],
       row[:reason].to_s.truncate(90)
     )
   end

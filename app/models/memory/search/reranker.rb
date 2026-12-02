@@ -8,6 +8,8 @@ class Memory::Search::Reranker
   # Search runs in web requests and the write budget; a slow reranker is skipped, not waited for.
   TIMEOUT = 5
   PASSAGE_LENGTH = 1_200
+  # The same query over the same passages scores the same; a repeated search skips the model.
+  CACHE_FOR = 1.day
 
   def self.enabled?
     model.present?
@@ -36,8 +38,13 @@ class Memory::Search::Reranker
   end
 
   private
-  # One score per passage, in passage order.
+  # One score per passage, in passage order; only a valid answer is cached.
   def scores
+    key = [ "memory-rerank", self.class.model, Digest::SHA256.hexdigest(prompt) ]
+    Rails.cache.fetch(key, expires_in: CACHE_FOR) { model_scores }
+  end
+
+  def model_scores
     output = MemoryRerankerAgent.new(model: self.class.model,
       request_timeout: TIMEOUT
     ).ask(prompt).parsed
@@ -50,9 +57,11 @@ class Memory::Search::Reranker
   end
 
   def prompt
-    passages = @passages.values.each_with_index.map do |text, index|
-      "<passage index=\"#{index}\">#{ERB::Util.h(text.first(PASSAGE_LENGTH))}</passage>"
+    @prompt ||= begin
+      passages = @passages.values.each_with_index.map do |text, index|
+        "<passage index=\"#{index}\">#{ERB::Util.h(text.first(PASSAGE_LENGTH))}</passage>"
+      end
+      "<query>#{ERB::Util.h(@query)}</query>\n\n#{passages.join("\n\n")}"
     end
-    "<query>#{ERB::Util.h(@query)}</query>\n\n#{passages.join("\n\n")}"
   end
 end
