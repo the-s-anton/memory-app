@@ -41,6 +41,7 @@ class Memory::Search
     FROM unnest(ARRAY[:ids]::uuid[], ARRAY[:contents]::text[]) AS page(id, content)
   SQL
 
+  LIST_QUESTION = /\b(?:which|what) of\b|\b(?:list|every|all)\b|\bwhich (?:\w+s|people)\b/i
   SUGGESTION_LIMIT = 8
 
   attr_reader :query
@@ -130,7 +131,7 @@ class Memory::Search
     head = fused(lists.map { |ids| ids.first(Memory::CANDIDATE_LIMIT) })
     @keyword_ids = keyword_ids | term_ids | name_ids | dated_ids
     ranked_ids = exact_ids + reranked(head - exact_ids)
-    ranked_ids = with_linked_pages(ranked_ids) if @rerank
+    ranked_ids = with_linked_pages(ranked_ids) if @rerank && !list_question?
 
     (ranked_ids | fused(lists)).first(Memory::RESULT_DEPTH).map do |id|
       [ id, match_for(id, exact_ids, @keyword_ids, semantic_ids) ]
@@ -348,6 +349,13 @@ class Memory::Search
   # The ranking with the pages that the best few results link to placed right after them, so a
   # question spanning two pages ("what does our contact at the customer renewing in May do on
   # weekends?") reaches the second page through the first, as GBrain's graph expansion does.
+  # True when the query asks for every page of a kind ("which of our customers are in Berlin?",
+  # "list all projects"): its answers are many pages that match, so pages linked from the best
+  # one would only take their slots.
+  def list_question?
+    query.match?(LIST_QUESTION)
+  end
+
   def with_linked_pages(ranked_ids)
     sources = ranked_ids.first(Memory::LINK_EXPANSION_SOURCES)
     targets = Memory::Link.resolved.where(source_id: sources)

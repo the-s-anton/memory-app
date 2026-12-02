@@ -250,6 +250,23 @@ class Memory::SearchableTest < ActiveSupport::TestCase
     assert_includes results.map(&:memory), dana
   end
 
+  test "a question asking for a list keeps its slots for the pages it lists, not linked ones" do
+    dana = @account.memories.create!(creator: @membership,
+      body: "---\ntitle: Dana Whitfield\nkind: person\n---\nDana Whitfield sails on weekends.\n"
+    )
+    leeds = 5.times.map do |number|
+      create_memory("Freight #{number}", "A freight customer based in Leeds. Our contact is " \
+        "#{number.zero? ? "[[dana-whitfield]]" : "someone"}."
+      )
+    end
+    stub_embedding_outage
+
+    results = @account.memories.search("Which of our customers are based in Leeds?").results
+
+    assert_equal leeds.to_set, results.first(5).map(&:memory).to_set
+    assert_not_includes results.first(5).map(&:memory), dana
+  end
+
   test "a page is found by its closest chunk, which becomes the snippet" do
     handbook = create_memory("Engineering handbook", "On-call, deploys and reviews.")
     chunk(handbook, 0, "On-call rotates every Monday.", synthetic_vector(2))

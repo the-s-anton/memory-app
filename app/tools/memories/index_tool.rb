@@ -8,11 +8,18 @@ class Memories::IndexTool < ApplicationTool
   description <<~TEXT.squish
     What memory holds: the newest #{LINES} pages of each account this connection reaches, one
     `slug · kind · title · summary` line each, with each account's page count. Pass next_cursor
-    back as cursor for the next pages. To find something, use search instead.
+    back as cursor for the next pages, with the same filters. To find something, use search; to
+    list every page a question asks about ("which customers are based in Berlin?"), filter by
+    kind and a phrase the pages share, then fetch the ones whose lines don't settle it.
   TEXT
   input_schema(
     properties: {
       account: { type: "string", description: "One account's name, to list only that account" },
+      kind: { type: "string", enum: Memory::KINDS.values, description: "Only pages of this kind" },
+      mentioning: {
+        type: "string",
+        description: "Only pages holding this phrase (words matched in order, any word form)"
+      },
       cursor: {
         type: "string",
         description: "The next_cursor of an earlier call, for the next pages"
@@ -41,7 +48,8 @@ class Memories::IndexTool < ApplicationTool
 
   class << self
     private
-    def respond(memberships:, cursor: nil, **)
+    def respond(memberships:, cursor: nil, kind: nil, mentioning: nil, **)
+      mentioning = mentioning.to_s.squish.presence
       unless cursor.to_s.strip.empty?
         positions = positions_from(cursor.strip) or
           return refuse("That cursor isn't one memories_index returned. Call it again without one.")
@@ -50,7 +58,9 @@ class Memories::IndexTool < ApplicationTool
 
       following = {}
       indexes = memberships.map(&:account).map do |account|
-        index, last = Memory.index_page(account, limit: LINES, after: positions&.dig(account.id))
+        index, last = Memory.index_page(account, limit: LINES, after: positions&.dig(account.id),
+          kind:, mentioning:
+        )
         following[account.id] = [ last.first.utc.iso8601(6), last.last ] if last
         { name: account.name, pages: account.memories_count, index: }
       end

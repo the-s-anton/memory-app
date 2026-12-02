@@ -64,7 +64,12 @@ if phase.in?(%w[ score all ])
   questions = YAML.load_file(hard_dir.join("questions.yml"))
   score = lambda do |question, slugs|
     ranks = question.fetch("answers").map { |answer| slugs.index(answer)&.succ }
-    question["all"] ? (ranks.max unless ranks.include?(nil)) : ranks.compact.min
+    # More answers than the cutoff (5) count as found when they fill the top ranks.
+    if question["all"]
+      (ranks.max - [ ranks.size - 5, 0 ].max unless ranks.include?(nil))
+    else
+      ranks.compact.min
+    end
   end
   rows = questions.map do |question|
     text = question.fetch("question")

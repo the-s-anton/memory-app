@@ -15,8 +15,7 @@ module Memory::Searchable
   RESULT_LIMIT = 10
   # How far a search ranks, so its later pages come from the same ranking as its first.
   RESULT_DEPTH = 100
-  # Top results whose linked pages are placed right after them; one keeps list questions
-  # ("which customers are in Berlin?") from losing their slots to linked people.
+  # Top results whose linked pages are placed right after them (never for list questions).
   LINK_EXPANSION_SOURCES = 1
   FUSION_CONSTANT = 60
   TRIGRAM_THRESHOLD = 0.3
@@ -56,6 +55,10 @@ module Memory::Searchable
       if: -> { saved_change_to_title? || saved_change_to_aliases? }
 
     scope :indexed, ->(limit = INDEX_LIMIT) { active.recently_updated.limit(limit) }
+    # Pages holding the phrase, its words stemmed and in order, through the keyword index.
+    scope :mentioning, ->(phrase) do
+      where("search_document @@ phraseto_tsquery(?, unaccent(?))", SEARCH_DICTIONARY, phrase)
+    end
     scope :exact_match, ->(query) do
       where(slug: query.parameterize)
         .or(where("lower(title) = lower(:query)", query: query))
@@ -79,8 +82,12 @@ module Memory::Searchable
     # One page of the index, newest first, after an [updated_at, id] position: its lines, and the
     # position of its last line when more pages follow. Positions stay put as pages change, so a
     # page updated meanwhile moves to the top instead of shifting every later line.
-    def index_page(account, limit:, after: nil)
+    # kind and mentioning narrow it to the pages of one kind or holding a phrase, so an assistant
+    # can list every page a question asks about ("which customers are in Berlin?").
+    def index_page(account, limit:, after: nil, kind: nil, mentioning: nil)
       pages = account.memories.indexed(limit + 1)
+      pages = pages.where(kind:) if kind
+      pages = pages.mentioning(mentioning) if mentioning
       pages = pages.where("(memories.updated_at, memories.id) < (?, ?)", *after) if after
       rows = pages.pluck(:slug, :kind, :title, :summary, :updated_at, :id)
       shown = rows.first(limit)

@@ -26,6 +26,7 @@ How to search well:
 
 - Search with `search` and the specific name or phrase, and try an alias or a shorter form if nothing comes back.
 - Open the best one to three pages with `fetch` and their id before relying on them; a search result is only a summary.
+- To answer "which…" or "list every…" questions ("which customers are based in Berlin?"), call `memories_index` with `kind` and `mentioning` ("based in Berlin") to get every matching page, then `fetch` the ones whose summary doesn't settle it.
 - When a name could mean several people or companies, check the page's details (role, company, email) before you treat it as the one meant, and ask if it's still unclear.
 - If memory and the conversation disagree, say so, and ask which is current.
 - If nothing is found, say so plainly and answer from what you know; don't imply memory confirmed it.
