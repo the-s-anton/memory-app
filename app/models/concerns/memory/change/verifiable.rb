@@ -33,6 +33,11 @@ module Memory::Change::Verifiable
     end
   end
 
+  # The pages this change's write looked at, when it ran in this process; none otherwise.
+  def considered_pages
+    @candidates.to_a
+  end
+
   private
   def verify(request_timeout:)
     response = MemoryWriterAgent.new(request_timeout: request_timeout).ask(writer_prompt)

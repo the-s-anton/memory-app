@@ -89,10 +89,6 @@ class ApplicationTool < MCP::Tool
       Account::UsageDay.record(recorded_in(reached), assistant:, **counts) if assistant
     end
 
-    def account_fields(account)
-      { id: account.id, name: account.name }
-    end
-
     def respond(**)
       raise NotImplementedError
     end

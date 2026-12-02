@@ -137,7 +137,7 @@ Jane is CTO at Acme and the decision-maker on infrastructure spend. Prefers shor
 | `supersedes` | `- supersedes [[slug]]` | A new pricing decision replaces an old one |
 | `mentions` | any inline `[[slug]]` in prose | Generic reference |
 
-The relation list is a constant on `Memory::Link`. Add one only when a real question needs it. Page views and `memories_get` show links and backlinks; search results include one hop of neighbours. No multi-hop traversal in v1; if it's ever needed, a recursive CTE on the same table is enough.
+The relation list is a constant on `Memory::Link`. Add one only when a real question needs it. Page views and `fetch` show links and backlinks; search results include one hop of neighbours. No multi-hop traversal in v1; if it's ever needed, a recursive CTE on the same table is enough.
 
 **Versions.** Every applied change (create, append, edit, merge, archive, restore) first writes a `Memory::Version` snapshot of the previous state, linked to the `Memory::Change` that caused it. The page's history view shows each version, why it changed, and a diff. Restoring an old version is itself a change, so history is never rewritten. Both reference systems do this: GBrain stores a full snapshot in `page_versions` on every page update, and Perplexity's Brain keeps page history in git. Versions are what let the write checks run without a person in the loop.
 
@@ -294,10 +294,13 @@ One endpoint per person, three tools. A person adds `https://<app host>/mcp` as 
 
 | Tool class | Public name | Hint | What it does |
 | --- | --- | --- | --- |
-| `Memories::IndexTool` | `memories_index` | read-only | Without a query: the account's page index (`slug · kind · title · summary`). With a query: hybrid search, up to 10 results with snippets, match type and one hop of links |
-| `Memories::GetTool` | `memories_get` | read-only | One page by slug: full Markdown, links, backlinks and last-updated date |
+| `Memories::SearchTool` | `search` | read-only | Hybrid search across reached accounts: up to 10 results with `id`, `title`, `url` (ChatGPT's search shape), slug, kind, account, match type, snippet and one hop of links |
+| `Memories::FetchTool` | `fetch` | read-only | One page by id or slug: `id`, `title`, `text` (full Markdown), `url`, `metadata` (ChatGPT's fetch shape), with links, backlinks and last-updated date |
+| `Memories::IndexTool` | `memories_index` | read-only | Each account's newest 100 pages (`slug · kind · title · summary`), for an overview |
 | `Memories::SaveTool` | `memories_save` | write, not destructive | Submits Markdown about one subject, corrections included (optionally a target slug and a source URL). Runs the write pipeline and returns `applied` with the slug and what changed, or `rejected` with the reason. `memories_create`, its name until 2026-12-02, still answers but isn't listed |
 | `Memories::ForgetTool` | `memories_forget` | write, destructive | Forgets a fact (text as the page shows it) or, without one, the whole page. Added 2026-12-02 to match GBrain's forget; see below |
+
+**Following Anthropic, OpenAI and Stripe guidance (2026-12-02).** Search and page reads are `search` and `fetch` with the result shapes ChatGPT's deep research and company knowledge require (platform.openai.com/docs/mcp); `memories_get` (slug argument) and `memories_create` still answer but aren't listed, so renames cost no tool-list tokens. Every listed tool has a `title`, accurate annotations and an `outputSchema` its `structuredContent` matches (MCP spec 2025-11-25, server/tools; OpenAI Apps SDK). Each result carries a `hint` with the next step, as Anthropic's "Writing effective tools for agents" recommends: more matches or nothing found and what to try, a merged or archived page and where it went, timeline lines not shown, a save's linked or similar pages to update too, and for a rejection what to fix. Rejected saves and refused calls return `isError: true` so the assistant sees them as recoverable failures.
 
 **Forgetting (2026-12-02).** `memories_forget` is deterministic, with no model in the loop. With `fact`, every list line, heading, table row or frontmatter line holding the text (any case) is removed, and prose loses only the sentences that hold it; the append-only timeline gives way. The same removal runs over the duplicates merged into the page, its earlier versions, its changes and submissions that never reached a page, and chunks holding the text are deleted at once (the next embedding rebuilds them). Without `fact` the page, its merged duplicates and their history are deleted. Either way a contentless `forget` change records who forgot something and when, not what. The reply names other pages that still hold the text, so the assistant can offer to forget it there; text in a title is refused (forget the page). Tool invocations filter the `fact` argument.
 

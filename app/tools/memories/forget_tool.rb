@@ -2,6 +2,7 @@ class Memories::ForgetTool < ApplicationTool
   # Other pages that still mention a forgotten fact, named in the reply.
   MENTION_LIMIT = 20
 
+  title "Forget from memory"
   description <<~TEXT.squish
     Forget something only when the user asks you to. With `fact`, removes that text from the
     page, in the user's exact words as the page shows them: every sentence and list line holding
@@ -11,7 +12,7 @@ class Memories::ForgetTool < ApplicationTool
   TEXT
   input_schema(
     properties: {
-      slug: { type: "string", description: "The page's slug, as the index or search shows it" },
+      slug: { type: "string", description: "The page's slug, as search or fetch shows it" },
       fact: {
         type: "string",
         minLength: Memory::FORGET_TEXT_MINIMUM,
@@ -23,6 +24,14 @@ class Memories::ForgetTool < ApplicationTool
       }
     },
     required: %w[ slug ]
+  )
+  output_schema(
+    properties: {
+      status: { type: "string", enum: %w[ forgotten ] },
+      slug: { type: "string" },
+      still_mentioned_on: { type: "array", items: { type: "string" } }
+    },
+    required: %w[ status slug ]
   )
   annotations(read_only_hint: false, destructive_hint: true, idempotent_hint: true,
     open_world_hint: false
@@ -65,7 +74,7 @@ class Memories::ForgetTool < ApplicationTool
               )
       elsif !memory.contains_text?(fact)
         refuse("Nothing was forgotten: #{memory.slug} doesn't contain that text on one line. " \
-          "Copy it exactly from the page (memories_get)."
+          "Copy it exactly from the page (fetch)."
               )
       else
         memory.forget_text(fact, by: membership, origin:)

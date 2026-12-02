@@ -76,19 +76,19 @@ class McpControllerTest < ActionDispatch::IntegrationTest
       result.dig("structuredContent", "accounts").pluck("name")
   end
 
-  test "memories_index searches every account in one ranking and labels each result" do
-    result = call_tool(nil, @token, "memories_index", { query: "Acme" })["result"]
+  test "search searches every account in one ranking and labels each result" do
+    result = call_tool(nil, @token, "search", { query: "Acme" })["result"]
     results = result.dig("structuredContent", "results")
 
     assert_equal [ [ "acme", "Personal" ], [ "acme-deal", "Analytical Engine" ] ],
-      results.map { |found| [ found["slug"], found.dig("account", "name") ] }
+      results.map { |found| [ found["slug"], found["account"] ] }
     assert_equal account_memory_url(@work, "acme-deal"), results.last["url"]
     assert_includes result.dig("content", 0, "text"),
       "2. acme-deal · project · Acme deal · Analytical Engine"
   end
 
-  test "memories_index searches only the named account" do
-    result = call_tool(nil, @token, "memories_index",
+  test "search searches only the named account" do
+    result = call_tool(nil, @token, "search",
       { query: "Acme", account: "analytical engine" }
     )["result"]
 
@@ -96,7 +96,7 @@ class McpControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "an account the person doesn't belong to is refused, naming the accounts they can use" do
-    result = call_tool(nil, @token, "memories_index",
+    result = call_tool(nil, @token, "search",
       { query: "Compiler", account: accounts(:grace_personal).id }
     )["result"]
 
@@ -106,44 +106,44 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     assert_no_match(/Only Grace/, text)
   end
 
-  test "memories_get finds a slug in whichever account holds it" do
-    result = call_tool(nil, @token, "memories_get", { slug: "acme-deal" })["result"]
+  test "fetch finds a slug in whichever account holds it" do
+    result = call_tool(nil, @token, "fetch", { id: "acme-deal" })["result"]
 
-    assert_equal "Analytical Engine", result.dig("structuredContent", "account", "name")
+    assert_equal "Analytical Engine", result.dig("structuredContent", "metadata", "account")
     assert_includes result.dig("content", 0, "text"),
       "acme-deal · project · Acme deal · Analytical Engine"
   end
 
-  test "memories_get shows a long timeline's newest lines unless asked for all of them" do
+  test "fetch shows a long timeline's newest lines unless asked for all of them" do
     lines = Array.new(60) { |n| "- **2026-01-01** | Event #{n} [Source: Ada, 2026-01-01]" }
     @work.memories.create!(creator: @work_membership,
       body: "---\ntitle: Orbit\nkind: project\n---\nOrbit ships.\n\n## Timeline\n" +
         lines.join("\n")
     )
 
-    short = call_tool(nil, @token, "memories_get", { slug: "orbit" })["result"]
-    full = call_tool(nil, @token, "memories_get", { slug: "orbit", full_timeline: true })["result"]
+    short = call_tool(nil, @token, "fetch", { id: "orbit" })["result"]
+    full = call_tool(nil, @token, "fetch", { id: "orbit", full_timeline: true })["result"]
 
     assert_includes short.dig("content", 0, "text"), "10 earlier timeline lines not shown"
-    assert_not_includes short.dig("structuredContent", "markdown"), "Event 59 "
-    assert_includes full.dig("structuredContent", "markdown"), "Event 59 "
+    assert_not_includes short.dig("structuredContent", "text"), "Event 59 "
+    assert_includes full.dig("structuredContent", "text"), "Event 59 "
   end
 
-  test "memories_get asks for the account when two accounts hold the slug" do
+  test "fetch asks for the account when two accounts hold the slug" do
     @work.memories.create!(creator: @work_membership,
       body: "---\ntitle: Acme\nkind: company\n---\nAcme is our client.\n"
     )
 
-    ambiguous = call_tool(nil, @token, "memories_get", { slug: "acme" })["result"]
-    work = call_tool(nil, @token, "memories_get", { slug: "acme", account: @work.id })["result"]
+    ambiguous = call_tool(nil, @token, "fetch", { id: "acme" })["result"]
+    work = call_tool(nil, @token, "fetch", { id: "acme", account: @work.id })["result"]
 
     assert ambiguous["isError"]
     assert_includes ambiguous.dig("content", 0, "text"), "Personal, Analytical Engine"
-    assert_includes work.dig("structuredContent", "markdown"), "our client"
+    assert_includes work.dig("structuredContent", "text"), "our client"
   end
 
-  test "memories_get can't reach an account the person doesn't belong to" do
-    result = call_tool(nil, @token, "memories_get", { slug: "compiler-notes" })["result"]
+  test "fetch can't reach an account the person doesn't belong to" do
+    result = call_tool(nil, @token, "fetch", { id: "compiler-notes" })["result"]
 
     assert result["isError"]
     assert_no_match(/Only Grace/, result.dig("content", 0, "text"))
@@ -209,8 +209,8 @@ class McpControllerTest < ActionDispatch::IntegrationTest
   test "a call across accounts is recorded only in the personal account, so teams never see it" do
     assert_difference -> { @personal.tool_invocations.count } => 1,
       -> { @work.tool_invocations.count } => 2 do
-      call_tool(nil, @token, "memories_index", { query: "Acme" })
-      call_tool(nil, @token, "memories_index", { query: "deal", account: "Analytical Engine" })
+      call_tool(nil, @token, "search", { query: "Acme" })
+      call_tool(nil, @token, "search", { query: "deal", account: "Analytical Engine" })
       call_tool(nil, @token, "memories_save",
         { markdown: "---\ntitle: K\n---\nsk-live-#{"a" * 32}", account: "Analytical Engine" }
       )
@@ -218,9 +218,9 @@ class McpControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "searches, reads and saves are counted for analytics by assistant, member and account" do
-    call_tool(nil, @token, "memories_index", { query: "Acme" })
-    call_tool(nil, @token, "memories_index", { query: "zebra", account: "Analytical Engine" })
-    call_tool(nil, @token, "memories_get", { slug: "acme-deal" })
+    call_tool(nil, @token, "search", { query: "Acme" })
+    call_tool(nil, @token, "search", { query: "zebra", account: "Analytical Engine" })
+    call_tool(nil, @token, "fetch", { id: "acme-deal" })
     call_tool(nil, @token, "memories_save",
       { markdown: "---\ntitle: K\n---\nsk-live-#{"a" * 32}", account: "Analytical Engine" }
     )
@@ -235,13 +235,13 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     grace = users(:grace)
     membership = @work.memberships.create!(user: grace)
     token = connector_token(grace)
-    assert_equal [ "acme-deal" ], call_tool(nil, token, "memories_index",
+    assert_equal [ "acme-deal" ], call_tool(nil, token, "search",
       { query: "Acme" }
     ).dig("result", "structuredContent", "results").pluck("slug")
 
     membership.destroy!
 
-    result = call_tool(nil, token, "memories_index", { query: "Acme" })["result"]
+    result = call_tool(nil, token, "search", { query: "Acme" })["result"]
     assert_empty result.dig("structuredContent", "results")
   end
 

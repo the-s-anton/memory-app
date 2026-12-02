@@ -6,11 +6,15 @@ module McpEndpoint
 
   TOKEN_USE_PRECISION = 1.minute
   TOOLS = [
-    Memories::IndexTool, Memories::GetTool, Memories::SaveTool, Memories::ForgetTool
+    Memories::SearchTool,
+    Memories::FetchTool,
+    Memories::IndexTool,
+    Memories::SaveTool,
+    Memories::ForgetTool
   ].freeze
   # Tools under an earlier name: still callable, so existing connectors keep working, but never
   # listed, so they cost assistants nothing to load.
-  RENAMED_TOOLS = [ Memories::CreateTool ].freeze
+  RENAMED_TOOLS = [ Memories::CreateTool, Memories::GetTool ].freeze
 
   included do
     include Doorkeeper::Rails::Helpers

@@ -3,7 +3,7 @@
 
 <%= product %> is shared Markdown memory. A person has a personal account, and each team they belong to has its own account. Every account holds pages, one subject per page, of these kinds: <%= Memory.kinds.keys.to_sentence(last_word_connector: " and ") %>. Pages link to each other with `[[slug]]`. Every write is checked before it's applied, and duplicates are merged overnight, so nobody curates it by hand, including you.
 
-If the <%= product %> tools (`memories_index`, `memories_get`, `memories_save`, `memories_forget`) aren't available, read <%= setup_url %> first.
+If the <%= product %> tools (`search`, `fetch`, `memories_index`, `memories_save`, `memories_forget`) aren't available, read <%= setup_url %> first.
 
 ## The rules
 
@@ -24,8 +24,8 @@ Search before you answer whenever the conversation touches something memory may 
 
 How to search well:
 
-- Search with the specific name or phrase, and try an alias or a shorter form if nothing comes back.
-- Open the best one to three pages with `memories_get` before relying on them; a search result is only a summary.
+- Search with `search` and the specific name or phrase, and try an alias or a shorter form if nothing comes back.
+- Open the best one to three pages with `fetch` and their id before relying on them; a search result is only a summary.
 - When a name could mean several people or companies, check the page's details (role, company, email) before you treat it as the one meant, and ask if it's still unclear.
 - If memory and the conversation disagree, say so, and ask which is current.
 - If nothing is found, say so plainly and answer from what you know; don't imply memory confirmed it.
