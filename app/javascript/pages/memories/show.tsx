@@ -104,65 +104,39 @@ export default function MemoryShow() {
           dangerouslySetInnerHTML={{ __html: memory.content_html }}
         />
 
-        <div className="mt-6 flex flex-col gap-4">
-          <Section id="links" title="Links" empty="No links yet." count={memory.links.length}>
-            {memory.links.map((link) => (
-              <LinkRow key={`${link.relation}-${link.memory.path}`} relation={link.relation}>
-                <MemoryLink memory={link.memory} />
-              </LinkRow>
-            ))}
-          </Section>
-          <Section
-            id="backlinks"
-            title="Linked from"
-            empty="No other page links here."
-            count={memory.backlinks.length}
-          >
-            {memory.backlinks.map((link) => (
-              <LinkRow key={`${link.relation}-${link.memory.path}`} relation={link.relation}>
-                <MemoryLink memory={link.memory} />
-              </LinkRow>
-            ))}
-          </Section>
-          {memory.unresolved_links.length > 0 && (
-            <Section
-              id="unresolved-links"
-              title="Not written yet"
-              description="These links resolve once a page with the slug exists."
-              count={memory.unresolved_links.length}
-            >
-              {memory.unresolved_links.map((link) => (
-                <LinkRow key={`${link.relation}-${link.slug}`} relation={link.relation}>
-                  <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
-                    {link.slug}
-                  </code>
-                </LinkRow>
-              ))}
-            </Section>
-          )}
-          <Section
-            id="sources"
-            title="Sources"
-            empty="No change to this page named a source."
-            count={memory.sources.length}
-          >
-            {memory.sources.map((url) => (
-              <Item key={url} size="sm" className="px-0">
-                <ItemContent className="min-w-0">
-                  <a
-                    href={url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex min-w-0 items-center gap-1.5 text-sm underline-offset-4 hover:underline"
-                  >
-                    <span className="truncate">{url}</span>
-                    <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" />
-                  </a>
-                </ItemContent>
-              </Item>
-            ))}
-          </Section>
-        </div>
+        {/* The page's own Relations already list where it links; only what it can't show sits here. */}
+        {(memory.backlinks.length > 0 || memory.sources.length > 0) && (
+          <div className="mt-6 flex flex-col gap-4">
+            {memory.backlinks.length > 0 && (
+              <Section id="backlinks" title="Linked from" count={memory.backlinks.length}>
+                {memory.backlinks.map((link) => (
+                  <LinkRow key={`${link.relation}-${link.memory.path}`} relation={link.relation}>
+                    <MemoryLink memory={link.memory} />
+                  </LinkRow>
+                ))}
+              </Section>
+            )}
+            {memory.sources.length > 0 && (
+              <Section id="sources" title="Sources" count={memory.sources.length}>
+                {memory.sources.map((url) => (
+                  <Item key={url} size="sm" className="px-0">
+                    <ItemContent className="min-w-0">
+                      <a
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex min-w-0 items-center gap-1.5 text-sm underline-offset-4 hover:underline"
+                      >
+                        <span className="truncate">{url}</span>
+                        <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" />
+                      </a>
+                    </ItemContent>
+                  </Item>
+                ))}
+              </Section>
+            )}
+          </div>
+        )}
       </PageBody>
     </AppLayout>
   );

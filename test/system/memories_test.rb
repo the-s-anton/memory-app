@@ -43,7 +43,7 @@ class MemoriesTest < ApplicationSystemTestCase
     end
 
     click_on "Clear search"
-    click_on "Index"
+    click_on "What assistants see"
     assert_selector "pre", text: "acme · company · Acme · Acme builds analytical engines."
   end
 
@@ -55,6 +55,7 @@ class MemoriesTest < ApplicationSystemTestCase
     assert_text "Check your email"
     visit magic_link_path(token: MagicLink.where(email_address: user.email_address).last.token)
     click_on "Sign in"
-    assert_selector "h1", text: "Personal"
+    assert_selector "h1", text: "Home"
+    assert_selector "[aria-label='Switch account']", text: "Personal"
   end
 end

@@ -18,7 +18,7 @@ class Accounts::ChangesController < ApplicationController
       changes: changes.map { |change| helpers.change_props(change) },
       pagination: helpers.pagination_props(pagy),
       status_filters: filters(:status, [ nil, *Memory::Change.statuses.keys ]) do |status|
-        status&.humanize || "All"
+        status ? MemoriesHelper::CHANGE_STATUS_LABELS.fetch(status) : "All"
       end,
       origin_filters: filters(:origin, [ nil, *Memory::Change.origins.keys ]) do |origin|
         origin ? MemoriesHelper::CHANGE_ORIGIN_NAMES.fetch(origin) : "Everywhere"

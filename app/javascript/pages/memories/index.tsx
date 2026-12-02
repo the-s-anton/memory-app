@@ -1,5 +1,5 @@
 import { Form, Link, usePage } from "@inertiajs/react";
-import { ArrowLeft, ArrowRight, Info, Plug, Search, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bot, Info, Plug, Search, X } from "lucide-react";
 import { Fragment } from "react";
 import { FilterTabs } from "@/components/app/filter-tabs";
 import { MemoryLink } from "@/components/app/memory-link";
@@ -74,13 +74,27 @@ export default function MemoriesIndex() {
     <AppLayout
       title={props.search ? `Search: ${props.search.query}` : "Memories"}
       breadcrumbs={[{ label: "Memories" }]}
+      actions={
+        <Button variant="outline" size="sm" asChild>
+          <Link href={account.paths.index}>
+            <Bot />
+            What assistants see
+          </Link>
+        </Button>
+      }
     >
       <PageBody>
         <PageHeader
           title="Memories"
-          description="Every page in this account's memory, newest change first."
+          description="Every page your assistants have written, newest first."
         />
-        <SearchForm action={account.paths.memories} query={props.query} limit={props.query_limit} />
+        {props.search && (
+          <SearchForm
+            action={account.paths.memories}
+            query={props.query}
+            limit={props.query_limit}
+          />
+        )}
         {props.search ? (
           <SearchResults search={props.search} clearPath={account.paths.memories} />
         ) : (

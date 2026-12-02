@@ -26,7 +26,7 @@ export default function Activity() {
       <PageBody>
         <PageHeader
           title="Activity"
-          description="Every write to memory, from connected assistants, the web editor and nightly maintenance. Each one is checked against the write rules, then applied or rejected with its reason."
+          description="Everything your assistants saved or tried to save, and why. Memory checks each save first and turns away the ones that break its rules."
         />
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <FilterTabs label="Status" filters={props.status_filters} />

@@ -29,7 +29,7 @@ class AccountsTest < ApplicationSystemTestCase
     open_account_switcher
     assert_selector "[role=menu] a[aria-current=page]", text: "Kernel"
     click_on "Personal"
-    assert_selector "h1", text: "Personal"
+    assert_selector "[aria-label='Switch account']", text: "Personal"
   end
 
   test "every settings section opens from the section navigation" do
@@ -58,7 +58,8 @@ class AccountsTest < ApplicationSystemTestCase
     end
 
     assert_text "Analytical Engine was deleted."
-    assert_selector "h1", text: "Personal"
+    assert_selector "h1", text: "Home"
+    assert_selector "[aria-label='Switch account']", text: "Personal"
   end
 
   test "the account switcher closes with Escape and returns focus to its button" do
@@ -123,7 +124,7 @@ class AccountsTest < ApplicationSystemTestCase
     visit magic_link_path(token: MagicLink.where(email_address:).last.token)
     assert_text "Continue as #{email_address}"
     click_on "Sign in"
-    assert_selector "h1", text: "Personal"
+    assert_selector "[data-slot=sidebar-inset] h1"
   end
 
   def open_account_switcher

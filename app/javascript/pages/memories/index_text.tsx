@@ -36,16 +36,22 @@ export default function MemoryIndexText() {
   const [copied, copy] = useCopy();
 
   return (
-    <AppLayout title="Index" breadcrumbs={[{ label: "Index" }]}>
+    <AppLayout
+      title="What assistants see"
+      breadcrumbs={[
+        { label: "Memories", path: account.paths.memories },
+        { label: "What assistants see" },
+      ]}
+    >
       <PageBody>
         <PageHeader
-          title="Index"
-          description={`What a connected assistant sees before it searches: every active page as slug, kind, title and summary, most recently updated first, up to ${number.format(props.limit)} pages.`}
+          title="What assistants see"
+          description={`The list a connected assistant reads before it searches: one line per page, newest first, up to ${number.format(props.limit)} pages.`}
         />
         {props.index ? (
           <Card className="gap-0 overflow-hidden py-0">
             <CardHeader className="border-b py-3">
-              <CardTitle className="text-sm">memory index</CardTitle>
+              <CardTitle className="text-sm">Page list</CardTitle>
               <CardDescription>{account.name}</CardDescription>
               <CardAction>
                 <Button variant="ghost" size="sm" onClick={() => copy(props.index)}>

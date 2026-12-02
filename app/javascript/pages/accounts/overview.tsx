@@ -42,8 +42,8 @@ export default function Overview() {
 
   return (
     <AppLayout
-      title={account.name}
-      breadcrumbs={[{ label: "Overview" }]}
+      title="Home"
+      breadcrumbs={[{ label: "Home" }]}
       actions={
         <Button variant="outline" size="sm" asChild>
           <Link href={account.paths.analytics}>
@@ -55,7 +55,7 @@ export default function Overview() {
     >
       <PageBody className="mx-auto max-w-3xl">
         <PageHeader
-          title={account.name}
+          title="Home"
           description={
             <>
               {number.format(stats.pages)} {stats.pages === 1 ? "page" : "pages"}

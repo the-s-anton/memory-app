@@ -1,18 +1,10 @@
 import { Link, usePage } from "@inertiajs/react";
-import {
-  Activity,
-  BookOpen,
-  ChartColumn,
-  LayoutDashboard,
-  ListTree,
-  type LucideIcon,
-} from "lucide-react";
+import { Activity, BookOpen, ChartColumn, House, type LucideIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 import {
   Sidebar,
   SidebarContent,
   SidebarGroup,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -36,12 +28,11 @@ function isCurrent(url: string, item: NavItem): boolean {
   return path === item.path || (item.nested === true && path.startsWith(`${item.path}/`));
 }
 
-function NavGroup({ label, items }: { label: string; items: NavItem[] }) {
+function NavGroup({ items }: { items: NavItem[] }) {
   const { url } = usePage();
 
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>{label}</SidebarGroupLabel>
       <SidebarMenu>
         {items.map((item) => (
           <SidebarMenuItem key={item.title}>
@@ -63,11 +54,10 @@ export function AppSidebar({ shell, ...props }: ComponentProps<typeof Sidebar> &
   const { account } = shell;
   const memoryItems: NavItem[] = account
     ? [
-        { title: "Overview", path: account.paths.overview, icon: LayoutDashboard },
+        { title: "Home", path: account.paths.overview, icon: House },
         { title: "Memories", path: account.paths.memories, icon: BookOpen, nested: true },
         { title: "Activity", path: account.paths.activity, icon: Activity },
         { title: "Analytics", path: account.paths.analytics, icon: ChartColumn },
-        { title: "Index", path: account.paths.index, icon: ListTree },
       ]
     : [];
 
@@ -90,7 +80,7 @@ export function AppSidebar({ shell, ...props }: ComponentProps<typeof Sidebar> &
         )}
       </SidebarHeader>
       <SidebarContent>
-        {account && <NavGroup label="Memory" items={memoryItems} />}
+        {account && <NavGroup items={memoryItems} />}
         {/* Settings, members included, live in the account menu. */}
       </SidebarContent>
       <SidebarRail />
