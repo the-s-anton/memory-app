@@ -20,7 +20,6 @@ export interface AccountShell {
   paths: {
     overview: string;
     memories: string;
-    new_memory: string;
     activity: string;
     maintenance: string;
     index: string;

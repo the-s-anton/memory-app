@@ -1,5 +1,5 @@
 import { Link, usePage } from "@inertiajs/react";
-import { ArrowRight, Plus } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Fragment } from "react";
 import { ActivityChart } from "@/components/app/activity-chart";
 import { ChangeItem } from "@/components/app/change-item";
@@ -44,14 +44,6 @@ export default function Overview() {
             account.personal
               ? "Your personal memory. Only you can see it."
               : "Shared memory for everyone in this account."
-          }
-          actions={
-            <Button asChild>
-              <Link href={account.paths.new_memory}>
-                <Plus />
-                New memory
-              </Link>
-            </Button>
           }
         />
 

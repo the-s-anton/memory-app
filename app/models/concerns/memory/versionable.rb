@@ -2,6 +2,7 @@ module Memory::Versionable
   extend ActiveSupport::Concern
 
   SNAPSHOT_ATTRIBUTES = %w[ title kind aliases body ].freeze
+  HISTORY_LIMIT = 30
 
   included do
     # The Memory::Change being applied, recorded on the snapshot it causes.
@@ -12,12 +13,15 @@ module Memory::Versionable
     before_update :snapshot_previous_state, if: -> { body_changed? || status_changed? }
   end
 
-  # Restoring is a web change like any edit, so it is validated and versioned too.
-  def restore(version, submitted_by:)
-    account.memory_changes.submit(origin: :web, kind: :edit, target_slug: slug,
-      markdown: version.body, submitted_by: submitted_by,
-      decision_reason: "Restored the version from #{version.created_at.to_fs(:long)}"
-    )
+  # The newest versions, each with the line diff of the change that replaced it. Each version's
+  # replacement is the next newer one (or the page itself), so no version is loaded twice.
+  def history(limit: HISTORY_LIMIT)
+    replacement = body
+    versions.includes(:change).limit(limit).map do |version|
+      diff = version.diff(replacement)
+      replacement = version.body
+      [ version, diff ]
+    end
   end
 
   private

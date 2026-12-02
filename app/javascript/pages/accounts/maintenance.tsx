@@ -46,7 +46,7 @@ export default function Maintenance() {
       <PageBody>
         <PageHeader
           title="Maintenance"
-          description="Each night, maintenance compares pages that look alike, merges true duplicates and repairs links, without anyone curating. Every page it changes keeps a version you can restore."
+          description="Each night, maintenance compares pages that look alike, merges true duplicates and repairs links, without anyone curating. Every page it changes keeps the earlier version in its history."
           actions={
             <Button variant="outline" size="sm" asChild>
               <Link href={props.changes_path}>

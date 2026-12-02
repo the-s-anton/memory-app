@@ -19,12 +19,8 @@ Rails.application.routes.draw do
     resources :changes, only: :index, module: :accounts
     resource :maintenance, only: :show, module: :accounts
 
-    resources :memories, except: :destroy do
-      scope module: :memories do
-        resources :restorations, only: :create
-        resources :versions, only: %i[ index show ]
-      end
-    end
+    # Read-only: assistants write memory over MCP; people read it and its history here.
+    resources :memories, only: %i[ index show ]
   end
 
   resources :magic_links, only: %i[ new create ]

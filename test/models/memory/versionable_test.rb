@@ -34,17 +34,6 @@ class Memory::VersionableTest < ActiveSupport::TestCase
     assert_empty @memory.versions
   end
 
-  test "restoring a version brings its page back and keeps the full history" do
-    @memory.update!(body: page("Jane Doe", "Second."))
-    original = @memory.versions.sole
-
-    @memory.restore(original, submitted_by: @membership)
-
-    assert_equal page("Jane Doe", "First."), @memory.reload.body
-    assert_equal [ page("Jane Doe", "Second."), page("Jane Doe", "First.") ],
-      @memory.versions.map(&:body)
-  end
-
   test "a version's diff shows what the next change removed and added" do
     @memory.update!(body: page("Jane Doe", "Second."))
 

@@ -1,5 +1,5 @@
 import { Form, Link, usePage } from "@inertiajs/react";
-import { ArrowLeft, ArrowRight, Info, Plus, Search, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Info, Plug, Search, X } from "lucide-react";
 import { Fragment } from "react";
 import { FilterTabs } from "@/components/app/filter-tabs";
 import { MemoryLink } from "@/components/app/memory-link";
@@ -79,14 +79,6 @@ export default function MemoriesIndex() {
         <PageHeader
           title="Memories"
           description="Every page in this account's memory, newest change first."
-          actions={
-            <Button asChild>
-              <Link href={account.paths.new_memory}>
-                <Plus />
-                New memory
-              </Link>
-            </Button>
-          }
         />
         <SearchForm action={account.paths.memories} query={props.query} limit={props.query_limit} />
         {props.search ? (
@@ -96,7 +88,7 @@ export default function MemoriesIndex() {
             memories={props.memories ?? []}
             pagination={props.pagination}
             filters={props.kind_filters}
-            newPath={account.paths.new_memory}
+            connectPath={account.paths.connect}
           />
         )}
       </PageBody>
@@ -138,12 +130,12 @@ function MemoryList({
   memories,
   pagination,
   filters,
-  newPath,
+  connectPath,
 }: {
   memories: MemoryItem[];
   pagination?: Pagination;
   filters: Filter[];
-  newPath: string;
+  connectPath: string;
 }) {
   return (
     <>
@@ -191,14 +183,14 @@ function MemoryList({
           <EmptyHeader>
             <EmptyTitle>No pages here yet</EmptyTitle>
             <EmptyDescription>
-              Pages appear as your assistants save what they learn. You can also write one yourself.
+              Pages appear as your assistants save what they learn.
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button variant="outline" asChild>
-              <Link href={newPath}>
-                <Plus />
-                New memory
+              <Link href={connectPath}>
+                <Plug />
+                Connect an assistant
               </Link>
             </Button>
           </EmptyContent>

@@ -4,7 +4,7 @@ class MemoriesController < ApplicationController
   PAGE_SIZE = 25
   SOURCE_LIMIT = 20
 
-  before_action :set_memory, only: %i[ show edit update ]
+  before_action :set_memory, only: :show
 
   def index
     if params[:q].present?
@@ -27,43 +27,17 @@ class MemoriesController < ApplicationController
     end
   end
 
+  # The history loads only when the page asks for it (opening the History dialog), or at once
+  # when a link names the version to show.
   def show
+    history = -> { helpers.memory_history_props(@memory, open_version: params[:version]) }
     respond_to do |format|
       format.html do
-        render inertia: "memories/show",
-          props: { memory: helpers.memory_page_props(@memory, **links) }
+        render inertia: "memories/show", props: {
+          memory: helpers.memory_page_props(@memory, **links),
+          history: params[:version] ? history : InertiaRails.optional(&history)
+        }
       end
-      format.md { send_data @memory.body, filename: @memory.filename, type: Mime[:md] }
-    end
-  end
-
-  def new
-    render inertia: "memories/editor", props: editor_props(Current.account.memories.build(body: Memory::TEMPLATE))
-  end
-
-  def create
-    change = submit_change(kind: :create)
-
-    if change.applied?
-      redirect_to account_memory_path(Current.account, change.memory)
-    else
-      redirect_to new_account_memory_path(Current.account),
-        inertia: { errors: { body: change.decision_reason } }
-    end
-  end
-
-  def edit
-    render inertia: "memories/editor", props: editor_props(@memory)
-  end
-
-  def update
-    change = submit_change(kind: :edit, target_slug: @memory.slug)
-
-    if change.applied?
-      redirect_to account_memory_path(Current.account, @memory)
-    else
-      redirect_to edit_account_memory_path(Current.account, @memory),
-        inertia: { errors: { body: change.decision_reason } }
     end
   end
 
@@ -97,30 +71,5 @@ class MemoriesController < ApplicationController
         }
       end
     }
-  end
-
-  def editor_props(memory)
-    {
-      memory: (helpers.memory_link_props(memory) if memory.persisted?),
-      body: memory.body,
-      kinds: Memory::KINDS.keys.map(&:to_s),
-      action: memory.persisted? ? account_memory_path(Current.account,
-        memory
-      ) : account_memories_path(Current.account),
-      method: memory.persisted? ? "patch" : "post",
-      cancel_path: memory.persisted? ? account_memory_path(Current.account,
-        memory
-      ) : account_memories_path(Current.account)
-    }
-  end
-
-  def memory_params
-    params.expect(memory: [ :body ])
-  end
-
-  def submit_change(**attributes)
-    Current.account.memory_changes.submit(origin: :web, submitted_by: Current.membership,
-      markdown: memory_params[:body], **attributes
-    )
   end
 end

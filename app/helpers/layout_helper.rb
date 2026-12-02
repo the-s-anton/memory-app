@@ -54,7 +54,6 @@ module LayoutHelper
       paths: {
         overview: account_root_path(account),
         memories: account_memories_path(account),
-        new_memory: new_account_memory_path(account),
         activity: account_changes_path(account),
         maintenance: account_maintenance_path(account),
         index: account_memory_index_path(account),

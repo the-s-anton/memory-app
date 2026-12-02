@@ -1,21 +1,43 @@
 import { Link } from "@inertiajs/react";
-import { Check, ChevronsUpDown, LogOut, Plus, Settings2 } from "lucide-react";
+import {
+  Check,
+  ChevronsUpDown,
+  LogOut,
+  Monitor,
+  Moon,
+  Plug,
+  Plus,
+  Settings2,
+  Sun,
+} from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
-import type { AccountChoice, AccountShell } from "@/types";
+import { useTheme } from "@/lib/theme";
+import type { AccountChoice, AccountShell, Theme } from "@/types";
 import { SignOutForm } from "./sign-out-form";
 
+const THEMES: { value: Theme; label: string; icon: typeof Sun }[] = [
+  { value: "light", label: "Light", icon: Sun },
+  { value: "dark", label: "Dark", icon: Moon },
+  { value: "system", label: "System", icon: Monitor },
+];
+
 // The one menu at the top of the sidebar, like Notion's workspace menu: who is signed in, every
-// account they can switch to, a new account, this account's settings and signing out. It opens
-// underneath its button.
+// account they can switch to, a new account, connecting an assistant, this account's settings,
+// the theme and signing out. It opens underneath its button.
 export function AccountSwitcher({
   account,
   accounts,
@@ -31,6 +53,8 @@ export function AccountSwitcher({
   signOutPath: string;
   productInitial: string;
 }) {
+  const { theme, setTheme } = useTheme();
+
   return (
     <SidebarMenu>
       <SidebarMenuItem>
@@ -88,13 +112,42 @@ export function AccountSwitcher({
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             {account && (
-              <DropdownMenuItem asChild>
-                <Link href={account.paths.settings}>
-                  <Settings2 />
-                  Settings
-                </Link>
-              </DropdownMenuItem>
+              <>
+                <DropdownMenuItem asChild>
+                  <Link href={account.paths.connect}>
+                    <Plug />
+                    Connect an assistant
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href={account.paths.settings}>
+                    <Settings2 />
+                    Settings
+                  </Link>
+                </DropdownMenuItem>
+              </>
             )}
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <Sun className="dark:hidden" />
+                <Moon className="hidden dark:block" />
+                Theme
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <DropdownMenuRadioGroup
+                  value={theme}
+                  onValueChange={(value) => setTheme(value as Theme)}
+                >
+                  {THEMES.map(({ value, label, icon: Icon }) => (
+                    <DropdownMenuRadioItem key={value} value={value}>
+                      <Icon />
+                      {label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+            <DropdownMenuSeparator />
             <SignOutForm action={signOutPath}>
               <DropdownMenuItem asChild>
                 <button type="submit" className="w-full">

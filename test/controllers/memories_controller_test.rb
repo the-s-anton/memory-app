@@ -131,65 +131,58 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
       inertia.props[:memory][:backlinks].map { |link| link[:memory][:path] }
   end
 
-  test "creating a memory from Markdown" do
-    assert_difference -> { @account.memories.count } => 1 do
-      post account_memories_path(@account), params: { memory: { body: page("Jane Doe", "CTO.") } }
-    end
-
-    memory = @account.memories.find_by!(slug: "jane-doe")
-    assert_equal memberships(:ada_personal), memory.creator
-    assert_equal [ "web", "create" ],
-      [ memory.memory_changes.sole.origin, memory.memory_changes.sole.kind ]
-    assert_redirected_to account_memory_path(@account, memory)
-  end
-
-  test "submitted Markdown is filtered from the request log" do
-    post account_memories_path(@account), params: { memory: { body: page("Jane Doe", "CTO.") } }
-
-    assert_equal "[FILTERED]", request.filtered_parameters.dig("memory", "body")
-  end
-
   test "a memory titled like a route word still opens its own page" do
-    post account_memories_path(@account),
-      params: { memory: { body: page("New", "A fresh start.") } }
-    follow_redirect!
+    memory = create_memory("New", "A fresh start.")
+
+    get account_memory_path(@account, memory)
 
     assert_response :success
     assert_inertia_component "memories/show"
     assert_equal "New", inertia.props[:memory][:title]
   end
 
-  test "an invalid memory shows what to fix" do
-    assert_no_difference -> { Memory.count } do
-      post account_memories_path(@account), params: { memory: { body: "No frontmatter." } }
+  test "memories are read-only on the web: no writing, editing, restoring or downloading" do
+    body = { memory: { body: page("Jane Doe", "CTO.") } }
+
+    assert_no_difference -> { Memory::Change.count } do
+      post "/accounts/#{@account.id}/memories", params: body
+      assert_response :not_found
+      patch "/accounts/#{@account.id}/memories/acme", params: body
+      assert_response :not_found
+      post "/accounts/#{@account.id}/memories/acme/restorations"
+      assert_response :not_found
     end
 
-    assert_redirected_to new_account_memory_path(@account)
-    follow_redirect!
-    assert_match "Title can't be blank", inertia.props[:errors][:body]
+    get "/accounts/#{@account.id}/memories/new"
+    assert_response :not_found, "new is a page slug now, not a form"
+    get account_memory_path(@account, memories(:acme), format: :md)
+    assert_response :not_acceptable
   end
 
-  test "editing a memory submits a web change and keeps the old state as a version" do
-    patch account_memory_path(@account, memories(:acme)),
-      params: { memory: { body: page("Acme", "Acme now builds difference engines.") } }
+  test "a page's history arrives only when asked for" do
+    get account_memory_path(@account, memories(:acme))
 
-    assert_redirected_to account_memory_path(@account, memories(:acme))
-    assert_equal "Acme now builds difference engines.", memories(:acme).reload.summary
-    change = memories(:acme).memory_changes.sole
-    assert_equal [ "web", "edit", memberships(:ada_personal) ],
-      [ change.origin, change.kind, change.submitted_by ]
-    assert_equal change, memories(:acme).versions.sole.change
+    assert_no_inertia_prop :history
   end
 
-  test "an edit that breaks a write rule shows the rule and changes nothing" do
-    patch account_memory_path(@account, memories(:acme)),
-      params: { memory: { body: page("Acme", "The admin password: hunter2") } }
+  test "a page's history lists each change with what it changed, newest first" do
+    edit(memories(:acme), "Acme builds difference engines.")
+    edit(memories(:acme), "Acme builds steam engines.")
+    newest, older = memories(:acme).versions.to_a
 
-    assert_redirected_to edit_account_memory_path(@account, memories(:acme))
-    follow_redirect!
-    assert_inertia_component "memories/editor"
-    assert_match "secret", inertia.props[:errors][:body]
-    assert_equal "Acme builds analytical engines.", memories(:acme).reload.summary
+    get account_memory_path(@account, memories(:acme), version: older.id)
+
+    assert_response :success
+    history = inertia.props[:history]
+    assert_equal older.id, history[:open_version]
+    assert_equal [ newest.id, older.id ], history[:versions].map { |version| version[:id] }
+    assert_equal [ "Edit", "the web editor", "Edited in the web editor" ],
+      history[:versions].first.values_at(:kind_label, :origin_label, :reason)
+    diff = history[:versions].first[:diff].map { |line| line.values_at(:change, :line) }
+    assert_includes diff, [ "removed", "Acme builds difference engines." ]
+    assert_includes diff, [ "added", "Acme builds steam engines." ]
+    assert_includes history[:versions].last[:diff].map { |line| line[:line] },
+      "Acme builds analytical engines."
   end
 
   test "another account's memories are not found" do
@@ -197,26 +190,6 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
 
     get account_memory_path(accounts(:grace_personal), memories(:grace_note))
-    assert_response :not_found
-
-    patch account_memory_path(accounts(:grace_personal), memories(:grace_note)),
-      params: { memory: { body: page("Taken", "Over.") } }
-    assert_response :not_found
-    assert_equal "Compiler notes", memories(:grace_note).reload.title
-  end
-
-  test "a memory downloads as its Markdown file" do
-    get account_memory_path(@account, memories(:acme), format: :md)
-
-    assert_response :success
-    assert_equal "text/markdown", response.media_type
-    assert_match(/attachment; filename="acme\.md"/, response.headers["Content-Disposition"])
-    assert_equal memories(:acme).body, response.body
-  end
-
-  test "another account's memory doesn't download" do
-    get account_memory_path(accounts(:grace_personal), memories(:grace_note), format: :md)
-
     assert_response :not_found
   end
 
@@ -231,6 +204,12 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
 
   def page(title, text)
     "---\ntitle: #{title}\nkind: note\n---\n#{text}\n"
+  end
+
+  def edit(memory, text)
+    @account.memory_changes.submit(origin: :web, kind: :edit, target_slug: memory.slug,
+      submitted_by: memberships(:ada_personal), markdown: page(memory.title, text)
+    )
   end
 
   def create_memory(title, text)

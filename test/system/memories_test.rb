@@ -1,40 +1,26 @@
 require "application_system_test_case"
 
 class MemoriesTest < ApplicationSystemTestCase
-  test "write a memory, link it, edit it and restore the earlier version" do
+  test "read a page and see what each change did in its history; nothing to edit" do
+    memory = memories(:acme)
+    accounts(:ada_personal).memory_changes.submit(origin: :web, kind: :edit,
+      target_slug: memory.slug, submitted_by: memberships(:ada_personal),
+      markdown: memory.body.sub("analytical", "difference")
+    )
     sign_in users(:ada)
 
-    click_on "New memory"
-    fill_in "Markdown", with: "---\ntitle: Jane Doe\nkind: person\n---\nJane is CTO at [[acme]].\n"
-    click_on "Save memory"
-
-    assert_selector "h1", text: "Jane Doe"
-    assert_link "acme"
-
-    click_on "Edit"
-    fill_in "Markdown", with: "---\ntitle: Jane Doe\nkind: person\n---\nJane is CEO at [[acme]].\n"
-    click_on "Save memory"
-    assert_text "Jane is CEO at"
+    visit account_memory_path(accounts(:ada_personal), memory)
+    assert_text "Acme builds difference engines."
+    assert_no_link "Edit"
+    assert_no_link "New memory"
 
     click_on "History"
-    click_on "See what changed"
-    assert_selector "del", text: "Jane is CTO at [[acme]]."
-    click_on "Restore this version"
-    within("[role=alertdialog]") { click_on "Restore" }
-
-    assert_text "Version restored."
-    assert_text "Jane is CTO at"
-  end
-
-  test "a rejected edit shows the rule and keeps what was typed" do
-    sign_in users(:ada)
-    visit edit_account_memory_path(accounts(:ada_personal), memories(:acme))
-
-    fill_in "Markdown", with: "---\ntitle: Acme\nkind: company\n---\nThe admin password: hunter2\n"
-    click_on "Save memory"
-
-    assert_text "secret"
-    assert_field "Markdown", with: /hunter2/
+    within "[role=dialog]" do
+      assert_text "Edit from the web editor"
+      assert_selector "del", text: "Acme builds analytical engines."
+      assert_selector "ins", text: "Acme builds difference engines."
+      assert_no_button "Restore"
+    end
   end
 
   test "search the account and open the index" do

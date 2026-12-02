@@ -1,18 +1,12 @@
-import { Link, router, usePage } from "@inertiajs/react";
-import { Archive, Download, ExternalLink, History, MoreHorizontal, Pencil } from "lucide-react";
+import { router, usePage } from "@inertiajs/react";
+import { Archive, ExternalLink } from "lucide-react";
 import { Fragment, type MouseEvent, type ReactNode } from "react";
+import { HistoryDialog, type MemoryHistory } from "@/components/app/history-dialog";
 import { MemoryLink } from "@/components/app/memory-link";
 import { PageBody } from "@/components/app/page";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Item,
   ItemActions,
@@ -34,11 +28,12 @@ interface MemoryPage extends MemoryItem {
   unresolved_links: { relation: string; slug: string }[];
   backlinks: { relation: string; memory: MemoryLinkProps }[];
   sources: string[];
-  paths: { show: string; edit: string; history: string; download: string };
+  paths: { show: string };
 }
 
 interface Props extends SharedProps {
   memory: MemoryPage;
+  history?: MemoryHistory;
 }
 
 // Links between pages are rendered on the server as plain anchors; follow them as Inertia visits.
@@ -68,6 +63,7 @@ export default function MemoryShow() {
     <AppLayout
       title={memory.title}
       breadcrumbs={[{ label: "Memories", path: account.paths.memories }, { label: memory.title }]}
+      actions={<HistoryDialog history={props.history} />}
     >
       <PageBody className="mx-auto max-w-3xl md:py-8">
         {memory.archived && (
@@ -88,12 +84,9 @@ export default function MemoryShow() {
         )}
 
         <header className="flex flex-col gap-4">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0 space-y-2">
-              <Badge variant="outline">{memory.kind_label}</Badge>
-              <h1 className="text-3xl font-semibold tracking-tight text-balance">{memory.title}</h1>
-            </div>
-            <MemoryActions paths={memory.paths} />
+          <div className="min-w-0 space-y-2">
+            <Badge variant="outline">{memory.kind_label}</Badge>
+            <h1 className="text-3xl font-semibold tracking-tight text-balance">{memory.title}</h1>
           </div>
           <p className="text-sm text-muted-foreground">
             Updated <time dateTime={memory.updated_at}>{memory.updated_ago}</time>
@@ -172,52 +165,6 @@ export default function MemoryShow() {
         </div>
       </PageBody>
     </AppLayout>
-  );
-}
-
-function MemoryActions({ paths }: { paths: MemoryPage["paths"] }) {
-  return (
-    <div className="flex shrink-0 items-center gap-2">
-      <Button variant="outline" size="sm" asChild className="hidden sm:inline-flex">
-        <Link href={paths.history}>
-          <History />
-          History
-        </Link>
-      </Button>
-      <Button variant="outline" size="sm" asChild className="hidden sm:inline-flex">
-        <a href={paths.download} download>
-          <Download />
-          Download
-        </a>
-      </Button>
-      <Button size="sm" asChild>
-        <Link href={paths.edit}>
-          <Pencil />
-          Edit
-        </Link>
-      </Button>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="icon-sm" className="sm:hidden" aria-label="More actions">
-            <MoreHorizontal />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem asChild>
-            <Link href={paths.history}>
-              <History />
-              History
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <a href={paths.download} download>
-              <Download />
-              Download
-            </a>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
   );
 }
 

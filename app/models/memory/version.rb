@@ -8,7 +8,7 @@ class Memory::Version < ApplicationRecord
     memory.versions.where(self.class.arel_table[:id].gt(id)).last&.body || memory.body
   end
 
-  def diff
-    Memory::Version::Diff.new(body, replacement_body).lines
+  def diff(replacement = replacement_body)
+    Memory::Version::Diff.new(body, replacement).lines
   end
 end

@@ -54,8 +54,9 @@ class AccountsTest < ApplicationSystemTestCase
   test "the theme and the collapsed sidebar are remembered across pages" do
     sign_in users(:ada)
 
-    click_on "Theme"
-    find("[role=menuitem]", text: "Dark").click
+    click_on "Switch account"
+    find("[role=menuitem]", text: "Theme").click
+    find("[role=menuitemradio]", text: "Dark").click
     assert_selector "html[data-theme=dark]"
 
     click_on "Toggle sidebar"

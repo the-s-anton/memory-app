@@ -99,10 +99,27 @@ module MemoriesHelper
 
   def memory_paths(memory)
     {
-      show: account_memory_path(memory.account_id, memory),
-      edit: edit_account_memory_path(memory.account_id, memory),
-      history: account_memory_versions_path(memory.account_id, memory),
-      download: account_memory_path(memory.account_id, memory, format: :md)
+      show: account_memory_path(memory.account_id, memory)
+    }
+  end
+
+  # Each version with what the change that replaced it did, newest first, for the History dialog.
+  def memory_history_props(memory, open_version: nil)
+    {
+      open_version: open_version,
+      created_label: l(memory.created_at, format: :long),
+      versions: memory.history.map do |version, diff|
+        change = version.change
+        {
+          id: version.id,
+          kind_label: change ? change.kind.humanize : "Edit",
+          origin_label: change && CHANGE_ORIGIN_LABELS.fetch(change.origin),
+          reason: change && readable_references(change.decision_reason),
+          created_at: version.created_at.iso8601,
+          created_ago: time_ago(version.created_at),
+          diff: diff.map { |kind, line| { change: kind, line: line } }
+        }
+      end
     }
   end
 
@@ -152,8 +169,8 @@ module MemoriesHelper
       submitted: (change.markdown.squish.truncate(160) if change.rejected? && change.memory.nil?),
       source_url: change.source_url,
       version_path: (if change.version
-                       account_memory_version_path(change.account, change.memory,
-                         change.version
+                       account_memory_path(change.account_id, change.memory,
+                         version: change.version.id
                        )
                      end)
     }
