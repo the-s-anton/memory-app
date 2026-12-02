@@ -70,7 +70,7 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
     assert_equal %w[ memories_index memories_get ], tools
 
     assert_no_difference -> { Memory::Change.count } do
-      body = call_tool(@account, read_only, "memories_create",
+      body = call_tool(@account, read_only, "memories_save",
         { markdown: "---\ntitle: X\n---\nX" }
       )
       assert body["error"] || body.dig("result", "isError")
@@ -80,11 +80,44 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
   test "memories_index without a query returns the account's index inside data markers" do
     result = call_tool(@account, @token, "memories_index")["result"]
 
-    index = { "id" => @account.id, "name" => "Personal", "index" => Memory.index_for(@account) }
+    index = {
+      "id" => @account.id,
+      "name" => "Personal",
+      "pages" => @account.memories_count,
+      "index" => Memory.index_for(@account, limit: Memories::IndexTool::LINES)
+    }
     assert_equal [ index ], result.dig("structuredContent", "accounts")
     assert_match %r{\A<memory_index account="Personal">\nacme · company · Acme},
       result.dig("content", 0, "text")
     assert_no_match(/Compiler notes/, result.dig("content", 0, "text"))
+  end
+
+  test "memories_index without a query shows only the newest pages and says how to find the rest" do
+    now = Time.current
+    Memory.insert_all!((1..Memories::IndexTool::LINES + 5).map do |number|
+      {
+        account_id: @account.id,
+        creator_id: @membership.id,
+        slug: "page-#{number}",
+        title: "Page #{number}",
+        kind: "note",
+        summary: "Summary #{number}.",
+        body: "Page",
+        content_digest: "digest-#{number}",
+        search_document: "'page':1A",
+        created_at: now,
+        updated_at: now - number.minutes
+      }
+    end
+                      )
+    @account.recount_memories
+
+    text = call_tool(@account, @token, "memories_index")["result"].dig("content", 0, "text")
+
+    lines = text[%r{<memory_index[^>]*>\n(.*)\n</memory_index>}m, 1].lines
+    assert_equal Memories::IndexTool::LINES, lines.size
+    assert_includes text, "Showing the newest #{Memories::IndexTool::LINES} of " \
+      "#{@account.memories_count} pages. Search with a query to find the others."
   end
 
   test "memories_index with a query returns ranked results with snippets, match and links" do
@@ -131,7 +164,7 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
     assert_no_match(/Only Grace/, result.dig("content", 0, "text"))
   end
 
-  test "memories_create submits an mcp change and returns applied with the slug" do
+  test "memories_save submits an mcp change and returns applied with the slug" do
     markdown = "---\ntitle: Jane Doe\nkind: person\n---\nJane is CTO at Acme.\n"
     stub_replies({
       decision: "create",
@@ -142,7 +175,7 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
     }.to_json
                 )
 
-    result = call_tool(@account, @token, "memories_create",
+    result = call_tool(@account, @token, "memories_save",
       { markdown: markdown, source_url: "https://example.com/notes" }
     )["result"]
 
@@ -151,13 +184,31 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
       "change" => "create",
       "slug" => "jane-doe",
       "title" => "Jane Doe",
-      "url" => account_memory_url(@account, "jane-doe"),
       "reason" => "New person"
     },
       result["structuredContent"]
                 )
     change = Memory::Change.last
     assert_equal [ "mcp", @membership ], [ change.origin, change.submitted_by ]
+  end
+
+  test "memories_create, the old name, still saves but isn't listed" do
+    markdown = "---\ntitle: Jane Doe\nkind: person\n---\nJane is CTO at Acme.\n"
+    stub_replies({
+      decision: "create",
+      target_slug: "",
+      markdown: markdown,
+      reason: "New person",
+      confidence: 0.9
+    }.to_json
+                )
+
+    result = call_tool(@account, @token, "memories_create", { markdown: markdown })["result"]
+    listed = mcp_call(@account, @token, "tools/list").dig("result", "tools").pluck("name")
+
+    assert_equal "applied", result.dig("structuredContent", "status")
+    assert @account.memories.exists?(slug: "jane-doe")
+    assert_not_includes listed, "memories_create"
   end
 
   test "an argument outside a tool's schema cannot set the change's origin" do
@@ -171,16 +222,16 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
     }.to_json
                 )
 
-    call_tool(@account, @token, "memories_create", { markdown: markdown, origin: "maintenance" })
+    call_tool(@account, @token, "memories_save", { markdown: markdown, origin: "maintenance" })
 
     assert_equal "mcp", Memory::Change.last.origin
   end
 
-  test "memories_create returns rejected with the reason and leaves memory unchanged" do
+  test "memories_save returns rejected with the reason and leaves memory unchanged" do
     markdown = "---\ntitle: Keys\nkind: note\n---\nOur key is sk-live-#{"a" * 32}\n"
 
     assert_no_difference -> { Memory.count } do
-      result = call_tool(@account, @token, "memories_create", { markdown: markdown })["result"]
+      result = call_tool(@account, @token, "memories_save", { markdown: markdown })["result"]
 
       assert_equal "rejected", result.dig("structuredContent", "status")
       assert_match(/\Asecret: /, result.dig("structuredContent", "reason"))
@@ -190,7 +241,7 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
   test "every tool call is recorded without submitted markdown" do
     assert_difference -> { @account.tool_invocations.count }, 2 do
       call_tool(@account, @token, "memories_index", { query: "Acme" })
-      call_tool(@account, @token, "memories_create",
+      call_tool(@account, @token, "memories_save",
         { markdown: "---\ntitle: K\n---\nsk-live-#{"a" * 32}" }
       )
     end
@@ -198,7 +249,7 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
     search, create = @account.tool_invocations.order(:created_at).last(2)
     assert_equal [ "memories_index", "succeeded", { "query" => "Acme" } ],
       [ search.tool, search.status, search.arguments ]
-    assert_equal [ "memories_create", @membership, "[FILTERED]" ],
+    assert_equal [ "memories_save", @membership, "[FILTERED]" ],
       [ create.tool, create.membership, create.arguments["markdown"] ]
   end
 
@@ -231,7 +282,7 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "submitted markdown is filtered from the request log" do
-    call_tool(@account, @token, "memories_create",
+    call_tool(@account, @token, "memories_save",
       { markdown: "---\ntitle: K\n---\nSecret plans." }
     )
 

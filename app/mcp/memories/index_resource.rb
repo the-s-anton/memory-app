@@ -3,7 +3,7 @@ class Memories::IndexResource < MCP::Resource
   uri "memory://index"
   resource_name "memory_index"
   title "Memory index"
-  description "Every active page in each account as `slug · kind · title · summary`, newest first"
+  description "The newest pages in each account as `slug · kind · title · summary`"
   mime_type "text/plain"
 
   def self.contents(server_context:)

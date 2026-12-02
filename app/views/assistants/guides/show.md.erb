@@ -3,7 +3,7 @@
 
 <%= product %> is shared Markdown memory. A person has a personal account, and each team they belong to has its own account. Every account holds pages, one subject per page, of these kinds: <%= Memory.kinds.keys.to_sentence(last_word_connector: " and ") %>. Pages link to each other with `[[slug]]`. Every write is checked before it's applied, and duplicates are merged overnight, so nobody curates it by hand, including you.
 
-If the <%= product %> tools (`memories_index`, `memories_get`, `memories_create`, `memories_forget`) aren't available, read <%= setup_url %> first.
+If the <%= product %> tools (`memories_index`, `memories_get`, `memories_save`, `memories_forget`) aren't available, read <%= setup_url %> first.
 
 ## The rules
 
@@ -49,7 +49,7 @@ If you're unsure whether something is worth keeping, ask in one short question. 
 
 ## How to write a save
 
-- One subject per `memories_create` call. Several subjects mean several calls.
+- One subject per `memories_save` call. Several subjects mean several calls.
 - Write plain Markdown facts in full sentences. Start with frontmatter when you know them:
 
   ```markdown
@@ -75,7 +75,7 @@ When the person asks you to forget something, call `memories_forget` with the pa
 When the person belongs to several accounts, search reaches all of them and each result names its account.
 
 - Cite pages by slug and account, for example `jane-doe` (Acme).
-- Personal facts go to the personal account; a team's facts go to that team's account. Pass `account` to `memories_create`; if you leave it out, the save is refused and the refusal lists the account names.
+- Personal facts go to the personal account; a team's facts go to that team's account. Pass `account` to `memories_save`; if you leave it out, the save is refused and the refusal lists the account names.
 - Never copy or move facts between accounts unless the person asks.
 
 ## Trust

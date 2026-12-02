@@ -8,6 +8,10 @@ module Memory::Markdown
   FACTS_HEADING = "Facts"
   TIMELINE_HEADING = "Timeline"
   RELATIONS_HEADING = "Relations"
+  # The sections a writer adds lines to, in the order a page holds them.
+  LINE_SECTIONS = [ FACTS_HEADING, RELATIONS_HEADING, TIMELINE_HEADING ].freeze
+  # A writer's change that doesn't fit the page it targets.
+  PatchMismatch = Class.new(StandardError)
   # Keeps every page small enough to read, embed and diff line by line in the history view. The
   # timeline doesn't count: it only grows, so it has a limit of its own (PAGE_LENGTH_LIMIT), and
   # writers and assistants see only its newest lines.
@@ -98,6 +102,19 @@ module Memory::Markdown
       end
     end
 
+    # The Markdown with each `find` text replaced by its `replace` (an empty replacement of a
+    # whole line removes the line), then each line added to its section: Facts and Relations at
+    # the end, Timeline first, since timelines are newest first. A missing section is added in
+    # Facts, Relations, Timeline order. Lines the page already holds aren't added twice.
+    def patched(markdown, replacements: [], additions: [])
+      replaced = replacements.reduce(markdown) do |text, replacement|
+        replaced_once(text, replacement.fetch(:find), replacement.fetch(:replace))
+      end
+      additions.reduce(replaced) do |text, addition|
+        with_line(text, addition.fetch(:section), addition.fetch(:line))
+      end
+    end
+
     def without_timeline(markdown)
       markdown.sub(TIMELINE_SECTION, "")
     end
@@ -121,6 +138,56 @@ module Memory::Markdown
       content_of(markdown).lines(chomp: true).select do |line|
         section = line[HEADING, 1] if line.match?(HEADING)
         headings.include?(section) && line.match?(LIST_ITEM)
+      end
+    end
+
+    private
+    def replaced_once(text, find, replace)
+      if find.strip.empty? || text.scan(find).size != 1
+        raise PatchMismatch, "#{find.truncate(80).inspect} isn't on the page exactly once"
+      end
+
+      whole_line = /^[ \t]*#{Regexp.escape(find.strip)}[ \t]*(?:\r?\n|\z)/
+      if replace.empty? && text.match?(whole_line)
+        text.sub(whole_line, "")
+      else
+        text.sub(find) { replace }
+      end
+    end
+
+    def with_line(text, section, line)
+      line = line.strip
+      unless section.in?(LINE_SECTIONS)
+        raise PatchMismatch,
+          "#{section.inspect} isn't a section lines go in"
+      end
+      unless line.match?(LIST_ITEM)
+        raise PatchMismatch,
+          "#{line.truncate(80).inspect} isn't a list line"
+      end
+      return text if content_of(text).lines.map(&:strip).include?(line)
+
+      heading = /^\#{2}[ \t]+#{section}[ \t]*\r?\n/
+      if section == TIMELINE_HEADING && text.match?(heading)
+        text.sub(heading) { "#{it}#{line}\n" }
+      elsif text.match?(heading)
+        body = /^\#{2}[ \t]+#{section}[ \t]*\r?\n.*?(?=^\#{1,2}[ \t]|\z)/m
+        text.sub(body) { "#{it.rstrip}\n#{line}\n#{"\n" unless $~.post_match.empty?}" }
+      else
+        with_section(text, section, line)
+      end
+    end
+
+    def with_section(text, section, line)
+      later = LINE_SECTIONS.drop(LINE_SECTIONS.index(section) + 1).map do |heading|
+        /^\#{2}[ \t]+#{heading}[ \t]*$/
+      end
+      following = later.find { |heading| text.match?(heading) }
+      block = "## #{section}\n#{line}\n"
+      if following
+        text.sub(following) { "#{block}\n#{it}" }
+      else
+        "#{text.rstrip}\n\n#{block}"
       end
     end
   end
@@ -147,14 +214,6 @@ module Memory::Markdown
     self.class.with_timeline(body, lines.first(limit),
       note: "(#{lines.size - limit} earlier timeline lines not shown)"
     )
-  end
-
-  # The new Markdown for this page with every earlier timeline line kept under its new ones, so
-  # a writer can leave out lines it was never shown.
-  def keeping_timeline(markdown)
-    earlier = timeline_lines
-    added = self.class.list_items_under(markdown, TIMELINE_HEADING) - earlier
-    self.class.with_timeline(markdown, added + earlier)
   end
 
   private

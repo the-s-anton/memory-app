@@ -62,7 +62,7 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Memory", body.dig("result", "serverInfo", "title")
     instructions = body.dig("result", "instructions")
     assert_includes instructions, "Personal (personal), Analytical Engine"
-    assert_includes instructions, "pass `account` to memories_create"
+    assert_includes instructions, "pass `account` to memories_save"
   end
 
   test "memories_index without a query returns each account's index under its name" do
@@ -149,9 +149,9 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     assert_no_match(/Only Grace/, result.dig("content", 0, "text"))
   end
 
-  test "memories_create needs an account when the person has several, and saves nothing" do
+  test "memories_save needs an account when the person has several, and saves nothing" do
     assert_no_difference -> { Memory::Change.count } do
-      result = call_tool(nil, @token, "memories_create",
+      result = call_tool(nil, @token, "memories_save",
         { markdown: "---\ntitle: Jane\nkind: person\n---\nJane is CTO at Acme.\n" }
       )["result"]
 
@@ -160,7 +160,7 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "memories_create saves into the named account as the person's membership there" do
+  test "memories_save saves into the named account as the person's membership there" do
     markdown = "---\ntitle: Jane Doe\nkind: person\n---\nJane is CTO at Acme.\n"
     stub_replies({
       decision: "create",
@@ -171,11 +171,11 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     }.to_json
                 )
 
-    result = call_tool(nil, @token, "memories_create",
+    result = call_tool(nil, @token, "memories_save",
       { markdown: markdown, account: "Analytical Engine" }
     )["result"]
 
-    assert_equal account_memory_url(@work, "jane-doe"), result.dig("structuredContent", "url")
+    assert_equal "jane-doe", result.dig("structuredContent", "slug")
     change = Memory::Change.last
     assert_equal [ @work, @work_membership, "mcp" ],
       [ change.account, change.submitted_by, change.origin ]
@@ -211,7 +211,7 @@ class McpControllerTest < ActionDispatch::IntegrationTest
       -> { @work.tool_invocations.count } => 2 do
       call_tool(nil, @token, "memories_index", { query: "Acme" })
       call_tool(nil, @token, "memories_index", { query: "deal", account: "Analytical Engine" })
-      call_tool(nil, @token, "memories_create",
+      call_tool(nil, @token, "memories_save",
         { markdown: "---\ntitle: K\n---\nsk-live-#{"a" * 32}", account: "Analytical Engine" }
       )
     end
@@ -221,7 +221,7 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     call_tool(nil, @token, "memories_index", { query: "Acme" })
     call_tool(nil, @token, "memories_index", { query: "zebra", account: "Analytical Engine" })
     call_tool(nil, @token, "memories_get", { slug: "acme-deal" })
-    call_tool(nil, @token, "memories_create",
+    call_tool(nil, @token, "memories_save",
       { markdown: "---\ntitle: K\n---\nsk-live-#{"a" * 32}", account: "Analytical Engine" }
     )
 

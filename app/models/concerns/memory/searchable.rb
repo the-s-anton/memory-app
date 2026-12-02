@@ -43,7 +43,7 @@ module Memory::Searchable
       will_save_change_to_title? || will_save_change_to_aliases? || will_save_change_to_body?
     }
 
-    scope :indexed, -> { active.recently_updated.limit(INDEX_LIMIT) }
+    scope :indexed, ->(limit = INDEX_LIMIT) { active.recently_updated.limit(limit) }
     scope :exact_match, ->(query) do
       where(slug: query.parameterize)
         .or(where("lower(title) = lower(:query)", query: query))
@@ -60,8 +60,8 @@ module Memory::Searchable
     end
 
     # The account's map for assistants: one `slug · kind · title · summary` line per active page.
-    def index_for(account)
-      account.memories.indexed.pluck(:slug, :kind, :title, :summary)
+    def index_for(account, limit: INDEX_LIMIT)
+      account.memories.indexed(limit).pluck(:slug, :kind, :title, :summary)
         .map { |fields| fields.join(INDEX_SEPARATOR) }
         .join("\n")
     end

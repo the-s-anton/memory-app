@@ -2,7 +2,12 @@
 module Memory::Change::Verifiable
   extend ActiveSupport::Concern
 
-  Decision = Data.define(:kind, :target_slug, :markdown, :reason, :confidence, :model)
+  # A create carries the new page's Markdown; an append or edit carries only its changes
+  # (replacements of exact page text and lines added to sections), so the writer's answer grows
+  # with the change, not with the page.
+  Decision = Data.define(:kind, :target_slug, :markdown, :replacements, :additions, :reason,
+    :confidence, :model
+  )
   InvalidOutput = Class.new(StandardError)
 
   CANDIDATE_SEARCH_LIMIT = 3
@@ -80,9 +85,21 @@ module Memory::Change::Verifiable
       confidence.between?(0, 1)
 
     Decision.new(kind:, target_slug: target_slug.to_s, markdown:, reason:, confidence:,
-      model: response.model_id
+      replacements: entries(output, "replacements", %w[ find replace ]),
+      additions: entries(output, "additions", %w[ section line ]), model: response.model_id
     )
   rescue JSON::ParserError
     raise InvalidOutput, "The answer isn't JSON"
+  end
+
+  # An answer's list of changes as hashes with these text keys (an answer may leave it out).
+  def entries(output, name, keys)
+    list = output.fetch(name, [])
+    valid = list.is_a?(Array) && list.all? do |entry|
+      entry.is_a?(Hash) && entry.values_at(*keys).all?(String)
+    end
+    raise InvalidOutput, "Each of #{name} needs #{keys.to_sentence} as text" unless valid
+
+    list.map { |entry| entry.slice(*keys).symbolize_keys }
   end
 end

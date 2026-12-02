@@ -1,10 +1,13 @@
 class Memories::IndexTool < ApplicationTool
+  # Newest pages per account in the index an assistant reads; the rest are a search away. About
+  # 40 tokens a line, so an index costs an assistant at most a few thousand tokens per account.
+  LINES = 100
+
   description <<~TEXT.squish
-    Without a query: the map of each account's memory, one `slug · kind · title · summary` line
-    per page, newest first. With a query: hybrid keyword and semantic search across the accounts,
-    returning up to #{Memory::RESULT_LIMIT} pages with their account, a snippet, how each
-    matched, and their linked pages. Read the index first; search before answering about people,
-    companies or projects.
+    With a query: hybrid keyword and semantic search across the accounts, returning up to
+    #{Memory::RESULT_LIMIT} pages with their account, a snippet, how each matched, and their
+    linked pages. Search before answering about people, companies or projects. Without a query:
+    the newest #{LINES} pages of each account, one `slug · kind · title · summary` line each.
   TEXT
   input_schema(
     properties: {
@@ -36,13 +39,21 @@ class Memories::IndexTool < ApplicationTool
 
     def index_of(accounts)
       indexes = accounts.map do |account|
-        account_fields(account).merge(index: Memory.index_for(account))
+        account_fields(account).merge(index: Memory.index_for(account, limit: LINES),
+          pages: account.memories_count
+        )
       end
       text = indexes.map do |index|
         if index[:index].empty?
           "#{index[:name]} has no pages yet."
         else
-          wrap(:memory_index, index[:index], account: index[:name])
+          [
+            wrap(:memory_index, index[:index], account: index[:name]),
+            (if index[:pages] > LINES
+               "Showing the newest #{LINES} of #{index[:pages]} pages. Search with a query to " \
+                "find the others."
+             end)
+          ].compact.join("\n")
         end
       end
       reply(text.join("\n\n"), { accounts: indexes })

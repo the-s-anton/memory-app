@@ -54,7 +54,7 @@ class InvitedMemberTest < ActionDispatch::IntegrationTest
       confidence: 0.9
     }.to_json
                 )
-    result = call_tool(@work, token, "memories_create", { markdown: markdown })["result"]
+    result = call_tool(@work, token, "memories_save", { markdown: markdown })["result"]
     assert_equal "applied", result.dig("structuredContent", "status")
     assert_equal membership, @work.memories.find_by!(slug: "jane-doe").creator
 

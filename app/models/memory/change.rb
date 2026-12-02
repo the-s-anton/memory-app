@@ -128,8 +128,8 @@ class Memory::Change < ApplicationRecord
   # People in the web editor decide for themselves, and maintenance decided before submitting:
   # the page submitted is the page saved.
   def submitted_decision
-    Decision.new(kind:, target_slug:, markdown:, confidence:, model:,
-      reason: decision_reason || WEB_REASONS.fetch(kind)
+    Decision.new(kind:, target_slug:, markdown:, confidence:, model:, replacements: [],
+      additions: [], reason: decision_reason || WEB_REASONS.fetch(kind)
     )
   end
 
@@ -178,12 +178,21 @@ class Memory::Change < ApplicationRecord
     page
   end
 
-  # The writer saw only the newest timeline lines, so the page keeps every earlier one itself.
-  # People and maintenance submit the whole page as it should be.
+  # A writer's append or edit names only its changes, so every line it wasn't shown (such as
+  # earlier timeline lines) stays as it was. People and maintenance submit the whole page.
   def written_markdown(page, decision)
     return decision.markdown if pre_decided? || page.new_record?
 
-    page.keeping_timeline(decision.markdown)
+    patched = Memory.patched(page.body, replacements: decision.replacements,
+      additions: decision.additions
+    )
+    if (page.timeline_lines - Memory.list_items_under(patched, Memory::TIMELINE_HEADING)).any?
+      raise InvalidOutput, "Timeline lines are never changed or removed"
+    end
+
+    patched
+  rescue Memory::Markdown::PatchMismatch => error
+    raise InvalidOutput, error.message
   end
 
   # A decision note that supersedes an older one retires it, recorded as its own change;
