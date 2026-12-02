@@ -4,7 +4,9 @@ class Skills::SaveTool < ApplicationTool
     Add a skill to an account, or replace the account's skill of the same name, when the user
     asks to save steps for a task (for example the team's own way to review a pull request).
     Every member of the account gets it. Put team specifics such as the ticket tracker or chat
-    channel in the steps, or tell the skill to look them up in memory.
+    channel in the steps, or tell the skill to look them up in memory. To import a skill from
+    a link (such as a SKILL.md in Anthropic's or OpenAI's skills library), read the file, keep
+    its steps as written, and pass the link as source_url with its licence.
   TEXT
   input_schema(
     properties: {
@@ -23,6 +25,16 @@ class Skills::SaveTool < ApplicationTool
         type: "string",
         maxLength: Skill::BODY_LIMIT,
         description: "The instructions in Markdown, without frontmatter"
+      },
+      source_url: {
+        type: "string",
+        maxLength: Skill::SOURCE_URL_LIMIT,
+        description: "For an imported skill, the link to the SKILL.md it came from"
+      },
+      license: {
+        type: "string",
+        maxLength: Skill::LICENSE_LIMIT,
+        description: "For an imported skill, its licence as the source states it, such as MIT"
       },
       account: {
         type: "string",
@@ -47,7 +59,16 @@ class Skills::SaveTool < ApplicationTool
 
   class << self
     private
-    def respond(memberships:, name:, description:, category:, body:, **)
+    def respond(
+      memberships:,
+      name:,
+      description:,
+      category:,
+      body:,
+      source_url: nil,
+      license: nil,
+      **
+    )
       if memberships.many?
         return refuse("Nothing was saved. Pass `account` to name the account this skill " \
           "belongs to: #{account_names(memberships)}."
@@ -56,7 +77,7 @@ class Skills::SaveTool < ApplicationTool
 
       membership = memberships.sole
       skill = membership.account.skills.save_from_assistant(creator: membership, name:,
-        description:, category:, body:
+        description:, category:, body:, source_url:, license:
       )
       hint = "Tell the user it is saved. Every member's assistants see it in their next " \
         "session and load it with skills_get."

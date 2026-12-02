@@ -127,39 +127,13 @@ export interface SkillItem {
   description: string;
   category: string;
   category_label: string;
-  from_library: boolean;
   path: string;
-}
-
-export interface LibrarySkill {
-  name: string;
-  description: string;
-  category: string;
-  category_label: string;
-  added: boolean;
-  path: string;
-}
-
-export interface LibrarySkillPage extends LibrarySkill {
-  content_html: string;
-  license: string;
-  repository: string;
-  upstream_url: string;
-  add_path: string;
-  skill_path: string | null;
-}
-
-export interface SkillCategory {
-  value: string | null;
-  label: string;
-  count: number;
 }
 
 export interface SkillSuggestion {
   name: string;
   description: string;
   category_label: string;
-  library: boolean;
   path: string;
 }
 
@@ -168,6 +142,8 @@ export interface SkillPage extends SkillItem {
   creator: string | null;
   updated_at: string;
   updated_ago: string;
+  source_url: string | null;
+  license: string | null;
   download_path: string;
   destroy_path: string;
 }

@@ -41,29 +41,30 @@ class SkillTest < ActiveSupport::TestCase
       "Write them down.\n", skill.skill_md
   end
 
-  test "a library skill is copied into the account once" do
-    library_skill = create_library_skill("pr-review")
+  test "an imported skill keeps its source and licence through later saves" do
+    @account.skills.save_from_assistant(creator: @membership, name: "pdf",
+      description: "Work with PDFs", category: "writing", body: "1. Open it.",
+      source_url: "https://github.com/anthropics/skills/blob/main/skills/pdf/SKILL.md",
+      license: "Apache-2.0"
+    )
 
-    skill = @account.skills.add_from_library(library_skill, creator: @membership)
-    assert_equal [ "pr-review", "coding", "pr-review", library_skill.digest ],
-      [ skill.name, skill.category, skill.library_name, skill.library_digest ]
-    assert_equal library_skill.body, skill.body
+    skill = @account.skills.save_from_assistant(creator: @membership, name: "pdf",
+      description: "Work with PDFs our way", category: "writing", body: "1. Open it in Drive."
+    )
 
-    assert_no_difference -> { @account.skills.count } do
-      assert_equal skill, @account.skills.add_from_library(library_skill, creator: @membership)
-    end
+    assert_equal [
+      "https://github.com/anthropics/skills/blob/main/skills/pdf/SKILL.md",
+      "Apache-2.0"
+    ], skill.values_at(:source_url, :license)
   end
 
-  test "an assistant's change to a library copy stops it following the library" do
-    skill = @account.skills.add_from_library(create_library_skill("pr-review"),
-      creator: @membership
+  test "a source must be a web link" do
+    skill = @account.skills.new(name: "pdf", description: "PDFs", category: "writing",
+      body: "1. Open it.", source_url: "javascript:alert(1)"
     )
 
-    @account.skills.save_from_assistant(creator: @membership, name: "pr-review",
-      description: "Our review", category: "coding", body: "1. Check Jira."
-    )
-
-    assert_nil skill.reload.library_digest
+    assert_not skill.valid?
+    assert skill.errors.of_kind?(:source_url, :invalid)
   end
 
   test "an account holds a bounded number of skills" do

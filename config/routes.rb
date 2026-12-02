@@ -44,9 +44,8 @@ Rails.application.routes.draw do
     # Read-only: assistants write memory over MCP; people read it and its history here.
     resources :memories, only: %i[ index show ]
     # Steps every member's assistants follow, apart from memory: assistants load and save them
-    # over MCP; people browse them, add library skills and remove skills here.
-    resources :library_skills, path: "skills/library", only: :show
-    resources :skills, only: %i[ index show create destroy ]
+    # over MCP; people read and remove them here.
+    resources :skills, only: %i[ index show destroy ]
   end
 
   resources :magic_links, only: %i[ new create ]

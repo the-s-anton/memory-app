@@ -56,6 +56,24 @@ class McpSkillsTest < ActionDispatch::IntegrationTest
     assert_includes result.dig("structuredContent", "hint"), "Tell the user it is saved"
   end
 
+  test "skills_save imports a skill from a link with its source and licence" do
+    url = "https://github.com/anthropics/skills/blob/main/skills/pdf/SKILL.md"
+    result = call_tool(nil, @token, "skills_save", {
+      name: "pdf",
+      account: "Analytical Engine",
+      category: "writing",
+      description: "Work with PDFs",
+      body: "1. Open the file.",
+      source_url: url,
+      license: "Apache-2.0"
+    }
+    )["result"]
+
+    assert_not result["isError"]
+    assert_equal [ url, "Apache-2.0" ],
+      @work.skills.find_by!(name: "pdf").values_at(:source_url, :license)
+  end
+
   test "skills_save needs an account when the connection reaches several" do
     result = call_tool(nil, @token, "skills_save", {
       name: "notes", category: "writing", description: "Take notes", body: "Write them down."

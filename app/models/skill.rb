@@ -28,6 +28,9 @@ class Skill < ApplicationRecord
   # Keeps the catalog that every connection's instructions carry short.
   ACCOUNT_LIMIT = 50
   HISTORY_LIMIT = 30
+  SOURCE_URL_LIMIT = 2048
+  LICENSE_LIMIT = 100
+  WEB_LINK = /\A#{URI::DEFAULT_PARSER.make_regexp(%w[ http https ])}\z/
   SNAPSHOT_ATTRIBUTES = %w[ description category body ].freeze
 
   enum :category, CATEGORIES, validate: true
@@ -38,8 +41,9 @@ class Skill < ApplicationRecord
   normalizes :name, with: ->(name) { name.parameterize.first(NAME_LIMIT).delete_suffix("-") }
   normalizes :description, with: ->(description) { description.squish }
   normalizes :body, with: ->(body) { Memory.content_of(body).strip }
+  normalizes :source_url, :license, with: ->(value) { value.strip.presence }
 
-  belongs_to :account
+  belongs_to :account, counter_cache: true
   belongs_to :creator, class_name: "Membership", optional: true
 
   has_many :versions, -> { order(id: :desc) }, dependent: :delete_all
@@ -48,6 +52,9 @@ class Skill < ApplicationRecord
   validates :name, uniqueness: { scope: :account_id }
   validates :description, length: { maximum: DESCRIPTION_LIMIT }
   validates :body, length: { maximum: BODY_LIMIT }
+  validates :source_url, format: { with: WEB_LINK },
+    length: { maximum: SOURCE_URL_LIMIT }, allow_nil: true
+  validates :license, length: { maximum: LICENSE_LIMIT }, allow_nil: true
   validate :account_within_limit, on: :create
 
   scope :alphabetically, -> { order(:name) }
@@ -78,38 +85,28 @@ class Skill < ApplicationRecord
     sentence.truncate(CATALOG_DESCRIPTION_LENGTH, separator: " ")
   end
 
-  # An assistant's save: a new skill, or a new text for the account's skill of that name. A
-  # library copy it changes stops following library updates.
-  def self.save_from_assistant(creator:, name:, description:, category:, body:)
+  # An assistant's save: a new skill, or a new text for the account's skill of that name. An
+  # import names the link it came from and its licence; a later save without them keeps them.
+  def self.save_from_assistant(
+    creator:,
+    name:,
+    description:,
+    category:,
+    body:,
+    source_url: nil,
+    license: nil
+  )
     skill = find_or_initialize_by(name: normalize_value_for(:name, name))
     skill.editor = creator
-    skill.update!(description:, category:, body:, creator: skill.creator || creator,
-      library_digest: nil
-    )
+    skill.assign_attributes({ source_url:, license: }.compact)
+    skill.update!(description:, category:, body:, creator: skill.creator || creator)
     skill
-  end
-
-  # Copies a library skill into the account; an account that already has it keeps its own copy.
-  def self.add_from_library(library_skill, creator:)
-    find_by(name: library_skill.name) || create!(name: library_skill.name,
-      description: library_skill.description, category: library_skill.category,
-      body: library_skill.body, library_name: library_skill.name,
-      library_digest: library_skill.digest, creator:
-    )
   end
 
   # The skill as a SKILL.md file, to load or install in any assistant that reads Agent Skills.
   def skill_md
     frontmatter = { "name" => name, "description" => description }.to_yaml.delete_prefix("---\n")
     "---\n#{frontmatter}---\n\n#{body}\n"
-  end
-
-  # A newer library text for a copy nobody changed; the replaced text becomes a version.
-  def update_from_library(library_skill)
-    self.editor = nil
-    update!(description: library_skill.description, category: library_skill.category,
-      body: library_skill.body, library_digest: library_skill.digest
-    )
   end
 
   def to_param
@@ -133,7 +130,7 @@ class Skill < ApplicationRecord
   end
 
   def account_within_limit
-    if account.skills.count >= ACCOUNT_LIMIT
+    if account.skills_count >= ACCOUNT_LIMIT
       errors.add(:base, "An account holds at most #{ACCOUNT_LIMIT} skills; remove one first")
     end
   end

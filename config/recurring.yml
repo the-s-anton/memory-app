@@ -16,9 +16,6 @@ development: &recurring
   refresh_ai_models:
     class: Ai::Models::RefreshJob
     schedule: every day at 2am
-  sync_skills_library:
-    class: LibrarySkills::SyncJob
-    schedule: every hour at minute 25
   maintain_memories:
     class: Memories::MaintenanceJob
     schedule: every day at 3am

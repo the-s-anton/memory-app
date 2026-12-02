@@ -1,38 +1,27 @@
 require "application_system_test_case"
 
 class SkillsTest < ApplicationSystemTestCase
-  test "find a library skill by category and from search, add it and remove it" do
-    create_library_skill("code-review", description: "Reviews a pull request against team rules.")
-    create_library_skill("call-prep", category: "sales", description: "Prepares a discovery call.")
+  test "find an imported skill from search, see its source and remove it" do
+    accounts(:ada_personal).skills.create!(name: "pdf", category: "writing",
+      description: "Work with PDF files.", body: "1. Open the file.",
+      source_url: "https://github.com/anthropics/skills/blob/main/skills/pdf/SKILL.md",
+      license: "Apache-2.0"
+    )
     sign_in users(:ada)
 
-    click_on "Skills"
-    assert_text "No skills yet"
-    find("#skill-category").click
-    find("[role=option]", text: "Sales").click
-    within "#library" do
-      assert_text "call-prep"
-      assert_no_text "code-review"
-    end
-
     click_on "Search memory"
-    fill_in "Search memory", with: "pull request"
-    within("[role=dialog]") { find("[role=option]", text: "code-review").click }
+    fill_in "Search memory", with: "pdf files"
+    within("[role=dialog]") { find("[role=option]", text: "Work with PDF files").click }
 
-    assert_selector "h1", text: "code-review"
+    assert_selector "h1", text: "pdf"
+    assert_link "github.com/anthropics/skills/blob/main/skills/pdf/SKILL.md"
     assert_text "Apache-2.0"
-    click_on "Add to account"
 
-    assert_selector "h1", text: "code-review"
-    assert_text "From the library"
-    click_on "Skills", match: :first
-    within("#skills") { assert_text "code-review" }
-
-    within("#skills") { click_on "code-review" }
     click_on "Remove"
     within("[role=alertdialog]") { click_on "Remove" }
-    assert_text "Removed code-review."
+    assert_text "Removed pdf."
     assert_text "No skills yet"
+    assert_text "import one from a link"
   end
 
   private

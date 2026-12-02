@@ -58,7 +58,22 @@ export default function SkillShow() {
             <p className="text-pretty text-muted-foreground">{skill.description}</p>
           </div>
           <p className="text-sm text-muted-foreground">
-            {skill.from_library ? "From the library" : "Saved by an assistant"}
+            {skill.source_url ? (
+              <>
+                Imported from{" "}
+                <a
+                  href={skill.source_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="break-all text-foreground underline underline-offset-4 hover:text-foreground/80"
+                >
+                  {sourceLabel(skill.source_url)}
+                </a>
+                {skill.license && <> · {skill.license}</>}
+              </>
+            ) : (
+              "Saved by an assistant"
+            )}
             {skill.creator && <> · Added by {skill.creator}</>} · Updated{" "}
             <time dateTime={skill.updated_at}>{skill.updated_ago}</time>
           </p>
@@ -79,6 +94,12 @@ export default function SkillShow() {
       </PageBody>
     </AppLayout>
   );
+}
+
+// A source link as its host and path, without the protocol.
+function sourceLabel(url: string): string {
+  const { host, pathname } = new URL(url);
+  return host + pathname;
 }
 
 function RemoveDialog({
@@ -102,8 +123,7 @@ function RemoveDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>Remove {name}?</AlertDialogTitle>
           <AlertDialogDescription>
-            Assistants of everyone in {accountName} stop seeing this skill. A library skill can be
-            added again.
+            Assistants of everyone in {accountName} stop seeing this skill.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

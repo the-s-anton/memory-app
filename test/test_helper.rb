@@ -5,7 +5,6 @@ require "inertia_rails/minitest"
 require_relative "test_helpers/session_test_helper"
 require_relative "test_helpers/embedding_test_helper"
 require_relative "test_helpers/mcp_test_helper"
-require_relative "test_helpers/skill_library_test_helper"
 
 module ActiveSupport
   class TestCase

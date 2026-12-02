@@ -11,15 +11,11 @@ class Accounts::SuggestionsController < ApplicationController
   end
 
   private
-  # Skills whose name or description holds the words: the account's own first, then the
-  # library's ones the account hasn't added.
+  # The account's skills whose name or description holds the words.
   def skills
     return [] if params[:q].blank?
 
-    own = Current.account.skills.matching(params[:q]).alphabetically.limit(SKILL_LIMIT).to_a
-    library = LibrarySkill.matching(params[:q]).where.not(name: own.map(&:name))
-      .alphabetically.limit(SKILL_LIMIT).to_a
-    (own + library).first(SKILL_LIMIT)
+    Current.account.skills.matching(params[:q]).alphabetically.limit(SKILL_LIMIT)
   end
 
   def pages

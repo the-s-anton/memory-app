@@ -1,6 +1,5 @@
 import { Link, usePage } from "@inertiajs/react";
-import { Check } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { PageBody, PageHeader } from "@/components/app/page";
 import { Badge } from "@/components/ui/badge";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
@@ -12,34 +11,18 @@ import {
   ItemGroup,
   ItemTitle,
 } from "@/components/ui/item";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { AppLayout } from "@/layouts/app-layout";
-import type { LibrarySkill, SharedProps, SkillCategory, SkillItem } from "@/types";
+import type { SharedProps, SkillItem } from "@/types";
 
 interface Props extends SharedProps {
   skills: SkillItem[];
-  library: LibrarySkill[];
-  categories: SkillCategory[];
   limit: number;
 }
 
-const ALL = "all";
-
-// The account's skills, then the library to add from, narrowed by one category select.
-// Finding a skill by name is the sidebar search's job.
+// The account's skills. Finding one by name is the sidebar search's job; assistants save and
+// import them over MCP.
 export default function SkillsIndex() {
   const { props } = usePage<Props>();
-  const [category, setCategory] = useState(ALL);
-  const inCategory = (skill: { category: string }) =>
-    category === ALL || skill.category === category;
-  const library = props.library.filter(inCategory);
 
   return (
     <AppLayout title="Skills" breadcrumbs={[{ label: "Skills" }]}>
@@ -66,34 +49,8 @@ export default function SkillsIndex() {
               <EmptyHeader>
                 <EmptyTitle>No skills yet</EmptyTitle>
                 <EmptyDescription>
-                  Add one from the library below, or ask your assistant to save the steps it just
-                  followed as a skill.
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          )}
-        </section>
-
-        <section aria-labelledby="library-skills" className="flex flex-col gap-3">
-          <SectionHeading id="library-skills" title="Library">
-            <CategorySelect categories={props.categories} value={category} onChange={setCategory} />
-          </SectionHeading>
-          <p className="text-sm text-muted-foreground">
-            Open-source skills from Anthropic and the community, kept up to date with their
-            repositories. A copy you add follows those updates until your assistant changes it.
-          </p>
-          {library.length > 0 ? (
-            <ItemGroup id="library" className="gap-2">
-              {library.map((skill) => (
-                <SkillRow key={skill.name} skill={skill} added={skill.added} />
-              ))}
-            </ItemGroup>
-          ) : (
-            <Empty className="border border-dashed">
-              <EmptyHeader>
-                <EmptyTitle>The library is filling up</EmptyTitle>
-                <EmptyDescription>
-                  Skills arrive from their repositories within the hour.
+                  Ask your assistant to save the steps it just followed as a skill, or to import one
+                  from a link, such as a SKILL.md from Anthropic's or OpenAI's skills library.
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>
@@ -123,7 +80,7 @@ function SectionHeading({
   );
 }
 
-function SkillRow({ skill, added = false }: { skill: SkillItem | LibrarySkill; added?: boolean }) {
+function SkillRow({ skill }: { skill: SkillItem }) {
   return (
     <Item variant="outline" asChild>
       <Link href={skill.path}>
@@ -132,46 +89,9 @@ function SkillRow({ skill, added = false }: { skill: SkillItem | LibrarySkill; a
           <ItemDescription className="line-clamp-2">{skill.description}</ItemDescription>
         </ItemContent>
         <ItemActions className="hidden sm:flex">
-          {added && (
-            <Badge variant="secondary">
-              <Check />
-              Added
-            </Badge>
-          )}
           <Badge variant="outline">{skill.category_label}</Badge>
         </ItemActions>
       </Link>
     </Item>
-  );
-}
-
-function CategorySelect({
-  categories,
-  value,
-  onChange,
-}: {
-  categories: SkillCategory[];
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <div>
-      <Label htmlFor="skill-category" className="sr-only">
-        Category
-      </Label>
-      <Select value={value} onValueChange={onChange}>
-        <SelectTrigger id="skill-category" size="sm" className="w-44">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {categories.map((choice) => (
-            <SelectItem key={choice.value ?? ALL} value={choice.value ?? ALL}>
-              {choice.label}
-              <span className="ml-auto text-muted-foreground tabular-nums">{choice.count}</span>
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
   );
 }
