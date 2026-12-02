@@ -28,6 +28,15 @@ class MemoryAssistantPrompt < MCP::Prompt
           "account: pass `account` to memories_save, and never move facts between accounts " \
           "unless the user asks."
       end
+      catalog = Skill.catalog_for(memberships.map(&:account))
+      if catalog
+        lines << "Skills: your team's steps for tasks. When a task matches one, load it with " \
+          "skills_get before starting and follow it. Save new or adapted steps with " \
+          "skills_save when the user asks.\n#{catalog}"
+      else
+        lines << "When the user asks to keep steps for a task as a skill, save them with " \
+          "skills_save; every member of the account gets it."
+      end
       TEXT + lines.join("\n")
     end
 

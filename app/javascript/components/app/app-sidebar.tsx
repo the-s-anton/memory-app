@@ -1,5 +1,5 @@
 import { Link, usePage } from "@inertiajs/react";
-import { Activity, BookOpen, ChartColumn, House, type LucideIcon } from "lucide-react";
+import { Activity, BookOpen, ChartColumn, House, ListChecks, type LucideIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 import {
   Sidebar,
@@ -56,6 +56,7 @@ export function AppSidebar({ shell, ...props }: ComponentProps<typeof Sidebar> &
     ? [
         { title: "Home", path: account.paths.overview, icon: House },
         { title: "Memories", path: account.paths.memories, icon: BookOpen, nested: true },
+        { title: "Skills", path: account.paths.skills, icon: ListChecks, nested: true },
         { title: "Activity", path: account.paths.activity, icon: Activity },
         { title: "Analytics", path: account.paths.analytics, icon: ChartColumn },
       ]

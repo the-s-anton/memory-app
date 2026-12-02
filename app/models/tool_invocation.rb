@@ -2,7 +2,7 @@
 # Results are never stored, and arguments are filtered (submitted Markdown lives on its change).
 class ToolInvocation < ApplicationRecord
   STATUSES = { succeeded: "succeeded", failed: "failed" }.freeze
-  FILTERED_ARGUMENTS = %i[ markdown ].freeze
+  FILTERED_ARGUMENTS = %i[ markdown body ].freeze
 
   enum :status, STATUSES, validate: true
 

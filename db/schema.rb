@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_020949) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_021528) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -404,6 +404,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_020949) do
     t.index ["user_id"], name: "index_sessions_on_user_id"
   end
 
+  create_table "skills", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "account_id", null: false
+    t.string "name", null: false
+    t.string "description", null: false
+    t.string "category", null: false
+    t.text "body", null: false
+    t.string "library_name"
+    t.uuid "creator_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "name"], name: "index_skills_on_account_id_and_name", unique: true
+    t.index ["account_id"], name: "index_skills_on_account_id"
+    t.index ["creator_id"], name: "index_skills_on_creator_id"
+  end
+
   create_table "solid_cable_messages", force: :cascade do |t|
     t.binary "channel", null: false
     t.binary "payload", null: false
@@ -629,6 +644,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_020949) do
   add_foreign_key "oauth_access_tokens", "oauth_applications", column: "application_id", on_delete: :cascade
   add_foreign_key "oauth_access_tokens", "users", column: "resource_owner_id", on_delete: :cascade
   add_foreign_key "sessions", "users"
+  add_foreign_key "skills", "accounts"
+  add_foreign_key "skills", "memberships", column: "creator_id", on_delete: :nullify
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade
   add_foreign_key "solid_queue_batch_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade

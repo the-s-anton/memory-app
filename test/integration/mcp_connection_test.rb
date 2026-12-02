@@ -37,7 +37,9 @@ class McpConnectionTest < ActionDispatch::IntegrationTest
     assert response.parsed_body["refresh_token"]
 
     tools = mcp_call(@account, token, "tools/list").dig("result", "tools").pluck("name")
-    assert_equal %w[ search fetch memories_index memories_save memories_forget ], tools
+    assert_equal %w[
+      search fetch memories_index memories_save memories_forget skills_get skills_save
+    ], tools
     mcp_call(accounts(:ada_personal), token, "tools/list")
     assert_response :unauthorized
   end
