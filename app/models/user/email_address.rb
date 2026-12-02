@@ -1,6 +1,9 @@
 # An address a person signs in with. Each address belongs to one person; the primary one
 # (users.email_address) is where notifications go.
 class User::EmailAddress < ApplicationRecord
+  # Including the primary one: Notion allows five more, as do we.
+  LIMIT = 6
+
   normalizes :email_address, with: ->(email_address) { email_address.strip.downcase }
 
   belongs_to :user
@@ -18,8 +21,11 @@ class User::EmailAddress < ApplicationRecord
     user.email_address == email_address
   end
 
+  # The address that was primary hears of it, in case someone else made the change.
   def make_primary
+    previous = user.email_address
     user.update!(email_address: email_address)
+    User::EmailAddressMailer.made_primary(user, previous).deliver_later
   end
 
   def remove
@@ -28,6 +34,7 @@ class User::EmailAddress < ApplicationRecord
       false
     else
       destroy!
+      User::EmailAddressMailer.removed(user, email_address).deliver_later
     end
   end
 end

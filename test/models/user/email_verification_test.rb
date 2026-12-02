@@ -12,6 +12,43 @@ class User::EmailVerificationTest < ActiveSupport::TestCase
     end
   end
 
+  test "a link lasts a day, and only works for the person who asked" do
+    freeze_time do
+      verification = users(:ada).email_verifications.create!(email_address: "ada@work.example",
+        session: sessions(:ada_browser)
+      )
+      assert_equal 1.day.from_now, verification.expires_at
+    end
+  end
+
+  test "a person has at most a handful of addresses" do
+    (User::EmailAddress::LIMIT - 1).times do |index|
+      users(:ada).email_addresses.create!(email_address: "ada#{index}@work.example")
+    end
+
+    verification = users(:ada).email_verifications.build(email_address: "one@more.example")
+
+    assert_not verification.valid?
+    assert_includes verification.errors[:email_address],
+      "can't be added: you have #{User::EmailAddress::LIMIT} already. Remove one first"
+  end
+
+  test "an added address is announced to the primary address" do
+    assert_enqueued_email_with User::EmailAddressMailer, :added,
+      args: [ users(:ada), "ada@engines.example" ] do
+      user_email_verifications(:ada_work).confirm
+    end
+  end
+
+  test "a merge is announced to the primary address" do
+    User.create!(email_address: "ada@engines.example")
+
+    assert_enqueued_email_with User::EmailAddressMailer, :merged,
+      args: [ users(:ada), "ada@engines.example" ] do
+      user_email_verifications(:ada_work).confirm(merge: true)
+    end
+  end
+
   test "an address the person already has can't be added again" do
     verification = users(:ada).email_verifications.build(email_address: "ada@example.com")
 

@@ -1,6 +1,6 @@
 # Build tasks for the dev agent
 
-**Status: Draft, awaiting Anton's approval.** Do not start any milestone until Anton approves the plan and `ROADMAP.md` marks v2 as current.
+**Status: Shelved (Anton, 2026-12-02).** Kept for reference only. Do not build anything from this plan unless Anton revives it and `ROADMAP.md` marks v2 as current.
 
 Build v2 in five milestones, in order. Each ends with a working, tested slice. The design behind every task is `docs/plans/memory-v2-tech-plan.md`; where this list and the tech plan disagree, stop and ask.
 
