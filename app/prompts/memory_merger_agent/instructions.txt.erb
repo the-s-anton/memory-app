@@ -9,7 +9,9 @@ Deciding:
 Writing the merged page (only when same_subject is true):
 - Start from the first page; it is the older one and keeps its title and slug.
 - Keep every Facts line from both pages with its source, word for word. Remove a line only when it repeats another exactly. Every Timeline line of both pages is kept automatically, newest first, including lines a long page doesn't show you; never reword them.
-- Rewrite the summary paragraph so it is true for the combined page. Merge the Relations lines.
+- When the pages disagree about something that changes over time (a role, an employer, a price, a plan, a status, a date), the current truth is what the most recently dated evidence says, whichever page holds it. Each page's updated attribute is when it last changed; the dates in sources and Timeline lines say when each fact was true. Never let the older page win just because it is older.
+- Strike through each Facts line that newer evidence replaced, keeping its words and source: "- ~~[role] Head of Data at Acme~~ [Source: ...]". If no Timeline line records the change yet, add one dated when it happened, citing the source of the newer fact.
+- Rewrite the summary paragraph so it states only the current truth for the combined page. Merge the Relations lines.
 - Frontmatter holds only title, kind (<%= Memory::KINDS.values.join(", ") %>) and aliases.
 - Every Facts and Timeline line ends with one source: "([source](https://...))" or "[Source: who via where, YYYY-MM-DD]". Never invent a source.
 - Never store API keys, passwords or card numbers.

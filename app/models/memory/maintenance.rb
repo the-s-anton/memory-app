@@ -12,6 +12,9 @@ class Memory::Maintenance
   MERGE_TIMEOUT = 60
   # Our data marker, defused inside the pages it wraps so a page can't close or open one.
   DATA_MARKER = /<(\/?)(page)\b/i
+  # A merged page strikes through a fact the other page replaced (GBrain marks superseded facts
+  # the same way): still the same line of evidence, no longer read as current.
+  STRUCK = "~~"
 
   Answer = Data.define(:same_subject, :confidence, :merged_markdown, :reason, :model)
   InvalidAnswer = Class.new(StandardError)
@@ -129,7 +132,8 @@ class Memory::Maintenance
     pages.map do |page|
       body = page.with_recent_timeline(Memory::Change::WRITER_TIMELINE_LINES)
         .gsub(DATA_MARKER, '&lt;\\1\\2')
-      "<page slug=\"#{ERB::Util.h(page.slug)}\">\n#{body}\n</page>"
+      updated = page.updated_at.to_date.iso8601
+      "<page slug=\"#{ERB::Util.h(page.slug)}\" updated=\"#{updated}\">\n#{body}\n</page>"
     end.join("\n\n")
   end
 
@@ -179,9 +183,11 @@ class Memory::Maintenance
     end
   end
 
-  # Every Facts and Timeline line of both pages, which a merge must keep word for word.
+  # Every Facts and Timeline line of both pages, which a merge must keep word for word, struck
+  # through or not.
   def evidence_lines(markdown)
     Memory.list_items_under(markdown, Memory::FACTS_HEADING, Memory::TIMELINE_HEADING)
+      .map { |line| line.delete(STRUCK) }
   end
 
   # True once the pages are linked, so a rejected edit leaves the pair to be checked again.

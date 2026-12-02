@@ -124,6 +124,68 @@ class Memory::MaintenanceTest < ActiveSupport::TestCase
     }
   end
 
+  test "a merge strikes through a fact the newer page replaced instead of keeping both as true" do
+    cto, globex = create_janes(fact: EMAIL_FACT)
+    globex.update!(body: <<~MARKDOWN)
+      ---
+      title: Jane Doe
+      kind: person
+      ---
+      Jane left Acme and is VP Engineering at Globex.
+
+      ## Facts
+      - [role] VP Engineering at Globex since 2026-11-15 [Source: Ada, 2026-11-28]
+      #{EMAIL_FACT}
+      ## Timeline
+      - **2026-11-15** | Left Acme for Globex [Source: Ada, 2026-11-28]
+    MARKDOWN
+    merged = <<~MARKDOWN
+      ---
+      title: Jane Doe
+      kind: person
+      ---
+      Jane is VP Engineering at Globex; she was CTO at Acme until November 2026.
+
+      ## Facts
+      - ~~[role] CTO at Acme~~ [Source: Ada, 2026-11-01]
+      - [role] VP Engineering at Globex since 2026-11-15 [Source: Ada, 2026-11-28]
+      #{EMAIL_FACT}
+      ## Timeline
+      - **2026-11-15** | Left Acme for Globex [Source: Ada, 2026-11-28]
+      - **2026-11-01** | Met at the Rails meetup [Source: Ada, 2026-11-01]
+    MARKDOWN
+    stub_merge(same_subject: true, confidence: 0.95, merged_markdown: merged)
+
+    maintain
+
+    assert_equal [ "archived", cto ], [ globex.reload.status, globex.merged_into ]
+    assert_includes cto.reload.body, "- ~~[role] CTO at Acme~~ [Source: Ada, 2026-11-01]"
+  end
+
+  test "a merge that rewords a fact while striking it through is refused" do
+    cto, chef = create_janes(fact: EMAIL_FACT)
+    stub_merge(same_subject: true, confidence: 0.95,
+      merged_markdown: MERGED_JANE.sub("- [role] CTO at Acme", "- ~~[role] Chief at Acme~~")
+    )
+
+    maintain
+
+    assert_equal [ "active", "active" ], [ cto.reload.status, chef.reload.status ]
+  end
+
+  test "the merge model is told when each page last changed, to know which facts are newer" do
+    create_janes(fact: EMAIL_FACT)
+    RubyLLM.config.openai_api_key = "synthetic-test-key"
+    stub_request(:post, "https://api.openai.com/v1/responses").to_return(status: 400, body: "{}")
+
+    maintain
+
+    assert_requested(:post, "https://api.openai.com/v1/responses", at_least_times: 1) do |request|
+      prompt = JSON.parse(request.body).dig("input", 0, "content")
+      prompt.include?(%(slug="jane-doe" updated="#{Date.current.iso8601}"))
+    end
+  end
+
   test "a merge repoints links to the archived page, and later edits keep them repointed" do
     cto, chef = create_janes(fact: EMAIL_FACT)
     bakery = create_page("Lyon bakery", "Run by [[jane-doe-2]].", kind: "company")
