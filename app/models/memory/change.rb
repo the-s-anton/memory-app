@@ -145,6 +145,10 @@ class Memory::Change < ApplicationRecord
     end
     page = page_for(decision)
     markdown = written_markdown(page, decision)
+    # An append or edit that changes nothing is a decline, so the assistant isn't told it saved.
+    if !pre_decided? && page.persisted? && markdown == page.body
+      return update!(status: :rejected, rejection_rule: DECLINED, decision_reason: decision.reason)
+    end
     if (violation = self.class.violation_in(markdown))
       raise InvalidOutput, violation.to_s
     end

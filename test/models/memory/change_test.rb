@@ -91,6 +91,20 @@ class Memory::ChangeTest < ActiveSupport::TestCase
     assert_equal 2, @account.memories.count
   end
 
+  test "an append that leaves the page as it was is declined, not applied" do
+    stub_decision("append", "jane-doe", "Already on the page",
+      additions: [ { section: "Facts", line: JANE.lines.grep(/\A- \[/).first.strip } ]
+    )
+
+    change = submit("---\ntitle: Jane Doe\nkind: person\n---\nJane is CTO at Acme.\n")
+
+    assert change.rejected?
+    assert_equal [ Memory::Change::DECLINED, "Already on the page" ],
+      [ change.rejection_rule, change.decision_reason ]
+    assert_equal JANE, @jane.reload.body
+    assert_empty @jane.versions
+  end
+
   test "a new subject creates a page owned by the submitter" do
     acme_cto = "---\ntitle: Grace Hopper\nkind: person\n---\nGrace advises Acme.\n"
     stub_decision("create", "", "Nobody like Grace exists yet", markdown: acme_cto)
