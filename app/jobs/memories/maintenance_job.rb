@@ -11,7 +11,7 @@ class Memories::MaintenanceJob < ApplicationJob
     if account
       Memory::Maintenance.new(account).run
     else
-      Account.find_each { |each_account| self.class.perform_later(each_account) }
+      Account.active.find_each { |each_account| self.class.perform_later(each_account) }
     end
   end
 end

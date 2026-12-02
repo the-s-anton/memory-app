@@ -1,4 +1,6 @@
 class User < ApplicationRecord
+  include Connections
+
   normalizes :email_address, with: ->(email_address) { email_address.strip.downcase }
 
   has_many :sessions, dependent: :destroy

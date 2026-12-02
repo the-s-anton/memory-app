@@ -20,7 +20,7 @@ class Accounts::SettingsControllerTest < ActionDispatch::IntegrationTest
       [ "Profile", account_settings_profile_path(@account) ]
     ], inertia.props[:sections].map { |section| section.values_at(:label, :path) }
     assert_inertia_props name: "Analytical Engine", update_path: account_settings_path(@account),
-      leave_path: account_departure_path(@account)
+      leave_path: account_departure_path(@account), delete_path: account_deletion_path(@account)
   end
 
   test "an owner renames a shared account" do
@@ -46,12 +46,12 @@ class Accounts::SettingsControllerTest < ActionDispatch::IntegrationTest
     @account.memberships.create!(user: users(:grace), role: :member)
     sign_in_as users(:grace)
     get account_settings_path(@account)
-    assert_inertia_props update_path: nil
+    assert_inertia_props update_path: nil, delete_path: nil
     patch account_settings_path(@account), params: { account: { name: "Mine" } }
     assert_response :forbidden
 
     get account_settings_path(accounts(:grace_personal))
-    assert_inertia_props update_path: nil, leave_path: nil
+    assert_inertia_props update_path: nil, leave_path: nil, delete_path: nil
     patch account_settings_path(accounts(:grace_personal)), params: { account: { name: "Mine" } }
     assert_response :forbidden
   end

@@ -1,5 +1,5 @@
 class Account < ApplicationRecord
-  include MemoryCounts
+  include Deletable, MemoryCounts
 
   PERSONAL_NAME = "Personal"
 

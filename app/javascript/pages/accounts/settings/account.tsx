@@ -1,5 +1,6 @@
 import { Form, Link, router, usePage } from "@inertiajs/react";
-import { LogOut, Plus } from "lucide-react";
+import { LogOut, Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { SettingsLayout } from "@/components/app/settings-layout";
 import {
   AlertDialog,
@@ -24,6 +25,15 @@ import {
 } from "@/components/ui/card";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemSeparator,
+  ItemTitle,
+} from "@/components/ui/item";
 import { Spinner } from "@/components/ui/spinner";
 import { errorMessage } from "@/lib/utils";
 import type { SettingsProps } from "@/types";
@@ -33,6 +43,7 @@ interface Props extends SettingsProps {
   personal: boolean;
   update_path: string | null;
   leave_path: string | null;
+  delete_path: string | null;
   new_account_path: string;
 }
 
@@ -83,7 +94,9 @@ export default function AccountSettings() {
         </CardHeader>
       </Card>
 
-      {props.leave_path && <DangerZone name={props.name} leavePath={props.leave_path} />}
+      {(props.leave_path || props.delete_path) && (
+        <DangerZone name={props.name} leavePath={props.leave_path} deletePath={props.delete_path} />
+      )}
     </SettingsLayout>
   );
 }
@@ -133,39 +146,133 @@ function NameForm({ name, path }: { name: string; path: string }) {
   );
 }
 
-function DangerZone({ name, leavePath }: { name: string; leavePath: string }) {
+function DangerZone({
+  name,
+  leavePath,
+  deletePath,
+}: {
+  name: string;
+  leavePath: string | null;
+  deletePath: string | null;
+}) {
   return (
     <Card className="border-destructive/40">
       <CardHeader>
-        <CardTitle>Leave {name}</CardTitle>
-        <CardDescription className="col-start-1">
-          You lose access in the web app and through your assistants. Memories you wrote stay.
-        </CardDescription>
-        <CardAction className="col-start-1 row-start-3 mt-2 justify-self-start sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:mt-0 sm:justify-self-end">
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="destructive">
-                <LogOut />
-                Leave account
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Leave {name}?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  You stop seeing its memory right away. An owner can invite you back.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Stay</AlertDialogCancel>
-                <AlertDialogAction variant="destructive" onClick={() => router.post(leavePath)}>
-                  Leave
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </CardAction>
+        <CardTitle>Danger zone</CardTitle>
+        <CardDescription>Leaving or deleting takes effect right away.</CardDescription>
       </CardHeader>
+      <CardContent>
+        <ItemGroup>
+          {leavePath && <LeaveRow name={name} path={leavePath} />}
+          {leavePath && deletePath && <ItemSeparator />}
+          {deletePath && <DeleteRow name={name} path={deletePath} />}
+        </ItemGroup>
+      </CardContent>
     </Card>
+  );
+}
+
+function LeaveRow({ name, path }: { name: string; path: string }) {
+  return (
+    <Item size="sm" className="px-0">
+      <ItemContent className="min-w-48">
+        <ItemTitle>Leave {name}</ItemTitle>
+        <ItemDescription>
+          You lose access in the web app and through your assistants. Memories you wrote stay.
+        </ItemDescription>
+      </ItemContent>
+      <ItemActions className="ml-auto">
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="outline">
+              <LogOut />
+              Leave
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Leave {name}?</AlertDialogTitle>
+              <AlertDialogDescription>
+                You stop seeing its memory right away. An owner can invite you back.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Stay</AlertDialogCancel>
+              <AlertDialogAction variant="destructive" onClick={() => router.post(path)}>
+                Leave
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </ItemActions>
+    </Item>
+  );
+}
+
+function DeleteRow({ name, path }: { name: string; path: string }) {
+  const [typed, setTyped] = useState("");
+
+  return (
+    <Item size="sm" className="px-0">
+      <ItemContent className="min-w-48">
+        <ItemTitle>Delete {name}</ItemTitle>
+        <ItemDescription>
+          Deletes its memory for everyone and disconnects their assistants from it.
+        </ItemDescription>
+      </ItemContent>
+      <ItemActions className="ml-auto">
+        <AlertDialog onOpenChange={() => setTyped("")}>
+          <AlertDialogTrigger asChild>
+            <Button variant="destructive">
+              <Trash2 />
+              Delete
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <Form action={path} method="post">
+              {({ errors, processing }) => {
+                const error = errorMessage(errors.confirmation);
+                return (
+                  <div className="flex flex-col gap-4">
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Delete {name}?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Every page, its history and every member's access go away. This can't be
+                        undone.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <Field data-invalid={error ? true : undefined}>
+                      <FieldLabel htmlFor="deletion_confirmation">
+                        Type {name} to confirm
+                      </FieldLabel>
+                      <Input
+                        id="deletion_confirmation"
+                        name="confirmation"
+                        autoComplete="off"
+                        value={typed}
+                        onChange={(event) => setTyped(event.target.value)}
+                        aria-invalid={error ? true : undefined}
+                      />
+                      {error && <FieldError>{error}</FieldError>}
+                    </Field>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel type="button">Keep it</AlertDialogCancel>
+                      <Button
+                        type="submit"
+                        variant="destructive"
+                        disabled={typed !== name || processing}
+                      >
+                        {processing && <Spinner />}
+                        Delete account
+                      </Button>
+                    </AlertDialogFooter>
+                  </div>
+                );
+              }}
+            </Form>
+          </AlertDialogContent>
+        </AlertDialog>
+      </ItemActions>
+    </Item>
   );
 }

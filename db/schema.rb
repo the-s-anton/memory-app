@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_014214) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_020949) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -76,6 +76,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_014214) do
     t.integer "merged_memories_count", default: 0, null: false
     t.integer "memory_sources_count", default: 0, null: false
     t.integer "memory_changes_count", default: 0, null: false
+    t.datetime "deleted_at"
   end
 
   create_table "active_storage_attachments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -268,6 +269,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_014214) do
     t.datetime "revoked_at"
     t.string "previous_refresh_token", default: "", null: false
     t.uuid "account_id"
+    t.datetime "last_used_at"
     t.index ["account_id"], name: "index_oauth_access_tokens_on_account_id"
     t.index ["application_id"], name: "index_oauth_access_tokens_on_application_id"
     t.index ["refresh_token"], name: "index_oauth_access_tokens_on_refresh_token", unique: true

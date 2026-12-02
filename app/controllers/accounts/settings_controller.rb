@@ -10,6 +10,7 @@ class Accounts::SettingsController < ApplicationController
       personal: account.personal?,
       update_path: (account_settings_path(account) if renamable?),
       leave_path: (account_departure_path(account) unless account.personal?),
+      delete_path: (account_deletion_path(account) if renamable?),
       new_account_path: new_account_path
   end
 

@@ -46,6 +46,21 @@ class AccountsTest < ApplicationSystemTestCase
     assert_selector "html[data-theme=dark]"
   end
 
+  test "an owner deletes a shared account after typing its name" do
+    sign_in users(:ada)
+    visit account_settings_path(accounts(:analytical_engine))
+
+    click_on "Delete"
+    within("[role=alertdialog]") do
+      assert_button "Delete account", disabled: true
+      fill_in "Type Analytical Engine to confirm", with: "Analytical Engine"
+      click_on "Delete account"
+    end
+
+    assert_text "Analytical Engine was deleted."
+    assert_selector "h1", text: "Personal"
+  end
+
   test "the account switcher closes with Escape and returns focus to its button" do
     sign_in users(:ada)
 

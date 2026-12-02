@@ -4,6 +4,7 @@
 module McpEndpoint
   extend ActiveSupport::Concern
 
+  TOKEN_USE_PRECISION = 1.minute
   TOOLS = [
     Memories::IndexTool, Memories::GetTool, Memories::SaveTool, Memories::ForgetTool
   ].freeze
@@ -43,6 +44,16 @@ module McpEndpoint
     else
       user = User.find(doorkeeper_token.resource_owner_id)
       user.connect_assistant(doorkeeper_token.application.name)
+      record_token_use
+    end
+  end
+
+  # Settings shows when each assistant was last used; once a minute is precise enough and keeps
+  # a busy assistant from writing on every call.
+  def record_token_use
+    last_used_at = doorkeeper_token.last_used_at
+    if last_used_at.nil? || last_used_at < TOKEN_USE_PRECISION.ago
+      doorkeeper_token.update_column(:last_used_at, Time.current)
     end
   end
 

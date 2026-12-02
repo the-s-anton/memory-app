@@ -15,6 +15,7 @@ Rails.application.routes.draw do
 
     resources :memberships, only: :destroy, module: :accounts
     resource :departure, only: :create, module: :accounts
+    resource :deletion, only: :create, module: :accounts
     resources :invitations, only: %i[ create destroy ], module: :accounts do
       resource :delivery, only: :create, module: :invitations
     end
@@ -24,6 +25,7 @@ Rails.application.routes.draw do
     scope "settings", as: :settings, module: "accounts/settings" do
       resource :members, only: :show
       resource :assistants, only: :show
+      resources :connections, only: :destroy
       resource :data, only: :show
       resource :profile, only: :show
     end
