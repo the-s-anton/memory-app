@@ -193,7 +193,7 @@ class Memory::Search
       .first(Memory::CANDIDATE_LIMIT).to_h { |chunk| [ chunk.memory_id, chunk.content ] }
     @closest_passages.keys
   rescue RubyLLM::Error, RubyLLM::ConfigurationError, Faraday::Error => error
-    Rails.logger.warn("Memory search fell back to keywords: #{error.class}: #{error.message}")
+    Rails.logger.warn("Search fell back to keywords: #{error.class}: #{error.message}")
     @keyword_only = true
     []
   end

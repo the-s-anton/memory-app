@@ -9,4 +9,11 @@ class MagicLinkMailerTest < ActionMailer::TestCase
     assert_includes mail.text_part.body.to_s, link
     assert_includes mail.html_part.body.to_s, link
   end
+
+  test "mail comes from the brand, whatever address MAILER_FROM names" do
+    mail = MagicLinkMailer.sign_in(magic_links(:ada))
+
+    assert_equal Rails.configuration.x.product_name, mail[:from].addrs.sole.display_name
+    assert_includes mail.subject, Rails.configuration.x.product_name
+  end
 end

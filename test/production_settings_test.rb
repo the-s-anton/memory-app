@@ -10,7 +10,7 @@ class ProductionSettingsTest < Minitest::Test
     "DATABASE_URL" => "postgresql://localhost/starter_config_test",
     "SECRET_KEY_BASE" => "f" * 128,
     "APP_HOST" => "starter.example.com",
-    "MAILER_FROM" => "Starter <hello@example.com>",
+    "MAILER_FROM" => "noreply@example.com",
     "TWILIO_API_KEY_SID" => "SKexample",
     "TWILIO_API_KEY_SECRET" => "not-a-real-secret",
     "OPENAI_API_KEY" => "not-a-real-key"

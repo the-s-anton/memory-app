@@ -144,7 +144,7 @@ export default function Analytics() {
         <MetricChart
           id="growth-chart"
           variant="area"
-          title="Memory size"
+          title="Growth"
           description="How many pages and facts your memory held each day."
           metrics={[
             { key: "pages", label: "Pages", value: stats.pages },
@@ -259,7 +259,7 @@ export default function Analytics() {
           <CardHeader>
             <CardTitle>Accuracy</CardTitle>
             <CardDescription>
-              Memory checks every save before keeping it. These are the signs it stays correct.
+              Every save is checked before it is kept. These are the signs memory stays correct.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-6">

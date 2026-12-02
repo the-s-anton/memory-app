@@ -38,7 +38,8 @@ Set via Fly secrets or an approved secret manager; do not paste values into logs
 - DATABASE_URL: attached PostgreSQL URL.
 - SECRET_KEY_BASE: generate a unique value per app with `bin/rails secret`.
 - APP_HOST: hostname only, such as app-name.fly.dev.
-- MAILER_FROM: sender verified with your mail provider.
+- MAILER_FROM: sending address verified with your mail provider, such as
+  noreply@your-domain. The sender name is always the brand (`config.x.product_name`).
 - TWILIO_API_KEY_SID, TWILIO_API_KEY_SECRET: a Twilio API key (`SK...` and its secret) for
   Twilio Email (Anton, 2026-12-01), sent by `TwilioEmail::Delivery` to comms.twilio.com.
   Twilio Email has no SMTP relay. MAILER_FROM must be on a domain set up for sending in

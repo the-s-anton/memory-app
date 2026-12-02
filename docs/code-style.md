@@ -350,6 +350,12 @@ Do not turn every literal, user-facing sentence or framework identifier into a
 constant; centralize values whose meaning or change must stay consistent. Localize
 copy with I18n when appropriate and interpolate the configured brand.
 
+In this app the brand is `config.x.product_name` (config/initializers/app_settings.rb): page
+titles, emails and their sender name, the Markdown guides, the MCP server name and React copy
+(`shell.product_name`) all read it. External links live in the same file; the host comes from
+APP_HOST through `default_url_options`. `test/hardcoded_values_test.rb` fails on a literal host
+or the brand name in app/; write the common noun "memory" in lowercase or rephrase.
+
 Always use named Rails route helpers for internal links, forms, redirects, mail
 links and browser requests; use polymorphic helpers for resource-driven routes.
 Use `_path` within the app and `_url` where an absolute URL is required. Pass

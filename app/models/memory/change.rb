@@ -63,7 +63,7 @@ class Memory::Change < ApplicationRecord
   def apply_inline
     apply(budget: INLINE_BUDGET)
   rescue *PROVIDER_ERRORS, BudgetExceeded, StalePage => error
-    Rails.logger.info("Memory change #{id} finishes later: #{error.class}: #{error.message}")
+    Rails.logger.info("Change #{id} finishes later: #{error.class}: #{error.message}")
     apply_later
   end
 
