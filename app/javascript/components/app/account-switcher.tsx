@@ -1,35 +1,36 @@
 import { Link } from "@inertiajs/react";
-import { ChevronsUpDown, Plus } from "lucide-react";
+import { Check, ChevronsUpDown, LogOut, Plus, Settings2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  useSidebar,
-} from "@/components/ui/sidebar";
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
 import type { AccountChoice, AccountShell } from "@/types";
+import { SignOutForm } from "./sign-out-form";
 
-// The sidebar-07 team switcher: the current account, and every other account the person is in.
+// The one menu at the top of the sidebar, like Notion's workspace menu: who is signed in, every
+// account they can switch to, a new account, this account's settings and signing out. It opens
+// underneath its button.
 export function AccountSwitcher({
   account,
   accounts,
+  user,
   newAccountPath,
+  signOutPath,
   productInitial,
 }: {
   account: AccountShell | null;
   accounts: AccountChoice[];
+  user: { email_address: string };
   newAccountPath: string;
+  signOutPath: string;
   productInitial: string;
 }) {
-  const { isMobile } = useSidebar();
-
   return (
     <SidebarMenu>
       <SidebarMenuItem>
@@ -45,42 +46,63 @@ export function AccountSwitcher({
               </div>
               <div className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-medium">{account?.name ?? "Choose an account"}</span>
-                <span className="truncate text-xs text-muted-foreground">
-                  {account?.description ?? `${accounts.length} accounts`}
-                </span>
+                <span className="truncate text-xs text-muted-foreground">{user.email_address}</span>
               </div>
               <ChevronsUpDown className="ml-auto" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent
-            className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
+            className="w-64 rounded-lg"
             align="start"
-            side={isMobile ? "bottom" : "right"}
+            side="bottom"
             sideOffset={4}
           >
-            <DropdownMenuLabel className="text-xs text-muted-foreground">
-              Accounts
+            <DropdownMenuLabel className="truncate text-xs font-normal text-muted-foreground">
+              {user.email_address}
             </DropdownMenuLabel>
-            {accounts.map((choice) => (
-              <DropdownMenuItem key={choice.id} asChild className="gap-2 p-2">
-                <Link href={choice.path} aria-current={choice.current ? "page" : undefined}>
-                  <div className="flex size-6 items-center justify-center rounded-md border text-xs font-medium">
-                    {choice.name.charAt(0)}
+            <DropdownMenuGroup>
+              {accounts.map((choice) => (
+                <DropdownMenuItem key={choice.id} asChild className="gap-2 p-2">
+                  <Link href={choice.path} aria-current={choice.current ? "page" : undefined}>
+                    <div className="flex size-6 shrink-0 items-center justify-center rounded-md border text-xs font-medium">
+                      {choice.name.charAt(0).toUpperCase()}
+                    </div>
+                    <div className="grid min-w-0 flex-1 leading-tight">
+                      <span className="truncate">{choice.name}</span>
+                      <span className="truncate text-xs text-muted-foreground">
+                        {choice.description}
+                      </span>
+                    </div>
+                    {choice.current && <Check className="ml-auto" />}
+                  </Link>
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuItem asChild className="gap-2 p-2">
+                <Link href={newAccountPath}>
+                  <div className="flex size-6 items-center justify-center rounded-md border border-dashed">
+                    <Plus className="size-4" />
                   </div>
-                  <span className="truncate">{choice.name}</span>
-                  <span className="ml-auto text-xs text-muted-foreground">{choice.role}</span>
+                  <span className="text-muted-foreground">New account</span>
                 </Link>
               </DropdownMenuItem>
-            ))}
+            </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem asChild className="gap-2 p-2">
-              <Link href={newAccountPath}>
-                <div className="flex size-6 items-center justify-center rounded-md border bg-transparent">
-                  <Plus className="size-4" />
-                </div>
-                <div className="font-medium text-muted-foreground">New account</div>
-              </Link>
-            </DropdownMenuItem>
+            {account && (
+              <DropdownMenuItem asChild>
+                <Link href={account.paths.settings}>
+                  <Settings2 />
+                  Settings
+                </Link>
+              </DropdownMenuItem>
+            )}
+            <SignOutForm action={signOutPath}>
+              <DropdownMenuItem asChild>
+                <button type="submit" className="w-full">
+                  <LogOut />
+                  Sign out
+                </button>
+              </DropdownMenuItem>
+            </SignOutForm>
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>

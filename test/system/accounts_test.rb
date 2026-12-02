@@ -7,7 +7,7 @@ class AccountsTest < ApplicationSystemTestCase
     assert_button "Copied"
     click_on "Sign in with email"
     sign_in_with_emailed_link "linus@example.com"
-    click_on "Your menu"
+    open_account_switcher
     click_on "Sign out"
 
     sign_in_with_emailed_link "linus@example.com"

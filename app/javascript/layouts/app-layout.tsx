@@ -52,7 +52,8 @@ export function AppLayout({
         <Head title={[title, shell.product_name].join(" · ")} />
         <SidebarProvider defaultOpen={shell.sidebar_open}>
           <AppSidebar shell={shell} />
-          <SidebarInset>
+          {/* The content panel floats beside the sidebar, so it gets the card surface's border. */}
+          <SidebarInset className="md:border">
             <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/80 md:rounded-t-xl">
               <div className="flex w-full min-w-0 items-center gap-1 px-4 lg:gap-2 lg:px-6">
                 <SidebarTrigger className="-ml-1" aria-label="Toggle sidebar" />

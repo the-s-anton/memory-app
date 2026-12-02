@@ -15,7 +15,6 @@ import { Label } from "@/components/ui/label";
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
@@ -28,7 +27,6 @@ import {
 } from "@/components/ui/sidebar";
 import type { Shell } from "@/types";
 import { AccountSwitcher } from "./account-switcher";
-import { NavUser } from "./nav-user";
 
 interface NavItem {
   title: string;
@@ -92,7 +90,9 @@ export function AppSidebar({ shell, ...props }: ComponentProps<typeof Sidebar> &
         <AccountSwitcher
           account={account}
           accounts={shell.accounts}
+          user={shell.user}
           newAccountPath={shell.new_account_path}
+          signOutPath={shell.sign_out_path}
           productInitial={shell.product_name.charAt(0)}
         />
         {account && (
@@ -118,13 +118,6 @@ export function AppSidebar({ shell, ...props }: ComponentProps<typeof Sidebar> &
         {account && <NavGroup label="Memory" items={memoryItems} />}
         {account && <NavGroup label="Account" items={accountItems} />}
       </SidebarContent>
-      <SidebarFooter>
-        <NavUser
-          user={shell.user}
-          settingsPath={account?.paths.settings ?? null}
-          signOutPath={shell.sign_out_path}
-        />
-      </SidebarFooter>
       <SidebarRail />
     </Sidebar>
   );
