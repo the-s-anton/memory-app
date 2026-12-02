@@ -33,7 +33,15 @@ class Memories::CreateTool < ApplicationTool
 
   class << self
     private
-    def respond(memberships:, url_options:, origin:, markdown:, target_slug: nil, source_url: nil)
+    def respond(
+      memberships:,
+      url_options:,
+      origin:,
+      assistant:,
+      markdown:,
+      target_slug: nil,
+      source_url: nil
+    )
       if memberships.many?
         return refuse("Nothing was saved. Name the account these facts belong to in `account`: " \
           "#{account_names(memberships)}."
@@ -44,6 +52,7 @@ class Memories::CreateTool < ApplicationTool
       change = membership.account.memory_changes.submit(origin:, submitted_by: membership,
         markdown: markdown, target_slug: target_slug.presence, source_url: source_url.presence
       )
+      count_usage([ membership ], assistant, saves: 1)
       outcome(change.reload, url_options)
     rescue ActiveRecord::RecordInvalid => error
       refuse("Rejected before any check ran: #{error.record.errors.full_messages.to_sentence}")

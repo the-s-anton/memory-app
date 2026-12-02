@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_012413) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_014212) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -28,6 +28,40 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_012413) do
     t.index ["account_id"], name: "index_account_invitations_on_account_id"
     t.index ["inviter_id"], name: "index_account_invitations_on_inviter_id"
     t.index ["token"], name: "index_account_invitations_on_token", unique: true
+  end
+
+  create_table "account_memory_days", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "account_id", null: false
+    t.date "date", null: false
+    t.integer "pages"
+    t.integer "facts"
+    t.integer "linked_facts"
+    t.integer "superseded_facts"
+    t.integer "stale_pages"
+    t.integer "saved", default: 0, null: false
+    t.integer "rejected", default: 0, null: false
+    t.integer "merged", default: 0, null: false
+    t.integer "retired", default: 0, null: false
+    t.integer "forgotten", default: 0, null: false
+    t.jsonb "rejections", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "date"], name: "index_account_memory_days_on_account_id_and_date", unique: true
+  end
+
+  create_table "account_usage_days", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "account_id", null: false
+    t.uuid "membership_id", null: false
+    t.date "date", null: false
+    t.string "assistant", null: false
+    t.integer "searches", default: 0, null: false
+    t.integer "missed_searches", default: 0, null: false
+    t.integer "reads", default: 0, null: false
+    t.integer "saves", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "date", "membership_id", "assistant"], name: "index_account_usage_days_uniqueness", unique: true
+    t.index ["membership_id"], name: "index_account_usage_days_on_membership_id"
   end
 
   create_table "accounts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -108,6 +142,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_012413) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.tsvector "search_document", null: false
+    t.integer "facts_count", default: 0, null: false
+    t.integer "linked_facts_count", default: 0, null: false
+    t.integer "superseded_facts_count", default: 0, null: false
+    t.integer "reads_count", default: 0, null: false
+    t.datetime "last_read_at"
+    t.index ["account_id", "reads_count"], name: "index_memories_on_account_id_and_reads_count"
     t.index ["account_id", "slug"], name: "index_memories_on_account_id_and_slug", unique: true
     t.index ["account_id", "updated_at"], name: "index_memories_on_account_id_and_updated_at"
     t.index ["creator_id"], name: "index_memories_on_creator_id"
@@ -132,6 +172,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_012413) do
     t.string "model"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "rejection_rule"
     t.index ["account_id", "created_at"], name: "index_memory_changes_on_account_id_and_created_at"
     t.index ["account_id", "status"], name: "index_memory_changes_on_account_id_and_status"
     t.index ["memory_id"], name: "index_memory_changes_on_memory_id"
@@ -553,6 +594,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_012413) do
 
   add_foreign_key "account_invitations", "accounts"
   add_foreign_key "account_invitations", "memberships", column: "inviter_id", on_delete: :cascade
+  add_foreign_key "account_memory_days", "accounts"
+  add_foreign_key "account_usage_days", "accounts"
+  add_foreign_key "account_usage_days", "memberships"
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "memberships", "accounts"

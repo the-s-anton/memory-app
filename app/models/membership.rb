@@ -7,6 +7,7 @@ class Membership < ApplicationRecord
   belongs_to :user
 
   has_many :tool_invocations, dependent: :delete_all
+  has_many :usage_days, class_name: "Account::UsageDay", dependent: :delete_all
 
   validates :user, uniqueness: { scope: :account }
 

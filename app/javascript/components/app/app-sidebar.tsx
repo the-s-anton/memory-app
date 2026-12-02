@@ -2,6 +2,7 @@ import { Form, Link, usePage } from "@inertiajs/react";
 import {
   Activity,
   BookOpen,
+  ChartColumn,
   LayoutDashboard,
   ListTree,
   type LucideIcon,
@@ -70,6 +71,7 @@ export function AppSidebar({ shell, ...props }: ComponentProps<typeof Sidebar> &
         { title: "Overview", path: account.paths.overview, icon: LayoutDashboard },
         { title: "Memories", path: account.paths.memories, icon: BookOpen, nested: true },
         { title: "Activity", path: account.paths.activity, icon: Activity },
+        { title: "Analytics", path: account.paths.analytics, icon: ChartColumn },
         { title: "Maintenance", path: account.paths.maintenance, icon: Wrench },
         { title: "Index", path: account.paths.index, icon: ListTree },
       ]

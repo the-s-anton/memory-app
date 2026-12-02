@@ -43,6 +43,7 @@ class Memory::ForgettableTest < ActiveSupport::TestCase
   test "a forgotten fact leaves no trace in versions, changes or chunks" do
     @memory.update!(body: @memory.body.sub("She likes chess.", "She likes go."))
     @account.memory_changes.create!(origin: :mcp, submitted_by: @membership, status: :rejected,
+      rejection_rule: "secret",
       markdown: "Jane moved to 12 Elm Street.", decision_reason: "duplicate: 12 Elm Street"
     )
     @memory.chunks.create!(account: @account, position: 0, content: "She lives at 12 Elm Street.",
@@ -84,6 +85,7 @@ class Memory::ForgettableTest < ActiveSupport::TestCase
     duplicate.update!(status: :archived, merged_into: @memory)
     @memory.update!(body: @memory.body.sub("chess", "go"))
     @account.memory_changes.create!(origin: :mcp, submitted_by: @membership, status: :rejected,
+      rejection_rule: "secret",
       target_slug: @memory.slug, markdown: "Jane Doe is 40.", decision_reason: "low_confidence: age"
     )
 

@@ -61,6 +61,7 @@ module McpEndpoint
       resources: readable? ? [ Memories::IndexResource ] : [],
       server_context: {
         memberships: @memberships,
+        assistant: doorkeeper_token.application.name,
         url_options: {
           host: request.host,
           port: request.optional_port,

@@ -31,7 +31,8 @@ class Memory::ChangeTest < ActiveSupport::TestCase
     assert_turbo_stream_broadcasts [ @account, :memory ], count: 1 do
       perform_enqueued_jobs do
         @account.memory_changes.create!(origin: :mcp, submitted_by: @membership,
-          markdown: "Nothing new.", status: :rejected, decision_reason: "Chatter"
+          markdown: "Nothing new.", status: :rejected,
+          rejection_rule: "secret", decision_reason: "Chatter"
         )
       end
     end

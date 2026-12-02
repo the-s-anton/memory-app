@@ -23,11 +23,14 @@ class Memories::IndexTool < ApplicationTool
 
   class << self
     private
-    def respond(memberships:, url_options:, query: nil, **)
+    def respond(memberships:, url_options:, assistant:, query: nil, **)
       if query.to_s.strip.empty?
         index_of(memberships.map(&:account))
       else
-        search(memberships.map(&:account), query, url_options)
+        search(memberships.map(&:account), query, url_options).tap do |response|
+          missed = response.structured_content[:results].empty? ? 1 : 0
+          count_usage(memberships, assistant, searches: 1, missed_searches: missed)
+        end
       end
     end
 

@@ -1,6 +1,6 @@
 class Memory < ApplicationRecord
-  include Embeddable, Forgettable, Identifiable, Linkable, Markdown, Mergeable, Searchable,
-    Versionable
+  include Embeddable, Forgettable, Identifiable, Linkable, Markdown, Measurable, Mergeable,
+    Searchable, Versionable
 
   KINDS = {
     person: "person",
@@ -41,6 +41,6 @@ class Memory < ApplicationRecord
     return false if destroyed_by_association
 
     destroyed? || previously_new_record? || saved_change_to_status? || saved_change_to_kind? ||
-      saved_change_to_merged_into_id?
+      saved_change_to_merged_into_id? || saved_change_to_body?
   end
 end

@@ -12,6 +12,8 @@ class Memory::Change < ApplicationRecord
     forget: "forget"
   }.freeze
   STATUSES = { pending: "pending", applied: "applied", rejected: "rejected" }.freeze
+  # The rule recorded when the writer model itself decides a submission isn't worth keeping.
+  DECLINED = "declined"
   # What the writer model may decide for a submission.
   DECISIONS = [ *KINDS.values_at(:create, :append, :edit), "reject" ].freeze
   # Starting value, to tune on real data: a less certain decision is rejected.
@@ -46,9 +48,12 @@ class Memory::Change < ApplicationRecord
 
   validates :markdown, presence: true
   validates :kind, presence: true, if: :pre_decided?
+  validates :rejection_rule, presence: true, if: :rejected?
   validates :source_url, format: { with: %r{\Ahttps?://\S+\z} }, allow_nil: true
 
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
+
+  after_commit -> { Account::MemoryDay.tally(self) }, if: :settled?
 
   # Records a change and applies it straight away, within the inline budget.
   def self.submit(**attributes)
@@ -85,7 +90,7 @@ class Memory::Change < ApplicationRecord
   end
 
   def reject(rule, message)
-    update!(status: :rejected, decision_reason: "#{rule}: #{message}")
+    update!(status: :rejected, rejection_rule: rule, decision_reason: "#{rule}: #{message}")
   end
 
   # Web edits and nightly maintenance arrive with their kind, target and page already decided.
@@ -94,6 +99,11 @@ class Memory::Change < ApplicationRecord
   end
 
   private
+  # Applied or rejected by this save; a change settles once.
+  def settled?
+    saved_change_to_status? && !pending?
+  end
+
   # A page decided before it arrives is saved as submitted, so it must meet every rule; a
   # submission only needs what the writer can't fix.
   def rule_violation
@@ -124,7 +134,9 @@ class Memory::Change < ApplicationRecord
   end
 
   def write(decision)
-    return update!(status: :rejected, decision_reason: decision.reason) if decision.kind == "reject"
+    if decision.kind == "reject"
+      return update!(status: :rejected, rejection_rule: DECLINED, decision_reason: decision.reason)
+    end
 
     if decision.confidence && decision.confidence < MINIMUM_CONFIDENCE
       return reject(:low_confidence, decision.reason)

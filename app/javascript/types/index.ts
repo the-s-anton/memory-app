@@ -22,6 +22,7 @@ export interface AccountShell {
     memories: string;
     activity: string;
     maintenance: string;
+    analytics: string;
     index: string;
     members: string | null;
     settings: string;

@@ -24,18 +24,23 @@ class ApplicationTool < MCP::Tool
 
     def call(server_context:, **arguments)
       memberships = server_context[:memberships]
-      ToolInvocation.record(membership: recorded_in(memberships, arguments[:account]),
+      reached = within(memberships, arguments[:account])
+      # A call naming an account it can't use is refused, and recorded as a call across accounts.
+      ToolInvocation.record(membership: recorded_in(reached.empty? ? memberships : reached),
         tool: name_value, arguments:
       ) do
         server_context.require_scopes!(required_scope)
-        answer(memberships:, url_options: server_context[:url_options], arguments:)
+        answer(memberships:, url_options: server_context[:url_options], arguments:,
+          assistant: server_context[:assistant]
+        )
       end
     end
 
     # The tool's answer for the memberships a connection reaches, without MCP's scope check or
     # recording. Only the schema's declared arguments reach `respond`, so a caller can't set the
-    # memberships, URL options or origin.
-    def answer(memberships:, url_options:, arguments:, origin: :mcp)
+    # memberships, URL options, origin or assistant. Calls without an assistant aren't counted in
+    # analytics.
+    def answer(memberships:, url_options:, arguments:, origin: :mcp, assistant: nil)
       arguments = declared(arguments)
       account = arguments.delete(:account)
       reached = within(memberships, account)
@@ -45,7 +50,7 @@ class ApplicationTool < MCP::Tool
           "Use one of: #{account_names(memberships)}."
               )
       else
-        respond(**arguments, memberships: reached, url_options:, origin:)
+        respond(**arguments, memberships: reached, url_options:, origin:, assistant:)
       end
     end
 
@@ -69,15 +74,19 @@ class ApplicationTool < MCP::Tool
       end
     end
 
-    # The one membership a call is recorded under: the account it was narrowed to, or, for a call
-    # across accounts, the person's own account, so a team's log never shows their other queries.
-    def recorded_in(memberships, account)
-      reached = within(memberships, account)
+    # The one membership a call is recorded and counted under: the account it was narrowed to,
+    # or, for a call across accounts, the person's own account, so a team's log and analytics
+    # never show their other queries.
+    def recorded_in(reached)
       if reached.one?
         reached.sole
       else
-        memberships.find { |membership| membership.account.personal? } || memberships.first
+        reached.find { |membership| membership.account.personal? } || reached.first
       end
+    end
+
+    def count_usage(reached, assistant, **counts)
+      Account::UsageDay.record(recorded_in(reached), assistant:, **counts) if assistant
     end
 
     def account_fields(account)

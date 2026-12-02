@@ -217,6 +217,20 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "searches, reads and saves are counted for analytics by assistant, member and account" do
+    call_tool(nil, @token, "memories_index", { query: "Acme" })
+    call_tool(nil, @token, "memories_index", { query: "zebra", account: "Analytical Engine" })
+    call_tool(nil, @token, "memories_get", { slug: "acme-deal" })
+    call_tool(nil, @token, "memories_create",
+      { markdown: "---\ntitle: K\n---\nsk-live-#{"a" * 32}", account: "Analytical Engine" }
+    )
+
+    assert_equal [ [ "Claude", 1, 0, 0, 0 ] ], usage(@personal),
+      "a search across accounts counts only in the personal account, like its call record"
+    assert_equal [ [ "Claude", 1, 1, 1, 1 ] ], usage(@work)
+    assert_equal 1, @work.memories.find_by!(slug: "acme-deal").reads_count
+  end
+
   test "an account the person leaves drops out of the connection at once" do
     grace = users(:grace)
     membership = @work.memberships.create!(user: grace)
@@ -237,5 +251,10 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     text = resource.dig("result", "contents", 0, "text")
     assert_includes text, %(<memory_index account="Personal">)
     assert_includes text, %(<memory_index account="Analytical Engine">)
+  end
+
+  private
+  def usage(account)
+    account.usage_days.pluck(:assistant, :searches, :missed_searches, :reads, :saves)
   end
 end

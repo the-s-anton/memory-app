@@ -8,7 +8,7 @@ class Accounts::ChangesControllerTest < ActionDispatch::IntegrationTest
       status: :applied, markdown: memories(:acme).body, decision_reason: "Added the founding year",
       source_url: "https://example.com/acme", created_at: 1.hour.ago
     )
-    @account.memory_changes.create!(origin: :mcp, status: :rejected,
+    @account.memory_changes.create!(origin: :mcp, status: :rejected, rejection_rule: "secret",
       markdown: "Remember my password is hunter2",
       decision_reason: "secret: Looks like a credential"
     )
@@ -43,7 +43,8 @@ class Accounts::ChangesControllerTest < ActionDispatch::IntegrationTest
 
   test "activity pages through older changes" do
     Accounts::ChangesController::PAGE_SIZE.times do
-      @account.memory_changes.create!(origin: :mcp, status: :rejected, markdown: "Newer",
+      @account.memory_changes.create!(origin: :mcp, status: :rejected,
+        rejection_rule: "secret", markdown: "Newer",
         decision_reason: "newer change"
       )
     end

@@ -28,7 +28,7 @@ class Memories::GetTool < ApplicationTool
 
   class << self
     private
-    def respond(memberships:, url_options:, slug:, full_timeline: false, **)
+    def respond(memberships:, url_options:, assistant:, slug:, full_timeline: false, **)
       memories = Memory.where(account_id: memberships.map(&:account_id), slug: slug).to_a
 
       if memories.empty?
@@ -42,10 +42,12 @@ class Memories::GetTool < ApplicationTool
               )
       else
         memory = memories.sole
-        account = memberships.find do |membership|
-          membership.account_id == memory.account_id
-        end.account
-        fields = page_fields(memory, account, url_options, full_timeline)
+        membership = memberships.find { |reached| reached.account_id == memory.account_id }
+        if assistant
+          memory.record_read
+          count_usage([ membership ], assistant, reads: 1)
+        end
+        fields = page_fields(memory, membership.account, url_options, full_timeline)
         reply(page_text(memory, fields), fields)
       end
     end

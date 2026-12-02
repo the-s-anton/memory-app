@@ -29,7 +29,8 @@ class Account::MemoryCountsTest < ActiveSupport::TestCase
         markdown: jane.body, source_url: "https://example.com/jane-#{sources}"
       )
     end
-    @account.memory_changes.create!(origin: :mcp, status: :rejected, markdown: "x",
+    @account.memory_changes.create!(origin: :mcp, status: :rejected,
+      rejection_rule: "secret", markdown: "x",
       source_url: "https://example.com/rejected"
     )
 
@@ -38,7 +39,9 @@ class Account::MemoryCountsTest < ActiveSupport::TestCase
 
   test "changes are counted as they are recorded" do
     assert_difference -> { @account.reload.memory_changes_count } => 1 do
-      @account.memory_changes.create!(origin: :mcp, status: :rejected, markdown: "x")
+      @account.memory_changes.create!(origin: :mcp, status: :rejected, rejection_rule: "secret",
+        markdown: "x"
+      )
     end
   end
 

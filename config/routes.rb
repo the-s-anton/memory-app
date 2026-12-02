@@ -18,6 +18,7 @@ Rails.application.routes.draw do
     resource :settings, only: :show, module: :accounts
     resources :changes, only: :index, module: :accounts
     resource :maintenance, only: :show, module: :accounts
+    resource :analytics, only: :show, module: :accounts
 
     # Read-only: assistants write memory over MCP; people read it and its history here.
     resources :memories, only: %i[ index show ]

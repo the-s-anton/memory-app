@@ -31,7 +31,7 @@ class Memories::ForgetTool < ApplicationTool
 
   class << self
     private
-    def respond(memberships:, url_options:, origin:, slug:, fact: nil)
+    def respond(memberships:, url_options:, origin:, slug:, fact: nil, **)
       memories = Memory.where(account_id: memberships.map(&:account_id), slug: slug).to_a
       if memories.empty?
         return refuse("No page has the slug #{slug.inspect}. Nothing was forgotten.")

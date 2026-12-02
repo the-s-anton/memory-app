@@ -14,7 +14,8 @@ class Accounts::OverviewsControllerTest < ActionDispatch::IntegrationTest
       markdown: jane.body, decision_reason: "New person from the conversation",
       source_url: "https://example.com/jane"
     )
-    @account.memory_changes.create!(origin: :mcp, status: :rejected, markdown: "Jane's password",
+    @account.memory_changes.create!(origin: :mcp, status: :rejected,
+      rejection_rule: "secret", markdown: "Jane's password",
       decision_reason: "secret: Looks like a credential"
     )
     duplicate = @account.memories.create!(creator: memberships(:ada_personal),
