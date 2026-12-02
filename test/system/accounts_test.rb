@@ -92,7 +92,9 @@ class AccountsTest < ApplicationSystemTestCase
 
     click_on "Switch account"
     find("[role=menuitem]", text: "Theme").click
-    find("[role=menuitemradio]", text: "Dark").click
+    # Rest the pointer on the item before clicking: a pointer that sweeps across the menu on
+    # its way can close the submenu first (Radix's pointer grace area).
+    find("[role=menuitemradio]", text: "Dark").hover.click
     assert_selector "html[data-theme=dark]"
 
     click_on "Toggle sidebar"
