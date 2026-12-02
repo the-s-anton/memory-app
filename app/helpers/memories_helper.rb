@@ -1,10 +1,4 @@
 module MemoriesHelper
-  SEARCH_MATCH_LABELS = {
-    "exact" => "Exact match",
-    "both" => "Keyword and meaning",
-    "keyword" => "Keyword",
-    "semantic" => "Meaning"
-  }.freeze
   # Plain words for a change's state, the same ones Analytics uses.
   CHANGE_STATUS_LABELS = {
     "applied" => "Saved",
@@ -20,10 +14,8 @@ module MemoriesHelper
   }.freeze
   # Short names for filters and badges; CHANGE_ORIGIN_LABELS reads inside a sentence.
   CHANGE_ORIGIN_NAMES = {
-    "mcp" => "Assistant",
-    "chat" => "Chat",
-    "web" => "Web editor",
-    "maintenance" => "Maintenance"
+    "mcp" => "Assistants",
+    "maintenance" => "Nightly upkeep"
   }.freeze
   # Splitting on this keeps the highlighted words as every other part.
   HIGHLIGHT_SPLIT = /#{Memory::HIGHLIGHT_START}(.+?)#{Memory::HIGHLIGHT_STOP}/
@@ -156,7 +148,6 @@ module MemoriesHelper
       results: search.results.map do |result|
         {
           memory: memory_item_props(result.memory),
-          match_label: SEARCH_MATCH_LABELS.fetch(result.match),
           snippet: snippet_segments(result.snippet),
           neighbours: result.neighbours.map do |neighbour|
             {
@@ -172,10 +163,24 @@ module MemoriesHelper
 
   # The snippet split into plain and highlighted runs, so the page renders <mark> without HTML.
   def snippet_segments(snippet)
-    segments = readable_references(snippet).split(HIGHLIGHT_SPLIT)
+    segments = plain_snippet(readable_references(snippet)).split(HIGHLIGHT_SPLIT)
     segments.each_slice(2).flat_map do |text, highlighted|
       [ { text: text, highlight: false }, ({ text: highlighted, highlight: true } if highlighted) ]
     end.compact.reject { |segment| segment[:text].empty? }
+  end
+
+  # Snippets are cut from the page's Markdown, so strip its markup and read headings as labels.
+  def plain_snippet(text)
+    text
+      .sub(/\A[^\[\]\s]*\]\s*/, "")
+      .gsub(/\s*\(?\[source\]\([^)]*\)?\)?/i, "")
+      .gsub(/\[([^\]]*)\]\([^)]*\)?/, '\\1')
+      .gsub(/(?:\A|\s)-\s+(?:\[[a-z_ ]+\]\s*)?/, " ")
+      .gsub(/(?<=[^.!?:#\s])\s*(?=#+\s)/, ".")
+      .gsub(/\s*#+\s+([A-Z][\w ]*?)(?=\s)/, ' \\1:')
+      .gsub(/\*\*|__|`|\s\|(?=\s)/, "")
+      .gsub(/\b[a-z]+(?:_[a-z]+)+\b/) { it.tr("_", " ") }
+      .squish
   end
 
   def change_props(change)
@@ -200,12 +205,6 @@ module MemoriesHelper
                        )
                      end)
     }
-  end
-
-  def daily_count_props(daily_counts)
-    daily_counts.map do |day, count|
-      { date: day.iso8601, label: l(day, format: :short), count: count }
-    end
   end
 
   private

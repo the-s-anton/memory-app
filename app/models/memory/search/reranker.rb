@@ -31,7 +31,7 @@ class Memory::Search::Reranker
     Faraday::Error,
     JSON::ParserError,
     InvalidAnswer => error
-    Rails.logger.warn("Memory search kept the fused order: #{error.class}: #{error.message}")
+    Rails.logger.warn("Search kept the fused order: #{error.class}: #{error.message}")
     nil
   end
 

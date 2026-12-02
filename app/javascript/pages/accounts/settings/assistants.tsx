@@ -16,7 +16,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import {
   Item,
   ItemActions,
@@ -51,15 +50,15 @@ export default function AssistantsSettings() {
       title="Assistants"
       description={`Connect Claude, ChatGPT or another assistant so it can read and save memory in ${account.name}.`}
     >
-      <Card>
-        <CardHeader>
-          <CardTitle>Connected assistants</CardTitle>
-          <CardDescription>
-            Assistants you've connected, in any account. Disconnecting one stops it right away.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {props.connections.length > 0 ? (
+      {props.connections.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Connected assistants</CardTitle>
+            <CardDescription>
+              Assistants you've connected, in any account. Disconnecting one stops it right away.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
             <ItemGroup id="connections">
               {props.connections.map((connection, index) => (
                 <Fragment key={connection.id}>
@@ -81,15 +80,9 @@ export default function AssistantsSettings() {
                 </Fragment>
               ))}
             </ItemGroup>
-          ) : (
-            <Empty className="border border-dashed p-6">
-              <EmptyHeader>
-                <EmptyDescription>No assistant is connected yet.</EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          )}
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      )}
       <ConnectAssistant setup={props.setup} accountName={account.name} />
     </SettingsLayout>
   );

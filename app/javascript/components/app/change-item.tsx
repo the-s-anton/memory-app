@@ -11,7 +11,6 @@ import {
   Merge,
   TextQuote,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Item, ItemContent, ItemDescription, ItemMedia } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
 import type { Change } from "@/types";
@@ -38,8 +37,13 @@ function icon(change: Change): LucideIcon {
   return KIND_ICONS[change.kind];
 }
 
+// "Edited Acme" for a saved change; "Turned away a save" or "Checking Acme" otherwise.
+function verb(change: Change): string {
+  if (change.status === "applied" && change.kind) return KIND_VERBS[change.kind];
+  return change.status_label;
+}
+
 // One write to memory as a feed row: what happened to which page, why, from where and when.
-// Applied is the normal case, so only rejected and pending writes carry a status badge.
 export function ChangeItem({ change }: { change: Change }) {
   const Icon = icon(change);
   const rejected = change.status === "rejected";
@@ -58,9 +62,9 @@ export function ChangeItem({ change }: { change: Change }) {
       <ItemContent className="min-w-0 gap-1">
         <div className="flex items-start justify-between gap-3">
           <p className="min-w-0 text-sm leading-snug">
-            {change.status === "applied" && change.kind && (
-              <span className="text-muted-foreground">{KIND_VERBS[change.kind]} </span>
-            )}
+            <span className={cn("text-muted-foreground", rejected && "text-destructive")}>
+              {verb(change)}{" "}
+            </span>
             {change.memory ? (
               <Link
                 href={change.memory.path}
@@ -69,18 +73,7 @@ export function ChangeItem({ change }: { change: Change }) {
                 {change.memory.title}
               </Link>
             ) : (
-              <span className="font-medium">{change.target_slug ?? "A new memory"}</span>
-            )}
-            {change.status !== "applied" && (
-              <Badge
-                variant="outline"
-                className={cn(
-                  "ml-2 align-middle",
-                  rejected && "border-destructive/30 text-destructive",
-                )}
-              >
-                {change.status_label}
-              </Badge>
+              <span className="font-medium">{change.target_slug ?? "a save"}</span>
             )}
           </p>
           <time

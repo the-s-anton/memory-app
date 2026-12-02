@@ -81,7 +81,7 @@ export default function AccountSettings() {
         <CardHeader>
           <CardTitle>Shared accounts</CardTitle>
           <CardDescription className="col-start-1">
-            Memory for a team or project. Create one, then invite people by email.
+            Shared memory for a team or project. Create one, then invite people by email.
           </CardDescription>
           <CardAction className="col-start-1 row-start-3 mt-2 justify-self-start sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:mt-0 sm:justify-self-end">
             <Button variant="outline" asChild>

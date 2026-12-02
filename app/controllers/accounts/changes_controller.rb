@@ -20,8 +20,8 @@ class Accounts::ChangesController < ApplicationController
       status_filters: filters(:status, [ nil, *Memory::Change.statuses.keys ]) do |status|
         status ? MemoriesHelper::CHANGE_STATUS_LABELS.fetch(status) : "All"
       end,
-      origin_filters: filters(:origin, [ nil, *Memory::Change.origins.keys ]) do |origin|
-        origin ? MemoriesHelper::CHANGE_ORIGIN_NAMES.fetch(origin) : "Everywhere"
+      origin_filters: filters(:origin, [ nil, *Memory::Change::SUBMITTING_ORIGINS ]) do |origin|
+        origin ? MemoriesHelper::CHANGE_ORIGIN_NAMES.fetch(origin) : "All sources"
       end
     }
   end

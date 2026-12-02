@@ -189,9 +189,9 @@ function Instructions({
             </li>
           </Substeps>
           <Note>
-            On your phone? Do this once on claude.ai in a browser and the Claude app picks it up.
-            The free plan allows one custom connector. On a Team or Enterprise plan, an owner adds
-            it first in Organization settings.
+            On your phone? Do this once on the Claude website in a browser and the Claude app picks
+            it up. The free plan allows one custom connector. On a Team or Enterprise plan, an owner
+            adds it first in Organization settings.
           </Note>
         </>
       );
@@ -214,8 +214,8 @@ function Instructions({
             <li>Accept the warning, create it, and {signIn}.</li>
           </Substeps>
           <Note>
-            Works on chatgpt.com. Some plans and work accounts don't offer custom servers yet. If
-            you don't see the option, Claude is the easiest alternative.
+            Works on the ChatGPT website. Some plans and work accounts don't offer custom servers
+            yet. If you don't see the option, Claude is the easiest alternative.
           </Note>
         </>
       );

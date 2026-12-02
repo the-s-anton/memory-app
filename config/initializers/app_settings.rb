@@ -1,13 +1,17 @@
-Rails.application.config.action_mailer.default_options = {
-  from: ENV.fetch("MAILER_FROM", "Starter <hello@example.com>")
-}
+# The brand: change it here and every page, email, guide and MCP server name follows.
+Rails.application.config.x.product_name = "Memory"
+
+# MAILER_FROM names the sending address; the brand is always the sender's name.
+Mail::Address.new(ENV.fetch("MAILER_FROM", "noreply@example.com")).tap do |sender|
+  sender.display_name = Rails.configuration.x.product_name
+  Rails.application.config.action_mailer.default_options = { from: sender.format }
+end
+
 Rails.application.config.action_mailer.default_url_options = {
   host: ENV.fetch("APP_HOST", "localhost"),
   port: Rails.env.production? ? nil : ENV.fetch("PORT", "3000"),
   protocol: Rails.env.production? ? "https" : "http"
 }
-
-Rails.application.config.x.product_name = "Memory"
 
 # Shown on the privacy page. Update it in the same change that adds or swaps a provider.
 Rails.application.config.x.subprocessors = [

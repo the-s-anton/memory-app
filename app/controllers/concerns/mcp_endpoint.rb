@@ -10,7 +10,9 @@ module McpEndpoint
     Memories::FetchTool,
     Memories::IndexTool,
     Memories::SaveTool,
-    Memories::ForgetTool
+    Memories::ForgetTool,
+    Skills::GetTool,
+    Skills::SaveTool
   ].freeze
   # Tools under an earlier name: still callable, so existing connectors keep working, but never
   # listed, so they cost assistants nothing to load.

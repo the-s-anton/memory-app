@@ -3,6 +3,8 @@ class Memory::Change < ApplicationRecord
   include Listable, Validatable, Verifiable
 
   ORIGINS = { mcp: "mcp", chat: "chat", web: "web", maintenance: "maintenance" }.freeze
+  # The in-app chat and web editor are gone; their changes stay in history under their origins.
+  SUBMITTING_ORIGINS = ORIGINS.values_at(:mcp, :maintenance).freeze
   KINDS = {
     create: "create",
     append: "append",
@@ -63,7 +65,7 @@ class Memory::Change < ApplicationRecord
   def apply_inline
     apply(budget: INLINE_BUDGET)
   rescue *PROVIDER_ERRORS, BudgetExceeded, StalePage => error
-    Rails.logger.info("Memory change #{id} finishes later: #{error.class}: #{error.message}")
+    Rails.logger.info("Change #{id} finishes later: #{error.class}: #{error.message}")
     apply_later
   end
 

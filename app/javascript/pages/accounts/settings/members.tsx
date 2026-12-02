@@ -212,7 +212,7 @@ function InviteCard({ createPath, expiresIn }: { createPath: string; expiresIn: 
                     type="email"
                     autoComplete="off"
                     required
-                    placeholder="name@company.com"
+                    placeholder="Email address"
                     aria-invalid={error ? true : undefined}
                     className="sm:flex-1"
                   />

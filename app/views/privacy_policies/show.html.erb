@@ -11,7 +11,7 @@
     <ul id="stored" class="mt-3 list-disc space-y-2 pl-5">
       <li><strong class="font-medium text-foreground">Your sign-in.</strong> Your email address; one-time sign-in links until they are used or expire after <%= distance_of_time_in_words(MagicLink::EXPIRES_IN) %>; and, for each signed-in browser, its IP address and browser name until you sign out.</li>
       <li><strong class="font-medium text-foreground">Accounts and members.</strong> The accounts you create or join, your role in each, and invitations: the invited email address and who sent it.</li>
-      <li><strong class="font-medium text-foreground">Memory.</strong> Every page's Markdown, the full history of earlier versions, the links between pages, and numeric embeddings of each page's passages, used for search by meaning.</li>
+      <li><strong class="font-medium text-foreground">Pages.</strong> Every page's Markdown, the full history of earlier versions, the links between pages, and numeric embeddings of each page's passages, used for search by meaning.</li>
       <li><strong class="font-medium text-foreground">Changes.</strong> Every change submitted from the web or a connected assistant: what was submitted, who submitted it, its source, and why it was applied or rejected.</li>
       <li><strong class="font-medium text-foreground">Connected assistants.</strong> Each assistant you connect (such as Claude or ChatGPT), hashed access tokens, and a log of each tool call: which tool, when, how long it took and its arguments, without the results.</li>
     </ul>
@@ -32,6 +32,6 @@
 
   <section aria-labelledby="control-heading">
     <h2 id="control-heading" class="text-lg font-semibold text-foreground">Your copy</h2>
-    <p class="mt-3">Any member can download one memory, or all of an account's memories, as Markdown files from the account's pages.</p>
+    <p class="mt-3">Any member can download all of an account's memories as Markdown files from the account's settings.</p>
   </section>
 </article>

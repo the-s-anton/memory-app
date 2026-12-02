@@ -26,7 +26,7 @@ export default function Activity() {
       <PageBody>
         <PageHeader
           title="Activity"
-          description="Everything your assistants saved or tried to save, and why. Memory checks each save first and turns away the ones that break its rules."
+          description="Every save your assistants made or tried to make, and why."
         />
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <FilterTabs label="Status" filters={props.status_filters} />

@@ -2,7 +2,7 @@
 class Memories::IndexResource < MCP::Resource
   uri "memory://index"
   resource_name "memory_index"
-  title "Memory index"
+  title "Index of pages"
   description "The newest pages in each account as `slug · kind · title · summary`"
   mime_type "text/plain"
 

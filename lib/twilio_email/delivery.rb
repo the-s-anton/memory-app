@@ -34,7 +34,7 @@ module TwilioEmail
       {
         from: {
           address: sender.address,
-          name: sender.display_name || Rails.configuration.x.product_name
+          name: sender.display_name
         },
         to: mail.to.map { |address| { address: address } },
         content: {

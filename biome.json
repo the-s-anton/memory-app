@@ -4,6 +4,7 @@
     "includes": [
       "app/javascript/**",
       "!app/javascript/components/ui",
+      "!app/javascript/images",
       "!app/javascript/hooks/use-mobile.ts",
       "vite.config.ts",
       "tsconfig.json",

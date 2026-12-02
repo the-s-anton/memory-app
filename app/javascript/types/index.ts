@@ -20,6 +20,7 @@ export interface AccountShell {
   paths: {
     overview: string;
     memories: string;
+    skills: string;
     suggestions: string;
     activity: string;
     analytics: string;
@@ -119,4 +120,38 @@ export interface Breadcrumb {
 // Every settings section receives the section navigation.
 export interface SettingsProps extends SharedProps {
   sections: { label: string; path: string }[];
+}
+
+export interface SkillItem {
+  name: string;
+  description: string;
+  category: string;
+  category_label: string;
+  from_library: boolean;
+  path: string;
+}
+
+export interface LibrarySkill {
+  name: string;
+  description: string;
+  category: string;
+  category_label: string;
+  content_html: string;
+  added: boolean;
+  add_path: string;
+  path: string | null;
+}
+
+export interface SkillCategory {
+  value: string | null;
+  label: string;
+}
+
+export interface SkillPage extends SkillItem {
+  content_html: string;
+  creator: string | null;
+  updated_at: string;
+  updated_ago: string;
+  download_path: string;
+  destroy_path: string;
 }

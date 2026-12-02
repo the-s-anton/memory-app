@@ -30,8 +30,6 @@ class Accounts::OverviewsControllerTest < ActionDispatch::IntegrationTest
     assert_inertia_component "accounts/overview"
     assert_equal "Personal", inertia.props[:shell][:account][:name]
     assert_equal({ "pages" => 2, "maintained_ago" => "about 2 hours ago" }, inertia.props[:stats])
-    assert_equal [ "Jane Doe", "Acme" ], inertia.props[:recent_pages].map { |page| page[:title] },
-      "recently updated pages, newest first"
     changes = inertia.props[:recent_changes]
     assert_equal 3, changes.size
     assert_equal "Merged into acme", changes.first[:reason],

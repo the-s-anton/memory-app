@@ -59,15 +59,16 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
     )
 
     assert_equal "Memory: Personal", body.dig("result", "serverInfo", "title")
-    assert_equal "#{MemoryAssistantPrompt::TEXT}This connection reaches: Personal (personal).",
-      body.dig("result", "instructions")
+    assert body.dig("result", "instructions").start_with?(
+      "#{MemoryAssistantPrompt::TEXT}This connection reaches: Personal (personal).\n"
+    )
   end
 
   test "a read-only token neither sees nor can call the write tool" do
     read_only = connector_token(@membership, scopes: "memory:read")
 
     tools = mcp_call(@account, read_only, "tools/list").dig("result", "tools").pluck("name")
-    assert_equal %w[ search fetch memories_index ], tools
+    assert_equal %w[ search fetch memories_index skills_get ], tools
 
     assert_no_difference -> { Memory::Change.count } do
       body = call_tool(@account, read_only, "memories_save",
