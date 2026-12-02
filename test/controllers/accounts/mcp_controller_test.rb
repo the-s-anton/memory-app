@@ -115,8 +115,7 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
 
     lines = text[%r{<memory_index[^>]*>\n(.*)\n</memory_index>}m, 1].lines
     assert_equal Memories::IndexTool::LINES, lines.size
-    assert_includes text, "Only the newest #{Memories::IndexTool::LINES} pages of each account " \
-      "are listed. Use search to find the others."
+    assert_includes text, "For the next ones call memories_index with cursor"
   end
 
   test "search returns ranked results with snippets, match and links" do
@@ -270,13 +269,75 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
       first.values_at("id", "title", "url")
     assert_match(/fetch and a result's id/, found.dig("structuredContent", "hint"))
     assert_equal %w[ id metadata text title url ],
-      page["structuredContent"].except("hint").keys.sort
+      page["structuredContent"].except("hint", "next_timeline_cursor").keys.sort
     assert_equal [ memories(:acme).body, "acme", "Personal" ],
       [
         page.dig("structuredContent", "text"),
         *page.dig("structuredContent", "metadata").values_at("slug", "account")
       ]
     assert_match(/Nothing matched/, missing.dig("structuredContent", "hint"))
+  end
+
+  test "search pages through one ranking with next_cursor, and refuses a cursor that expired" do
+    with_cache do
+      15.times do |number|
+        @account.memories.create!(creator: @membership,
+          body: "---\ntitle: Orbit note #{number}\nkind: note\n---\nOrbit launch #{number}.\n"
+        )
+      end
+
+      first = call_tool(@account, @token, "search", { query: "orbit launch" })["result"]
+      cursor = first.dig("structuredContent", "next_cursor")
+      second = call_tool(@account, @token, "search", { query: "orbit launch", cursor: })["result"]
+      Rails.cache.clear
+      expired = call_tool(@account, @token, "search", { query: "orbit launch", cursor: })["result"]
+
+      first_ids = first.dig("structuredContent", "results").pluck("id")
+      second_ids = second.dig("structuredContent", "results").pluck("id")
+      assert_equal [ Memory::RESULT_LIMIT, 5 ], [ first_ids.size, second_ids.size ]
+      assert_empty first_ids & second_ids
+      assert_includes first.dig("content", 0, "text"), cursor
+      assert_nil second.dig("structuredContent", "next_cursor")
+      assert_match(/no more results/i, second.dig("structuredContent", "hint"))
+      assert expired["isError"]
+      assert_match(/search again without a cursor/i, expired.dig("content", 0, "text"))
+    end
+  end
+
+  test "memories_index lists each account's next pages with next_cursor" do
+    now = Time.current
+    Memory.insert_all!((1..Memories::IndexTool::LINES + 5).map do |number|
+      {
+        account_id: @account.id,
+        creator_id: @membership.id,
+        slug: "page-#{number}",
+        title: "Page #{number}",
+        kind: "note",
+        summary: "Summary #{number}.",
+        body: "Page #{number}",
+        content_digest: "digest-#{number}",
+        search_document: "'page':1A",
+        created_at: now,
+        updated_at: now - number.minutes
+      }
+    end
+                      )
+    total = @account.memories.active.count
+
+    first = call_tool(@account, @token, "memories_index")["result"]["structuredContent"]
+    second = call_tool(@account, @token, "memories_index",
+      { cursor: first["next_cursor"] }
+    )["result"]["structuredContent"]
+    invalid = call_tool(@account, @token, "memories_index", { cursor: "nonsense" })["result"]
+
+    first_lines = first.dig("accounts", 0, "index").lines(chomp: true)
+    second_lines = second.dig("accounts", 0, "index").lines(chomp: true)
+    assert_equal [ Memories::IndexTool::LINES, total - Memories::IndexTool::LINES ],
+      [ first_lines.size, second_lines.size ]
+    assert_empty first_lines & second_lines
+    assert_includes first["hint"], first["next_cursor"]
+    assert_nil second["next_cursor"]
+    assert invalid["isError"]
   end
 
   test "every listed tool has a title and an output schema its results match" do
@@ -364,5 +425,14 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
     )
 
     assert_equal "[FILTERED]", request.filtered_parameters.dig("params", "arguments", "markdown")
+  end
+
+  private
+  def with_cache
+    previous = Rails.cache
+    Rails.cache = ActiveSupport::Cache::MemoryStore.new
+    yield
+  ensure
+    Rails.cache = previous
   end
 end

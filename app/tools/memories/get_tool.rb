@@ -3,7 +3,7 @@
 class Memories::GetTool < Memories::FetchTool
   input_schema(
     properties: {
-      slug: { type: "string" }, full_timeline: { type: "boolean" }, account: { type: "string" }
+      slug: { type: "string" }, timeline_cursor: { type: "string" }, account: { type: "string" }
     },
     required: %w[ slug ]
   )

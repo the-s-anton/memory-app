@@ -278,6 +278,19 @@ class Memory::SearchableTest < ActiveSupport::TestCase
     assert_empty @account.memories.search("compiler").results
   end
 
+  test "the ranking runs past the results, which are its first entries" do
+    pages = (1..15).map do |number|
+      create_memory("Orbit note #{number}", "Orbit launch #{number}.")
+    end
+    stub_embedding_outage
+
+    search = @account.memories.search("orbit launch")
+
+    assert_equal pages.map(&:id).sort, search.ranking.map(&:first).sort
+    assert_equal search.ranking.first(Memory::RESULT_LIMIT).map(&:first),
+      search.results.map { it.memory.id }
+  end
+
   test "the index lists active pages newest first as slug, kind, title and summary, capped" do
     now = Time.current
     rows = (1..Memory::INDEX_LIMIT).map do |number|

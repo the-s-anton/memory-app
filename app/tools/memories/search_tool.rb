@@ -2,13 +2,17 @@
 # search across the accounts a connection reaches, each result with an id for fetch, a title and
 # a citable url, plus where it lives and why it matched.
 class Memories::SearchTool < ApplicationTool
+  # How long a search's ranking is kept for its later pages; a cursor ends with it.
+  CURSOR_LIFETIME = 30.minutes
+  CURSOR = /\A(?<token>[A-Za-z0-9_-]{16})\.(?<offset>\d+)\z/
+
   tool_name "search"
   title "Search memory"
   description <<~TEXT.squish
     Search memory before answering about people, companies, projects or earlier decisions: hybrid
     keyword and semantic search across every account this connection reaches, best first, up to
-    #{Memory::RESULT_LIMIT} pages, each with a snippet, how it matched and its linked pages. Open
-    a result with fetch and its id.
+    #{Memory::RESULT_LIMIT} pages a call, each with a snippet, how it matched and its linked pages.
+    Open a result with fetch and its id. Pass next_cursor back as cursor for the next results.
   TEXT
   input_schema(
     properties: {
@@ -20,6 +24,10 @@ class Memories::SearchTool < ApplicationTool
       account: {
         type: "string",
         description: "One account's name, to search only that account; omit for all"
+      },
+      cursor: {
+        type: "string",
+        description: "The next_cursor of an earlier search with this query, for its next results"
       }
     },
     required: %w[ query ]
@@ -47,6 +55,7 @@ class Memories::SearchTool < ApplicationTool
         }
       },
       keyword_only: { type: "boolean" },
+      next_cursor: { type: [ "string", "null" ], description: "Pass as cursor for more results" },
       hint: { type: "string", description: "What to do next" }
     },
     required: %w[ results ]
@@ -55,33 +64,70 @@ class Memories::SearchTool < ApplicationTool
 
   class << self
     private
-    # One ranking across the accounts, so the best page wins wherever it lives.
-    def respond(memberships:, url_options:, assistant:, query:, **)
+    # One ranking across the accounts, so the best page wins wherever it lives. A cursor pages
+    # through that same ranking, kept for CURSOR_LIFETIME, with no second embedding or reranker
+    # call; the pages of one search count as one search.
+    def respond(memberships:, url_options:, assistant:, query:, cursor: nil, **)
       accounts = memberships.map(&:account).index_by(&:id)
       search = Memory.where(account: accounts.values).search(query)
-      results = search.results.map do |result|
+      if cursor.to_s.strip.empty?
+        ranking, offset, keyword_only = search.ranking, 0, search.keyword_only?
+      else
+        token, offset = cursor.to_s.strip.match(CURSOR)&.values_at(:token, :offset)
+        kept = Rails.cache.read(cache_key(token)) if token
+        unless kept && kept.values_at(:query, :memberships) ==
+            [ search.query, memberships.map(&:id).sort ]
+          return refuse("That cursor has expired or belongs to another search. Search again " \
+            "without a cursor."
+                       )
+        end
+        ranking, offset, keyword_only = kept[:ranking], offset.to_i, kept[:keyword_only]
+      end
+
+      results = search.results_for(ranking.drop(offset).first(Memory::RESULT_LIMIT)).map do |result|
         result_fields(result, accounts.fetch(result.memory.account_id), url_options)
       end
-      count_usage(memberships, assistant, searches: 1, missed_searches: results.empty? ? 1 : 0)
-
-      hint = hint_for(results, many_accounts: accounts.many?)
-      lines = results.each_with_index.map { |result, position| result_text(result, position) }
-      lines.unshift("No pages match #{query.inspect}.") if results.empty?
-      if search.keyword_only?
-        lines.push("Semantic search was unavailable; these are keyword matches only.")
+      if offset.zero?
+        count_usage(memberships, assistant, searches: 1, missed_searches: results.empty? ? 1 : 0)
       end
-      reply([ *lines, hint ].join("\n\n"),
-        { results:, keyword_only: search.keyword_only?, hint: }
-      )
+      next_offset = offset + Memory::RESULT_LIMIT
+      if ranking.size > next_offset
+        token ||= keep(ranking, search.query, memberships, keyword_only)
+        next_cursor = "#{token}.#{next_offset}"
+      end
+
+      hint = hint_for(results, offset:, next_cursor:, many_accounts: accounts.many?)
+      lines = results.each_with_index.map do |result, position|
+        result_text(result, offset + position)
+      end
+      lines.unshift("No pages match #{query.inspect}.") if results.empty? && offset.zero?
+      lines.push("Semantic search was unavailable; these are keyword matches only.") if keyword_only
+      reply([ *lines, hint ].join("\n\n"), { results:, keyword_only:, next_cursor:, hint: })
     end
 
-    def hint_for(results, many_accounts:)
-      if results.empty?
+    def keep(ranking, query, memberships, keyword_only)
+      SecureRandom.urlsafe_base64(12).tap do |token|
+        Rails.cache.write(cache_key(token),
+          { query:, memberships: memberships.map(&:id).sort, ranking:, keyword_only: },
+          expires_in: CURSOR_LIFETIME
+        )
+      end
+    end
+
+    def cache_key(token)
+      "memory_search/#{token}"
+    end
+
+    def hint_for(results, offset:, next_cursor:, many_accounts:)
+      if results.empty? && offset.zero?
         "Nothing matched. Try fewer or other words, or a person's other name; memories_index " \
           "lists the newest pages."
-      elsif results.size >= Memory::RESULT_LIMIT
-        "Showing the best #{results.size}. If what you need isn't here, search again with more " \
-          "specific words#{" or pass account to search one account" if many_accounts}."
+      elsif next_cursor
+        "Showing results #{offset + 1}-#{offset + results.size}. If what you need isn't here, " \
+          "search again with the same query and cursor #{next_cursor.inspect}, or with more " \
+          "specific words#{" or one account" if many_accounts}."
+      elsif offset.positive?
+        "No more results. If what you need wasn't among them, search with other words."
       else
         "Open the pages you need with fetch and a result's id, and cite them by slug."
       end

@@ -114,19 +114,23 @@ class McpControllerTest < ActionDispatch::IntegrationTest
       "acme-deal · project · Acme deal · Analytical Engine"
   end
 
-  test "fetch shows a long timeline's newest lines unless asked for all of them" do
+  test "fetch shows a long timeline's newest lines and pages back through the earlier ones" do
     lines = Array.new(60) { |n| "- **2026-01-01** | Event #{n} [Source: Ada, 2026-01-01]" }
     @work.memories.create!(creator: @work_membership,
       body: "---\ntitle: Orbit\nkind: project\n---\nOrbit ships.\n\n## Timeline\n" +
         lines.join("\n")
     )
 
-    short = call_tool(nil, @token, "fetch", { id: "orbit" })["result"]
-    full = call_tool(nil, @token, "fetch", { id: "orbit", full_timeline: true })["result"]
+    newest = call_tool(nil, @token, "fetch", { id: "orbit" })["result"]
+    cursor = newest.dig("structuredContent", "next_timeline_cursor")
+    earlier = call_tool(nil, @token, "fetch", { id: "orbit", timeline_cursor: cursor })["result"]
 
-    assert_includes short.dig("content", 0, "text"), "10 earlier timeline lines not shown"
-    assert_not_includes short.dig("structuredContent", "text"), "Event 59 "
-    assert_includes full.dig("structuredContent", "text"), "Event 59 "
+    assert_includes newest.dig("content", 0, "text"), "10 earlier timeline lines not shown"
+    assert_includes newest.dig("structuredContent", "hint"), cursor
+    assert_not_includes newest.dig("structuredContent", "text"), "Event 59 "
+    assert_includes earlier.dig("structuredContent", "text"), "Event 59 "
+    assert_not_includes earlier.dig("structuredContent", "text"), "Event 49 "
+    assert_nil earlier.dig("structuredContent", "next_timeline_cursor")
   end
 
   test "fetch asks for the account when two accounts hold the slug" do

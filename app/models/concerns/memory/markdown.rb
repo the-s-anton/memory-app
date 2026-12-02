@@ -208,11 +208,22 @@ module Memory::Markdown
   # The page with only its newest timeline lines (timelines are newest first) and a note saying
   # how many earlier ones it holds, for readers that can't take a long page whole.
   def with_recent_timeline(limit)
-    lines = timeline_lines
-    return body if lines.size <= limit
+    with_timeline_lines(limit)
+  end
 
-    self.class.with_timeline(body, lines.first(limit),
-      note: "(#{lines.size - limit} earlier timeline lines not shown)"
+  # The page with `limit` timeline lines: the newest, or the newest of its `older` oldest lines.
+  # Counting from the oldest line keeps a stretch the same while new lines are added on top, so
+  # a reader can page back through a long timeline. A note says how many lines it leaves out.
+  def with_timeline_lines(limit, older: nil)
+    lines = timeline_lines
+    older = lines.size if older.nil? || older > lines.size
+    shown = lines.last(older).first(limit)
+    return body if shown.size == lines.size
+
+    hidden = { "newer" => lines.size - older, "earlier" => older - shown.size }
+      .select { |_, count| count.positive? }.map { |side, count| "#{count} #{side}" }
+    self.class.with_timeline(body, shown,
+      note: "(#{hidden.join(" and ")} timeline lines not shown)"
     )
   end
 

@@ -143,6 +143,23 @@ class MemoryTest < ActiveSupport::TestCase
     assert_equal memory.body, memory.with_recent_timeline(30)
   end
 
+  test "an earlier stretch of a timeline keeps its lines when newer ones are added" do
+    lines = Array.new(30) { |n| "- **2026-01-01** | Event #{n}" }
+    memory = build_memory(markdown(title: "Jane",
+      text: "Jane is CTO.\n\n## Timeline\n#{lines.join("\n")}"
+    )
+                         )
+
+    shown = memory.with_timeline_lines(10, older: 20)
+    memory.body = memory.body.sub("## Timeline\n", "## Timeline\n- **2026-02-01** | Newer\n")
+
+    assert_equal lines[10, 10], Memory.list_items_under(shown, Memory::TIMELINE_HEADING)
+    assert_includes shown, "(10 newer and 10 earlier timeline lines not shown)"
+    assert_equal lines[10, 10], Memory.list_items_under(memory.with_timeline_lines(10, older: 20),
+      Memory::TIMELINE_HEADING
+    )
+  end
+
   private
   def markdown(title:, text:, kind: "note")
     "---\ntitle: #{title}\nkind: #{kind}\n---\n#{text}\n"

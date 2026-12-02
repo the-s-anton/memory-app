@@ -1,22 +1,24 @@
 # ChatGPT's standard `fetch` (deep research and company knowledge call it by this name): one page
 # by the id search returns, or by its slug, as id, title, text, url and metadata.
 class Memories::FetchTool < ApplicationTool
-  # Newest timeline lines shown unless the caller asks for the whole timeline.
+  # Timeline lines shown a call: the newest, then earlier ones a timeline_cursor at a time.
   TIMELINE_LINES = 50
+  TIMELINE_CURSOR = /\A\d+\z/
 
   tool_name "fetch"
   title "Open a memory page"
   description <<~TEXT.squish
     Open one memory page by the id search returns, or by its slug: its full Markdown, links,
     backlinks and when it last changed. Read the page before relying on it and cite it by slug.
-    A long timeline shows its newest #{TIMELINE_LINES} lines; pass `full_timeline` for all of them.
+    A long timeline shows #{TIMELINE_LINES} lines a call, newest first; pass next_timeline_cursor
+    back as timeline_cursor for earlier ones.
   TEXT
   input_schema(
     properties: {
       id: { type: "string", description: "The page's id from search, or its slug" },
-      full_timeline: {
-        type: "boolean",
-        description: "Every timeline line, for questions about the page's whole history"
+      timeline_cursor: {
+        type: "string",
+        description: "The next_timeline_cursor of an earlier fetch, for earlier timeline lines"
       },
       account: {
         type: "string",
@@ -45,6 +47,9 @@ class Memories::FetchTool < ApplicationTool
           backlinks: { type: "array" }
         }
       },
+      next_timeline_cursor: {
+        type: [ "string", "null" ], description: "Pass as timeline_cursor for earlier lines"
+      },
       hint: { type: [ "string", "null" ], description: "What to do next, when anything" }
     },
     required: %w[ id title text url metadata ]
@@ -53,7 +58,12 @@ class Memories::FetchTool < ApplicationTool
 
   class << self
     private
-    def respond(memberships:, url_options:, assistant:, id:, full_timeline: false, **)
+    def respond(memberships:, url_options:, assistant:, id:, timeline_cursor: nil, **)
+      older = timeline_cursor.to_s.strip.presence
+      if older && !older.match?(TIMELINE_CURSOR)
+        return refuse("That timeline_cursor isn't one fetch returned. Fetch again without one.")
+      end
+
       reached = Memory.where(account_id: memberships.map(&:account_id))
       memories = reached.where(id: id).or(reached.where(slug: id)).to_a
 
@@ -75,13 +85,19 @@ class Memories::FetchTool < ApplicationTool
           memory.record_read
           count_usage([ membership ], assistant, reads: 1)
         end
-        fields = page_fields(memory, membership.account, url_options, full_timeline)
+        fields = page_fields(memory, membership.account, url_options, older&.to_i)
         reply(page_text(memory, fields), fields)
       end
     end
 
-    def page_fields(memory, account, url_options, full_timeline)
-      shown = full_timeline ? memory.body : memory.with_recent_timeline(TIMELINE_LINES)
+    # `older` counts the timeline's oldest lines still to read, so a cursor keeps pointing at the
+    # same lines while new ones are added on top.
+    def page_fields(memory, account, url_options, older)
+      lines = memory.timeline_lines.size
+      older = [ older || lines, lines ].min
+      shown = memory.with_timeline_lines(TIMELINE_LINES, older:)
+      earlier = older - [ older, TIMELINE_LINES ].min
+      next_timeline_cursor = earlier.to_s if earlier.positive?
       metadata = {
         slug: memory.slug,
         kind: memory.kind,
@@ -102,17 +118,19 @@ class Memories::FetchTool < ApplicationTool
         text: shown,
         url: page_url(memory, url_options),
         metadata:,
-        hint: hint_for(memory, shown)
+        next_timeline_cursor:,
+        hint: hint_for(memory, next_timeline_cursor)
       }
     end
 
-    def hint_for(memory, shown)
+    def hint_for(memory, next_timeline_cursor)
       if memory.merged_into
         "This page was merged into #{memory.merged_into.slug}; fetch that page for what is current."
       elsif memory.archived?
         "This page is archived; search for the current page on the subject."
-      elsif shown != memory.body
-        "Earlier timeline lines aren't shown; fetch again with full_timeline for the whole history."
+      elsif next_timeline_cursor
+        "Earlier timeline lines aren't shown. If the question needs them, fetch again with " \
+          "timeline_cursor #{next_timeline_cursor.inspect}."
       end
     end
 

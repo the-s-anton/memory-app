@@ -11,6 +11,8 @@ module Memory::Searchable
   # Fused candidates the reranker reorders before the results are cut to RESULT_LIMIT.
   RERANK_CANDIDATE_LIMIT = 20
   RESULT_LIMIT = 10
+  # How far a search ranks, so its later pages come from the same ranking as its first.
+  RESULT_DEPTH = 100
   # Top results whose linked pages are placed right after them; one keeps list questions
   # ("which customers are in Berlin?") from losing their slots to linked people.
   LINK_EXPANSION_SOURCES = 1
@@ -61,9 +63,21 @@ module Memory::Searchable
 
     # The account's map for assistants: one `slug · kind · title · summary` line per active page.
     def index_for(account, limit: INDEX_LIMIT)
-      account.memories.indexed(limit).pluck(:slug, :kind, :title, :summary)
-        .map { |fields| fields.join(INDEX_SEPARATOR) }
-        .join("\n")
+      index_page(account, limit:).first
+    end
+
+    # One page of the index, newest first, after an [updated_at, id] position: its lines, and the
+    # position of its last line when more pages follow. Positions stay put as pages change, so a
+    # page updated meanwhile moves to the top instead of shifting every later line.
+    def index_page(account, limit:, after: nil)
+      pages = account.memories.indexed(limit + 1)
+      pages = pages.where("(memories.updated_at, memories.id) < (?, ?)", *after) if after
+      rows = pages.pluck(:slug, :kind, :title, :summary, :updated_at, :id)
+      shown = rows.first(limit)
+      [
+        shown.map { |row| row.first(4).join(INDEX_SEPARATOR) }.join("\n"),
+        (shown.last.last(2) if rows.size > limit)
+      ]
     end
   end
 

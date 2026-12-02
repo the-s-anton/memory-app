@@ -43,8 +43,39 @@ class Memory::Search
     @rerank = rerank
   end
 
+  # [page id, match] pairs, best first, up to RESULT_DEPTH of them. Its head is ranked as the
+  # first page always was, from each list's best CANDIDATE_LIMIT pages and the reranker; the
+  # deeper candidates follow in fused order, so a later page continues the first without
+  # reordering it.
+  def ranking
+    @ranking ||= query.empty? ? [] : ranked
+  end
+
   def results
-    @results ||= query.empty? ? [] : fused_results
+    @results ||= results_for(ranking.first(Memory::RESULT_LIMIT))
+  end
+
+  # Results for [page id, match] pairs taken from a ranking, in their order. Pages archived or
+  # forgotten since the ranking was made are left out.
+  def results_for(entries)
+    ids = entries.map(&:first)
+    pages = with_neighbours(@memories.where(id: ids)).index_by(&:id)
+    highlighted = if @keyword_ids
+      ids & @keyword_ids
+    else
+      entries.reject { |_, match| match == "semantic" }.map(&:first)
+    end
+    highlights = highlights_for(pages.values_at(*highlighted).compact)
+
+    entries.filter_map do |id, match|
+      memory = pages[id] or next
+      Result.new(
+        memory: memory,
+        match: match,
+        snippet: highlights.fetch(id) { passage_snippet(id) || memory.search_snippet },
+        neighbours: neighbours_of(memory)
+      )
+    end
   end
 
   # Pages for the search dialog as someone types: words matched by their start and close titles,
@@ -58,7 +89,7 @@ class Memory::Search
 
   # True when the embedding provider failed and only keyword matches were searched.
   def keyword_only?
-    results
+    ranking
     @keyword_only
   end
 
@@ -66,7 +97,7 @@ class Memory::Search
   # seconds ago can't win the fused ranking until it is embedded, but the next save about its
   # subject must still find it.
   def unembedded_matches
-    results
+    ranking
     return [] if @rare_term_ids.blank?
 
     pages = @memories.where(id: @rare_term_ids, embedding: nil).index_by(&:id)
@@ -75,41 +106,35 @@ class Memory::Search
 
   # True when the reranker ordered the results; false when it is off or failed.
   def reranked?
-    results
+    ranking
     @reranked
   end
 
   private
-  def fused_results
+  def ranked
     keyword_ids = keyword_candidate_ids
     term_ids = @rare_term_ids = rare_term_candidate_ids
     semantic_ids = semantic_candidate_ids
     exact_ids = @memories.exact_match(query).pluck(:id)
-    fused_ids = fusion_scores(keyword_ids, term_ids, semantic_ids)
-      .sort_by { |_, score| -score }.map(&:first)
-    keyword_ids |= term_ids
-    ranked_ids = exact_ids + reranked(fused_ids - exact_ids)
+    lists = [ keyword_ids, term_ids, semantic_ids ]
+    head = fused(lists.map { |ids| ids.first(Memory::CANDIDATE_LIMIT) })
+    @keyword_ids = keyword_ids | term_ids
+    ranked_ids = exact_ids + reranked(head - exact_ids)
     ranked_ids = with_linked_pages(ranked_ids) if @rerank
-    ranked_ids = ranked_ids.first(Memory::RESULT_LIMIT)
 
-    pages = with_neighbours(@memories.where(id: ranked_ids)).index_by(&:id)
-    highlights = highlights_for(pages.values_at(*(ranked_ids & keyword_ids)))
-
-    ranked_ids.map do |id|
-      memory = pages.fetch(id)
-      Result.new(
-        memory: memory,
-        match: match_for(id, exact_ids, keyword_ids, semantic_ids),
-        snippet: highlights.fetch(id) { passage_snippet(id) || memory.search_snippet },
-        neighbours: neighbours_of(memory)
-      )
+    (ranked_ids | fused(lists)).first(Memory::RESULT_DEPTH).map do |id|
+      [ id, match_for(id, exact_ids, @keyword_ids, semantic_ids) ]
     end
+  end
+
+  def fused(lists)
+    fusion_scores(*lists).sort_by { |_, score| -score }.map(&:first)
   end
 
   # Pages holding every query word (prefix-matched, accents ignored), best ranked first, then
   # pages whose title is close to the query, for misspelled names.
   def keyword_candidate_ids
-    (every_term_candidate_ids | similar_title_candidate_ids).first(Memory::CANDIDATE_LIMIT)
+    (every_term_candidate_ids | similar_title_candidate_ids).first(Memory::RESULT_DEPTH)
   end
 
   def every_term_candidate_ids
@@ -118,13 +143,13 @@ class Memory::Search
     terms = query_terms.map { |term| prefix_term(term) }.join(" & ")
     @memories.where(sql(TERMS_MATCH_SQL, terms:))
       .order(Arel.sql(sql(TERMS_RANK_SQL, terms:)), :id)
-      .limit(Memory::CANDIDATE_LIMIT).pluck(:id)
+      .limit(Memory::RESULT_DEPTH).pluck(:id)
   end
 
   def similar_title_candidate_ids
     @memories.where(sql(SIMILAR_TITLE_SQL, threshold: Memory::TRIGRAM_THRESHOLD))
       .order(Arel.sql("#{sql(TITLE_SIMILARITY_SQL)} DESC"), :id)
-      .limit(Memory::CANDIDATE_LIMIT).pluck(:id)
+      .limit(Memory::RESULT_DEPTH).pluck(:id)
   end
 
   # The query's words as the dictionary indexes them: accents removed, stemmed, no stop words.
@@ -148,7 +173,7 @@ class Memory::Search
     weights = term_weights(matches.values.transpose.map(&:sum))
     @term_weights = terms.map { |term| prefix_term(term) }.zip(weights).to_h if matches.any?
     matches.sort_by { |_, matched| -matched.zip(weights).sum { |hit, weight| hit * weight } }
-      .first(Memory::CANDIDATE_LIMIT).map(&:first)
+      .first(Memory::RESULT_DEPTH).map(&:first)
   end
 
   # The query's words that some page holds, rarest first, at most RARE_TERM_LIMIT of them: a long
@@ -190,7 +215,7 @@ class Memory::Search
     account_id = @memories.where_values_hash.fetch("account_id")
     @closest_passages = closest_chunks(Memory::Chunk.where(account_id:))
       .select { |chunk| chunk.neighbor_distance <= Memory::SEMANTIC_MAX_DISTANCE }
-      .first(Memory::CANDIDATE_LIMIT).to_h { |chunk| [ chunk.memory_id, chunk.content ] }
+      .first(Memory::RESULT_DEPTH).to_h { |chunk| [ chunk.memory_id, chunk.content ] }
     @closest_passages.keys
   rescue RubyLLM::Error, RubyLLM::ConfigurationError, Faraday::Error => error
     Rails.logger.warn("Memory search fell back to keywords: #{error.class}: #{error.message}")
@@ -284,7 +309,7 @@ class Memory::Search
   end
 
   def passage_snippet(id)
-    @closest_passages[id]&.squish&.truncate(Memory::SNIPPET_LENGTH, separator: " ")
+    @closest_passages.to_h[id]&.squish&.truncate(Memory::SNIPPET_LENGTH, separator: " ")
   end
 
   def fusion_scores(*ranked_lists)
