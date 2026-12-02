@@ -19,10 +19,7 @@ class MemoriesController < ApplicationController
       kind = params[:kind].presence_in(Memory.kinds.keys)
       memories = Current.account.memories.active.recently_updated
       memories = memories.where(kind: kind) if kind
-      count = kind ? Current.account.memory_kind_counts.fetch(kind,
-        0
-      ) : Current.account.memories_count
-      pagy, memories = pagy(memories, limit: PAGE_SIZE, count:)
+      pagy, memories = pagy(memories, limit: PAGE_SIZE, count: page_count(kind))
 
       render inertia: "memories/index", props: index_props(kind).merge(
         memories: memories.map { |memory| helpers.memory_item_props(memory) },
@@ -60,6 +57,11 @@ class MemoriesController < ApplicationController
     }
   end
 
+  # From the account's counts, so neither the filters nor the pagination count pages.
+  def page_count(kind)
+    kind ? Current.account.memory_kind_counts.fetch(kind, 0) : Current.account.memories_count
+  end
+
   def index_props(kind = nil)
     account = Current.account
     {
@@ -68,7 +70,7 @@ class MemoriesController < ApplicationController
           value: value,
           label: value ? value.humanize.pluralize : "All",
           current: kind == value,
-          count: value ? account.memory_kind_counts.fetch(value, 0) : account.memories_count,
+          count: page_count(value),
           path: account_memories_path(account, kind: value)
         }
       end

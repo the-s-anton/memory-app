@@ -28,7 +28,6 @@ interface MemoryPage extends MemoryItem {
   unresolved_links: { relation: string; slug: string }[];
   backlinks: { relation: string; memory: MemoryLinkProps }[];
   sources: { url: string; host: string; icon_path: string }[];
-  paths: { show: string };
 }
 
 interface Props extends SharedProps {

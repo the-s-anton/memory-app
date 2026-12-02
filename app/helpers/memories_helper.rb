@@ -95,15 +95,8 @@ module MemoriesHelper
       sources: sources.filter_map do |url|
         host = link_host(url) or next
         { url:, host:, icon_path: site_icon_path(host) }
-      end,
-      paths: memory_paths(memory)
+      end
     )
-  end
-
-  def memory_paths(memory)
-    {
-      show: account_memory_path(memory.account_id, memory)
-    }
   end
 
   # Each version with what the change that replaced it did, newest first, for the History dialog.
