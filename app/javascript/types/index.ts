@@ -20,11 +20,10 @@ export interface AccountShell {
   paths: {
     overview: string;
     memories: string;
+    suggestions: string;
     activity: string;
-    maintenance: string;
     analytics: string;
     index: string;
-    members: string;
     settings: string;
     connect: string;
   };
@@ -115,4 +114,9 @@ export interface AssistantSetup {
 export interface Breadcrumb {
   label: string;
   path?: string;
+}
+
+// Every settings section receives the section navigation.
+export interface SettingsProps extends SharedProps {
+  sections: { label: string; path: string }[];
 }

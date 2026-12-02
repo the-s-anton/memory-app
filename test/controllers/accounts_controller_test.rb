@@ -10,7 +10,7 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
 
     account = Account.find_by!(name: "Compilers")
     assert_not account.personal?
-    assert_redirected_to account_invitations_path(account)
+    assert_redirected_to account_settings_members_path(account)
   end
 
   test "an account needs a name" do

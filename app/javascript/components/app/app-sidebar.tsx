@@ -1,4 +1,4 @@
-import { Form, Link, usePage } from "@inertiajs/react";
+import { Link, usePage } from "@inertiajs/react";
 import {
   Activity,
   BookOpen,
@@ -6,20 +6,14 @@ import {
   LayoutDashboard,
   ListTree,
   type LucideIcon,
-  Search,
-  Users,
-  Wrench,
 } from "lucide-react";
 import type { ComponentProps } from "react";
-import { Label } from "@/components/ui/label";
 import {
   Sidebar,
   SidebarContent,
   SidebarGroup,
-  SidebarGroupContent,
   SidebarGroupLabel,
   SidebarHeader,
-  SidebarInput,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -27,6 +21,7 @@ import {
 } from "@/components/ui/sidebar";
 import type { Shell } from "@/types";
 import { AccountSwitcher } from "./account-switcher";
+import { SearchCommand } from "./search-command";
 
 interface NavItem {
   title: string;
@@ -72,12 +67,8 @@ export function AppSidebar({ shell, ...props }: ComponentProps<typeof Sidebar> &
         { title: "Memories", path: account.paths.memories, icon: BookOpen, nested: true },
         { title: "Activity", path: account.paths.activity, icon: Activity },
         { title: "Analytics", path: account.paths.analytics, icon: ChartColumn },
-        { title: "Maintenance", path: account.paths.maintenance, icon: Wrench },
         { title: "Index", path: account.paths.index, icon: ListTree },
       ]
-    : [];
-  const accountItems: NavItem[] = account
-    ? [{ title: "Members", path: account.paths.members, icon: Users }]
     : [];
 
   return (
@@ -92,28 +83,15 @@ export function AppSidebar({ shell, ...props }: ComponentProps<typeof Sidebar> &
           productInitial={shell.product_name.charAt(0)}
         />
         {account && (
-          <Form action={account.paths.memories} method="get" role="search">
-            <SidebarGroup className="py-0 group-data-[collapsible=icon]:hidden">
-              <SidebarGroupContent className="relative">
-                <Label htmlFor="sidebar-search" className="sr-only">
-                  Search memory
-                </Label>
-                <SidebarInput
-                  id="sidebar-search"
-                  name="q"
-                  placeholder="Search memory"
-                  className="pl-8"
-                />
-                <Search className="pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 opacity-50 select-none" />
-              </SidebarGroupContent>
-            </SidebarGroup>
-          </Form>
+          <SearchCommand
+            suggestionsPath={account.paths.suggestions}
+            searchPath={account.paths.memories}
+          />
         )}
       </SidebarHeader>
       <SidebarContent>
         {account && <NavGroup label="Memory" items={memoryItems} />}
-        {/* Settings lives in the account menu. A personal account's Members page offers a shared one. */}
-        {accountItems.length > 0 && <NavGroup label="Account" items={accountItems} />}
+        {/* Settings, members included, live in the account menu. */}
       </SidebarContent>
       <SidebarRail />
     </Sidebar>

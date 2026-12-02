@@ -54,13 +54,12 @@ module LayoutHelper
       paths: {
         overview: account_root_path(account),
         memories: account_memories_path(account),
+        suggestions: account_suggestions_path(account),
         activity: account_changes_path(account),
-        maintenance: account_maintenance_path(account),
         analytics: account_analytics_path(account),
         index: account_memory_index_path(account),
-        members: account_invitations_path(account),
         settings: account_settings_path(account),
-        connect: account_settings_path(account, anchor: "connect-assistant")
+        connect: account_settings_assistants_path(account)
       },
       live_stream: Turbo::StreamsChannel.signed_stream_name([ account, :memory ])
     }

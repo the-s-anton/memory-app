@@ -14,6 +14,16 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   end
   Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeOriginReset)
 
+  # Chrome 158 sometimes reports a node that a page swap just detached as an "unknown error"
+  # ("Node with given id does not belong to the document") instead of a stale element, so
+  # Capybara raised instead of retrying the find.
+  module DetachedNodeRetry
+    def invalid_element_errors
+      super + [ Selenium::WebDriver::Error::UnknownError ]
+    end
+  end
+  Capybara::Selenium::Driver.prepend(DetachedNodeRetry)
+
   # Icon buttons in the design system are named by aria-label.
   Capybara.enable_aria_label = true
 

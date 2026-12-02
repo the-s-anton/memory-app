@@ -120,6 +120,14 @@
   }
 }
 
+/* Scrolls sideways without showing a scrollbar: the settings tabs on a phone. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @theme inline {
   --spacing-sidebar: 16rem;
   --spacing-sidebar-icon: 3rem;

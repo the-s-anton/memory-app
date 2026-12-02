@@ -83,7 +83,7 @@ interface Props extends SharedProps {
     retired: number;
     forgotten: number;
     maintained_ago: string | null;
-    maintenance_path: string;
+    changes_path: string;
   };
 }
 
@@ -322,8 +322,8 @@ export default function Analytics() {
             </CardDescription>
             <CardAction>
               <Button variant="ghost" size="sm" asChild>
-                <Link href={upkeep.maintenance_path}>
-                  Maintenance
+                <Link href={upkeep.changes_path}>
+                  Upkeep changes
                   <ArrowRight />
                 </Link>
               </Button>

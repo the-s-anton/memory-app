@@ -41,6 +41,8 @@ class Accounts::AnalyticsControllerTest < ActionDispatch::IntegrationTest
       accuracy.values_at(:saved, :rejected, :linked_facts, :superseded_facts)
     assert_equal [ [ "Looked like a password or key", 1 ] ],
       accuracy[:reasons].map { it.values_at(:label, :count) }
+    assert_equal account_changes_path(@account, origin: "maintenance"),
+      inertia.props[:upkeep][:changes_path], "upkeep links to its changes in Activity"
   end
 
   test "analytics reads a few rollup rows whatever the period, never counting call logs" do

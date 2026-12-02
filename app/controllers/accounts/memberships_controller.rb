@@ -6,10 +6,10 @@ class Accounts::MembershipsController < ApplicationController
 
   def destroy
     if @membership.remove
-      redirect_to account_invitations_path(Current.account),
+      redirect_to account_settings_members_path(Current.account),
         notice: "#{@membership.user.email_address} was removed."
     else
-      redirect_to account_invitations_path(Current.account),
+      redirect_to account_settings_members_path(Current.account),
         alert: @membership.errors.full_messages.to_sentence
     end
   end

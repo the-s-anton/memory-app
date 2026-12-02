@@ -11,12 +11,12 @@ class Accounts::MembershipsControllerTest < ActionDispatch::IntegrationTest
     person_token = connector_token(users(:grace))
     sign_in_as users(:ada)
 
-    get account_invitations_path(@account)
+    get account_settings_members_path(@account)
     assert_equal [ nil, account_membership_path(@account, @member) ],
       inertia.props[:members].map { |member| member[:remove_path] }
 
     delete account_membership_path(@account, @member)
-    assert_redirected_to account_invitations_path(@account)
+    assert_redirected_to account_settings_members_path(@account)
     assert_equal "grace@example.com was removed.", flash[:notice]
     sign_out
 

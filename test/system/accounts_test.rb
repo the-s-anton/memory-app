@@ -16,7 +16,8 @@ class AccountsTest < ApplicationSystemTestCase
     click_on "New account"
     fill_in "Name", with: "Kernel"
     click_on "Create account"
-    assert_selector "h1", text: "Members"
+    assert_selector "h1", text: "Settings"
+    assert_selector "h2", text: "Members"
     fill_in "Email address", with: "ada@example.com"
     click_on "Send invitation"
     within "#invitations" do
@@ -29,6 +30,20 @@ class AccountsTest < ApplicationSystemTestCase
     assert_selector "[role=menu] a[aria-current=page]", text: "Kernel"
     click_on "Personal"
     assert_selector "h1", text: "Personal"
+  end
+
+  test "every settings section opens from the section navigation" do
+    sign_in users(:ada)
+    open_account_switcher
+    click_on "Settings"
+    assert_selector "h2", text: "Account"
+
+    %w[ Members Assistants Data Profile ].each do |section|
+      within("nav[aria-label='Settings sections']") { click_on section, match: :first }
+      assert_selector "h2", text: section
+    end
+    click_on "Dark"
+    assert_selector "html[data-theme=dark]"
   end
 
   test "the account switcher closes with Escape and returns focus to its button" do

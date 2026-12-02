@@ -33,6 +33,8 @@ class Memory::Search
     FROM unnest(ARRAY[:ids]::uuid[], ARRAY[:contents]::text[]) AS page(id, content)
   SQL
 
+  SUGGESTION_LIMIT = 8
+
   attr_reader :query
 
   def initialize(memories, query, rerank: true)
@@ -43,6 +45,15 @@ class Memory::Search
 
   def results
     @results ||= query.empty? ? [] : fused_results
+  end
+
+  # Pages for the search dialog as someone types: words matched by their start and close titles,
+  # without embeddings or the reranker, so it answers in milliseconds.
+  def suggestions
+    return [] if query.empty?
+
+    ids = keyword_candidate_ids.first(SUGGESTION_LIMIT)
+    @memories.where(id: ids).index_by(&:id).values_at(*ids).compact
   end
 
   # True when the embedding provider failed and only keyword matches were searched.

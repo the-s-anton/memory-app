@@ -14,13 +14,22 @@ Rails.application.routes.draw do
     resource :mcp, only: %i[ show create ], controller: "accounts/mcp"
 
     resources :memberships, only: :destroy, module: :accounts
-    resources :invitations, only: %i[ index create destroy ], module: :accounts do
+    resource :departure, only: :create, module: :accounts
+    resources :invitations, only: %i[ create destroy ], module: :accounts do
       resource :delivery, only: :create, module: :invitations
     end
     resource :download, only: :show, module: :accounts
-    resource :settings, only: :show, module: :accounts
+    # Settings open on the account section; the others sit beside it under /settings.
+    resource :settings, only: %i[ show update ], module: :accounts
+    scope "settings", as: :settings, module: "accounts/settings" do
+      resource :members, only: :show
+      resource :assistants, only: :show
+      resource :data, only: :show
+      resource :profile, only: :show
+    end
     resources :changes, only: :index, module: :accounts
-    resource :maintenance, only: :show, module: :accounts
+    # Typing-ahead in the search dialog: page titles and words, no model calls.
+    resources :suggestions, only: :index, module: :accounts
     resource :analytics, only: :show, module: :accounts
 
     # Read-only: assistants write memory over MCP; people read it and its history here.

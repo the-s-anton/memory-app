@@ -28,7 +28,14 @@ class MemoriesTest < ApplicationSystemTestCase
     stub_embeddings("engines" => synthetic_vector(1))
     sign_in users(:ada)
 
-    find("#sidebar-search").set("engines\n")
+    click_on "Search memory"
+    within "[role=dialog]" do
+      assert_selector "[role=option]", text: "Acme", wait: 5
+      find("input[aria-label='Search memory']").set("acm")
+      assert_selector "[role=option]", text: "Acme builds analytical engines."
+      find("input[aria-label='Search memory']").set("engines")
+      find("[role=option]", text: "Search everything for “engines”").click
+    end
 
     within "#search-results" do
       assert_selector "mark", text: "engines"
