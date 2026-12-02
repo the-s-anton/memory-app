@@ -22,6 +22,8 @@ Rails.application.configure do
       policy.script_src(*policy.script_src, "http://#{vite}")
       policy.style_src(*policy.style_src, "http://#{vite}")
       policy.connect_src(*policy.connect_src, "http://#{vite}", "ws://#{vite}")
+      policy.font_src(*policy.font_src, "http://#{vite}")
+      policy.img_src(*policy.img_src, "http://#{vite}")
     end
   end
 

@@ -45,9 +45,11 @@ Rails.application.configure do
   config.active_record.attributes_for_inspect = [ :id ]
   # APP_HOST is the canonical host for links and emails. APP_HOST_ALIASES (comma-separated)
   # keeps older hosts answering, so connectors set up there keep working after a move.
+  # SITE_HOST answers with the home page only (config/routes.rb).
   config.hosts = [
     ENV.fetch("APP_HOST", "example.invalid"),
-    *ENV.fetch("APP_HOST_ALIASES", "").split(",").map(&:strip).compact_blank
-  ]
+    ENV["SITE_HOST"].presence,
+    *ENV.fetch("APP_HOST_ALIASES", "").split(",").map(&:strip)
+  ].compact_blank
   config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
 end

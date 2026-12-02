@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html data-theme="<%= theme %>" lang="en" class="scroll-smooth">
+  <head>
+    <title><%= [ Rails.configuration.x.product_name, content_for(:title) ].compact.join(" · ") %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="application-name" content="<%= Rails.configuration.x.product_name %>">
+    <meta name="description" content="<%= content_for(:description) %>">
+    <meta property="og:title" content="<%= Rails.configuration.x.product_name %>">
+    <meta property="og:description" content="<%= content_for(:description) %>">
+    <meta property="og:type" content="website">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+
+    <%= render "application/icons" %>
+
+    <%= vite_client_tag %>
+    <%= vite_stylesheet_tag "application", "data-turbo-track": "reload" %>
+    <%= vite_typescript_tag "application", "data-turbo-track": "reload" %>
+  </head>
+
+  <body class="min-h-svh bg-paper text-ink antialiased">
+    <%= yield %>
+  </body>
+</html>

@@ -13,6 +13,10 @@ Rails.application.config.action_mailer.default_url_options = {
   protocol: Rails.env.production? ? "https" : "http"
 }
 
+# SITE_HOST serves the public home page on its own host (the bare domain) while APP_HOST
+# keeps sign-in, the dashboard and MCP. Unset, the app host serves the home page itself.
+Rails.application.config.x.site_host = ENV["SITE_HOST"].presence
+
 # Shown on the privacy page. Update it in the same change that adds or swaps a provider.
 # Where people write with questions or deletion requests; the legal pages show it once it's set.
 Rails.application.config.x.support_email = ENV["SUPPORT_EMAIL"].presence

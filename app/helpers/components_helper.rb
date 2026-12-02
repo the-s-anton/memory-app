@@ -65,4 +65,31 @@ module ComponentsHelper
   CARD_TITLE_CLASSES = "leading-none font-semibold"
   CARD_DESCRIPTION_CLASSES = "text-sm text-muted-foreground"
   CARD_CONTENT_CLASSES = "px-6"
+
+  # The public home page's paper-and-ink look (the --paper and --ink tokens).
+  SITE_BUTTON_BASE_CLASSES = [
+    *%w[
+      inline-flex
+      h-11
+      items-center
+      justify-center
+      gap-2
+      whitespace-nowrap
+      rounded-sm
+      px-5
+      font-mono
+      text-sm
+      font-medium
+      transition-colors
+      outline-none
+      focus-visible:ring-3
+      focus-visible:ring-critter/50
+    ]
+  ].join(" ")
+  SITE_PRIMARY_BUTTON_CLASSES = "#{SITE_BUTTON_BASE_CLASSES} bg-ink text-paper hover:bg-ink/85"
+  SITE_SECONDARY_BUTTON_CLASSES = "#{SITE_BUTTON_BASE_CLASSES} border border-ink text-ink " \
+    "bg-paper hover:bg-ink/5"
+  SITE_LINK_CLASSES = "rounded-sm text-ink-muted underline-offset-4 hover:text-ink " \
+    "hover:underline outline-none focus-visible:ring-3 focus-visible:ring-critter/50"
+  SITE_EYEBROW_CLASSES = "font-mono text-xs tracking-widest text-ink-muted uppercase"
 end

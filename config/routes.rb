@@ -1,4 +1,17 @@
 Rails.application.routes.draw do
+  # The public site (SITE_HOST) serves only the home page; any other page there moves to the
+  # same path on the app host, where sessions and connectors live, and writes find nothing.
+  constraints ->(request) { request.host == Rails.configuration.x.site_host } do
+    root "home#index", as: :site_root
+    get "*path", format: false, to: redirect(status: 301) { |_params, request|
+      ActionDispatch::Http::URL.url_for(
+        **Rails.configuration.action_mailer.default_url_options,
+        path: request.path, params: request.query_parameters
+      )
+    }
+    match "*path", via: :all, format: false, to: ->(_env) { [ 404, {}, [] ] }
+  end
+
   # Sign in by email: /session/new asks for the address, POST /session emails a one-time link,
   # and /session/magic_link (its token a query parameter logs mask) signs in.
   resource :session, only: %i[ new create destroy ] do

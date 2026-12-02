@@ -1,55 +1,274 @@
 <% product = Rails.configuration.x.product_name %>
+<% content_for :title, "Shared memory for your AI assistants" %>
+<% content_for :description, "#{product} is shared memory for you and your team. Claude, ChatGPT and your other assistants read and write the same notes through one connection, and it keeps itself accurate." %>
+<% assistants = [ "Claude", "ChatGPT", "Claude Code", "Codex", "Cursor" ] %>
+<% problems = [
+  [ "↻ ↻ ↻ ↻", "You repeat yourself", "Who Dana is, what you decided last week, how you like things done. Again, in every new chat." ],
+  [ "[ ] ~~ [ ] ~~ [ ]", "Each assistant is an island", "What Claude learned, ChatGPT never hears. Your teammates' assistants know even less." ],
+  [ "▓▓▒▒░░ · ·", "Notes go stale", "A doc written in March is wrong by May, and nobody has time to keep it current." ]
+] %>
 <% steps = [
-  [ "Sign in with your email", "The link we send creates your account. There's no password." ],
-  [ "Connect your assistant", "Pick Claude, ChatGPT or another app, then follow two short steps." ],
-  [ "Just talk", "Your assistant saves what's worth keeping and looks it up before it answers. You can read all of it here." ]
+  [ "Connect your assistant", "Sign in with your email and add one connection to Claude, ChatGPT, Claude Code, Codex or Cursor. There's no password." ],
+  [ "Talk as you always do", "Before it answers, your assistant checks what's already known. When something worth keeping comes up, it saves it." ],
+  [ "Read it any time", "Everything lives as plain Markdown pages you can browse, search and download in the web app." ]
+] %>
+<% sample_page = [
+  [ :title, "# Dana Whitfield" ],
+  [ :text, "Head of operations at [[northwind]]" ],
+  [ :blank, "" ],
+  [ :heading, "## What to know" ],
+  [ :text, "- Prefers short async updates on Fridays" ],
+  [ :text, "- Owns the vendor move → [[vendor-migration]]" ],
+  [ :text, "- Decided: pilot with 12 seats" ],
+  [ :blank, "" ],
+  [ :heading, "## Timeline" ],
+  [ :muted, "- 2026-11-18  Agreed to the pilot · call notes" ],
+  [ :muted, "- 2026-11-04  Intro from Sam · email" ]
+] %>
+<% page_facts = [
+  "People, companies and projects each get a page.",
+  "Pages link to each other, so context travels with them.",
+  "Every fact keeps its source and date.",
+  "History shows what changed, and when."
+] %>
+<% upkeep = [
+  [ "Every save is checked", "New facts are compared with what's already there before they land, so duplicates merge and outdated facts are replaced instead of piling up." ],
+  [ "Sources stay attached", "Each fact remembers where it came from, so you can tell a passing guess from a decision." ],
+  [ "Tidied overnight", "While you sleep, duplicate pages and loose ends are found and cleaned up." ],
+  [ "Forgets on request", "Ask any assistant to forget something and it's removed, history included." ]
+] %>
+<% benchmark = [ [ product, 95 ], [ "GBrain", 67 ] ] %>
+<% questions = [
+  [ "Do I have to organize anything?", "No. Your assistants write it and the nightly upkeep keeps it tidy. You can read everything, but you never have to edit." ],
+  [ "Which assistants work?", "Claude, ChatGPT, Claude Code, Codex, Cursor, and any other app that can add an MCP connector." ],
+  [ "Who can see my notes?", "Only you. In a team account, its members can too." ],
+  [ "Can I take my data with me?", "Yes. Download all of it as Markdown from Settings whenever you like." ]
 ] %>
 
-<div class="flex min-h-svh w-full flex-col">
-  <header class="flex h-16 items-center justify-between">
-    <%= link_to root_path, class: "flex items-center gap-2 rounded-md text-base font-semibold tracking-tight text-foreground #{ComponentsHelper::FOCUS_RING_CLASSES}" do %>
+<section class="relative isolate flex min-h-svh flex-col overflow-hidden"
+  aria-labelledby="hero-title"
+  data-controller="pixel-scene"
+  data-action="pointermove->pixel-scene#track pointerleave->pixel-scene#leave pointerdown->pixel-scene#drop">
+  <canvas data-pixel-scene-target="canvas" aria-hidden="true" class="absolute inset-0 -z-10 size-full"></canvas>
+
+  <header data-pixel-scene-target="clearing" class="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+    <%= link_to root_path, class: "flex items-center gap-2 rounded-sm font-mono text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-critter/50" do %>
       <%= render "logo_mark", class: "size-7" %>
       <%= product %>
     <% end %>
-    <%= link_to "Sign in", new_session_path, class: ComponentsHelper::SECONDARY_BUTTON_CLASSES %>
+    <nav aria-label="Sections" class="hidden items-center gap-6 font-mono text-sm md:flex">
+      <a href="#how" class="<%= ComponentsHelper::SITE_LINK_CLASSES %>">How it works</a>
+      <a href="#accuracy" class="<%= ComponentsHelper::SITE_LINK_CLASSES %>">Accuracy</a>
+      <a href="#teams" class="<%= ComponentsHelper::SITE_LINK_CLASSES %>">Teams</a>
+    </nav>
+    <%= link_to "Sign in", new_session_url, class: "#{ComponentsHelper::SITE_SECONDARY_BUTTON_CLASSES} h-9 px-4" %>
   </header>
 
-  <section class="max-w-2xl py-16 sm:py-24">
-    <h1 class="text-4xl font-semibold tracking-tight text-balance text-foreground sm:text-5xl">Your AI assistants remember what matters.</h1>
-    <p class="mt-6 text-lg text-pretty text-muted-foreground">One shared memory for Claude, ChatGPT and your team. It learns the people, projects and decisions you mention, and keeps itself accurate without anyone tidying it up.</p>
-    <div class="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3">
-      <%= link_to "Get started", new_session_path, class: "#{ComponentsHelper::PRIMARY_BUTTON_CLASSES} h-10 px-6" %>
-      <p class="text-sm text-muted-foreground">Works with Claude, ChatGPT, Claude Code, Codex and Cursor.</p>
+  <div class="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pt-10 sm:px-6 sm:pt-16 lg:pt-20">
+    <div data-pixel-scene-target="clearing" class="mx-auto max-w-2xl text-center">
+      <p class="<%= ComponentsHelper::SITE_EYEBROW_CLASSES %>">Shared memory for AI assistants</p>
+      <h1 id="hero-title" class="mt-5 text-4xl font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">Tell it once. Every assistant remembers.</h1>
+      <p class="mx-auto mt-5 max-w-xl text-base text-pretty text-ink-muted sm:text-lg">
+        <%= product %> is shared memory for you and your team. Claude, ChatGPT and your other
+        assistants read and write the same notes about your people, projects and decisions, through
+        one connection. It keeps itself accurate, so nobody has to tidy it.
+      </p>
+      <div class="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+        <%= link_to new_session_url, class: ComponentsHelper::SITE_PRIMARY_BUTTON_CLASSES do %>
+          Get started <span aria-hidden="true">→</span>
+        <% end %>
+        <a href="#how" class="<%= ComponentsHelper::SITE_SECONDARY_BUTTON_CLASSES %>">How it works</a>
+      </div>
+      <p class="mt-6 font-mono text-xs text-ink-muted">Works with <%= assistants.join(" · ") %></p>
+    </div>
+  </div>
+
+  <div aria-hidden="true" class="pointer-events-none mx-auto flex w-full max-w-6xl justify-between gap-4 px-4 pb-4 font-mono text-xs text-ink-muted sm:px-6">
+    <span class="bg-paper px-1 motion-reduce:invisible">Tap anywhere to drop a note</span>
+    <span class="bg-paper px-1" data-pixel-scene-target="count">00 pages filed</span>
+  </div>
+</section>
+
+<main>
+  <section aria-labelledby="problem-title">
+    <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+      <p class="<%= ComponentsHelper::SITE_EYEBROW_CLASSES %>">01 / The problem</p>
+      <h2 id="problem-title" class="mt-3 max-w-2xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl">Every chat starts from zero.</h2>
+      <ul class="mt-10 grid gap-4 md:grid-cols-3">
+        <% problems.each do |glyphs, title, text| %>
+          <li class="rounded-sm border border-ink/20 p-5">
+            <p aria-hidden="true" class="font-mono text-sm text-ink-muted"><%= glyphs %></p>
+            <h3 class="mt-3 font-semibold"><%= title %></h3>
+            <p class="mt-2 text-sm text-pretty text-ink-muted"><%= text %></p>
+          </li>
+        <% end %>
+      </ul>
     </div>
   </section>
 
-  <section aria-labelledby="how-it-works" class="border-t py-12 sm:py-16">
-    <h2 id="how-it-works" class="text-sm font-medium text-muted-foreground">How it works</h2>
-    <ol class="mt-6 grid gap-8 sm:grid-cols-3 sm:gap-6">
-      <% steps.each.with_index(1) do |(title, text), number| %>
-        <li class="flex gap-4 sm:flex-col sm:gap-3">
-          <span class="flex size-8 shrink-0 items-center justify-center rounded-full border text-sm font-medium text-foreground"><%= number %></span>
-          <div>
-            <h3 class="font-medium text-foreground"><%= title %></h3>
-            <p class="mt-1 text-sm text-pretty text-muted-foreground"><%= text %></p>
-          </div>
-        </li>
+  <%= render "glyph_rule" %>
+  <section id="how" aria-labelledby="how-title" class="scroll-mt-4">
+    <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+      <p class="<%= ComponentsHelper::SITE_EYEBROW_CLASSES %>">02 / How it works</p>
+      <h2 id="how-title" class="mt-3 max-w-2xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl">Connect once. Then just talk.</h2>
+      <ol class="mt-10 grid gap-8 md:grid-cols-3 md:gap-6">
+        <% steps.each.with_index(1) do |(title, text), number| %>
+          <li class="flex gap-4 md:flex-col md:gap-4">
+            <span aria-hidden="true" class="flex size-10 shrink-0 items-center justify-center rounded-sm bg-ink font-mono text-sm font-semibold text-paper"><%= format("%02d", number) %></span>
+            <div>
+              <h3 class="font-semibold"><%= title %></h3>
+              <p class="mt-1 text-sm text-pretty text-ink-muted"><%= text %></p>
+            </div>
+          </li>
+        <% end %>
+      </ol>
+    </div>
+  </section>
+
+  <%= render "glyph_rule" %>
+  <section aria-labelledby="pages-title">
+    <div class="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-2 lg:items-center lg:gap-16">
+      <div>
+        <p class="<%= ComponentsHelper::SITE_EYEBROW_CLASSES %>">03 / What it keeps</p>
+        <h2 id="pages-title" class="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">Pages you can read, not a black box.</h2>
+        <ul class="mt-8 space-y-3">
+          <% page_facts.each do |fact| %>
+            <li class="flex gap-3 text-pretty">
+              <span aria-hidden="true" class="font-mono text-critter-shade">→</span>
+              <span><%= fact %></span>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+      <figure class="min-w-0 overflow-hidden rounded-sm border border-ink bg-paper">
+        <div class="flex items-center justify-between border-b border-ink px-4 py-2 font-mono text-xs text-ink-muted">
+          <span>dana-whitfield.md</span>
+          <span aria-hidden="true">■ ■ ■</span>
+        </div>
+        <pre data-controller="typed-page" class="overflow-x-auto p-4 font-mono text-xs leading-relaxed sm:p-6 sm:text-sm"><% sample_page.each do |kind, line| %><span data-typed-page-target="line" class="<%= { title: "font-semibold", heading: "font-semibold", muted: "text-ink-muted", text: "", blank: "" }.fetch(kind) %>"><%= line %></span>
+<% end %></pre>
+        <figcaption class="sr-only">An example page about a person, with links to related pages and a dated timeline.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <%= render "glyph_rule" %>
+  <section id="accuracy" aria-labelledby="accuracy-title" class="scroll-mt-4">
+    <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+      <p class="<%= ComponentsHelper::SITE_EYEBROW_CLASSES %>">04 / Accuracy</p>
+      <h2 id="accuracy-title" class="mt-3 max-w-2xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl">It keeps itself accurate. Nobody curates.</h2>
+      <ul class="mt-10 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+        <% upkeep.each do |title, text| %>
+          <li class="border-t-2 border-ink pt-4">
+            <h3 class="font-semibold"><%= title %></h3>
+            <p class="mt-2 text-sm text-pretty text-ink-muted"><%= text %></p>
+          </li>
+        <% end %>
+      </ul>
+
+      <div class="mt-16 rounded-sm border border-ink/20 p-5 sm:p-8">
+        <h3 class="text-xl font-semibold tracking-tight text-balance sm:text-2xl">Finds the right page, even at 20,000 pages.</h3>
+        <dl class="mt-6 space-y-4 font-mono text-sm">
+          <% benchmark.each do |name, percent| %>
+            <div class="grid gap-1 sm:grid-cols-4 sm:items-center sm:gap-4" data-controller="ascii-meter" data-ascii-meter-percent-value="<%= percent %>">
+              <dt class="<%= name == product ? "font-semibold" : "text-ink-muted" %>"><%= name %></dt>
+              <dd class="flex items-center gap-3 sm:col-span-3">
+                <span aria-hidden="true" data-ascii-meter-target="bar" class="<%= name == product ? "text-critter" : "text-ink-muted" %> tracking-tighter"><%= "█" * (percent / 5) + "░" * (20 - percent / 5) %></span>
+                <span class="<%= name == product ? "font-semibold" : "text-ink-muted" %>"><%= percent %>%</span>
+              </dd>
+            </div>
+          <% end %>
+        </dl>
+        <p class="mt-6 max-w-2xl text-sm text-pretty text-ink-muted">
+          Share of test questions answered with the right page from a 20,600-page memory. GBrain, a
+          popular open-source memory for agents, ran the same questions.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <%= render "glyph_rule" %>
+  <section aria-labelledby="assistants-title">
+    <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+      <p class="<%= ComponentsHelper::SITE_EYEBROW_CLASSES %>">05 / Works with</p>
+      <h2 id="assistants-title" class="mt-3 max-w-2xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl">The assistants you already use, sharing one memory.</h2>
+      <ul class="mt-8 flex flex-wrap gap-2 font-mono text-sm">
+        <% assistants.each do |name| %>
+          <li class="rounded-sm border border-ink px-3 py-1.5"><%= name %></li>
+        <% end %>
+        <li class="rounded-sm border border-dashed border-ink/40 px-3 py-1.5 text-ink-muted">any MCP app</li>
+      </ul>
+      <div class="paper-surface mt-10">
+        <%= render "assistants/copy_prompt" %>
+      </div>
+    </div>
+  </section>
+
+  <%= render "glyph_rule" %>
+  <section id="teams" aria-labelledby="teams-title" class="scroll-mt-4">
+    <div class="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-2 lg:gap-16">
+      <div>
+        <p class="<%= ComponentsHelper::SITE_EYEBROW_CLASSES %>">06 / Teams</p>
+        <h2 id="teams-title" class="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">Shared with your team. Private when it should be.</h2>
+        <p class="mt-5 text-pretty text-ink-muted">
+          Everyone starts with a personal space. Create a team account, invite people by email, and
+          everyone's assistants work from the same pages. What one person's assistant learns, the
+          whole team's can use.
+        </p>
+      </div>
+      <dl class="grid gap-4 sm:grid-cols-2">
+        <div class="rounded-sm border border-ink/20 p-5">
+          <dt class="font-mono text-xs text-ink-muted uppercase tracking-widest">Personal</dt>
+          <dd class="mt-3 text-sm text-pretty">Your preferences, people and projects. Only you can see it.</dd>
+        </div>
+        <div class="rounded-sm border border-ink p-5">
+          <dt class="font-mono text-xs text-ink-muted uppercase tracking-widest">Team</dt>
+          <dd class="mt-3 text-sm text-pretty">Customers, decisions and how the team works. Every member's assistant reads and adds to it.</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <%= render "glyph_rule" %>
+  <section aria-labelledby="faq-title">
+    <div class="mx-auto max-w-3xl px-4 py-16 sm:px-6 sm:py-24">
+      <p class="<%= ComponentsHelper::SITE_EYEBROW_CLASSES %>">07 / Questions</p>
+      <h2 id="faq-title" class="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Plain answers.</h2>
+      <div class="mt-8 divide-y divide-dashed divide-ink/25 border-y border-dashed border-ink/25">
+        <% questions.each do |question, answer| %>
+          <details class="group py-4">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 rounded-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-critter/50">
+              <%= question %>
+              <span aria-hidden="true" class="font-mono text-ink-muted group-open:hidden">[+]</span>
+              <span aria-hidden="true" class="hidden font-mono text-ink-muted group-open:inline">[-]</span>
+            </summary>
+            <p class="mt-3 text-sm text-pretty text-ink-muted"><%= answer %></p>
+          </details>
+        <% end %>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="start-title" class="bg-ink text-paper">
+    <div class="mx-auto flex max-w-6xl flex-col items-center gap-6 px-4 py-16 text-center sm:px-6 sm:py-24">
+      <canvas data-controller="critter" aria-hidden="true" class="w-20"></canvas>
+      <h2 id="start-title" class="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">Give your assistants a memory.</h2>
+      <p class="max-w-md text-pretty opacity-80">Sign in with your email. Your first assistant is connected in a couple of minutes.</p>
+      <%= link_to new_session_url, class: "#{ComponentsHelper::SITE_BUTTON_BASE_CLASSES} bg-paper text-ink hover:bg-paper/85" do %>
+        Get started <span aria-hidden="true">→</span>
       <% end %>
-    </ol>
+    </div>
   </section>
+</main>
 
-  <section class="border-t py-12 sm:py-16">
-    <%= render "assistants/copy_prompt" %>
-  </section>
-
-  <footer class="mt-auto flex flex-wrap items-center justify-between gap-4 border-t py-8">
-    <span class="flex items-center gap-2 text-sm text-muted-foreground">
-      <%= render "logo_mark", class: "size-5" %>
-      <%= product %>
-    </span>
-    <nav aria-label="Legal" class="flex gap-4">
-      <%= link_to "Privacy", privacy_policy_path, class: ComponentsHelper::QUIET_LINK_CLASSES %>
-      <%= link_to "Terms", terms_of_service_path, class: ComponentsHelper::QUIET_LINK_CLASSES %>
-    </nav>
-  </footer>
-</div>
+<footer class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 sm:px-6">
+  <span class="flex items-center gap-2 font-mono text-sm text-ink-muted">
+    <%= render "logo_mark", class: "size-5" %>
+    <%= product %>
+  </span>
+  <nav aria-label="Legal" class="flex gap-4 font-mono text-sm">
+    <%= link_to "Privacy", privacy_policy_url, class: ComponentsHelper::SITE_LINK_CLASSES %>
+    <%= link_to "Terms", terms_of_service_url, class: ComponentsHelper::SITE_LINK_CLASSES %>
+    <%= link_to "Sign in", new_session_url, class: ComponentsHelper::SITE_LINK_CLASSES %>
+  </nav>
+</footer>
