@@ -1,13 +1,7 @@
 <%# locals: (account: nil) -%>
-<% product = Rails.configuration.x.product_name %>
-Connect to <%= product %>, where I keep my memory, so you remember what matters to me across conversations.
-
-1. Read <%= setup_url %> and follow it. It shows how to add the <%= product %> connector (<%= mcp_url %>) in the app you're running in, how to keep memory on in every conversation, and how to check that it works.
-2. Then read <%= guide_url %> and follow it from now on. It says when to search memory, what to save and how to cite it.
-<% if account %>
-3. Use my "<%= account.name %>" account in <%= product %>. <%= account.personal? ? "It's my personal account: only I can see it." : "It's a team account: everyone in it can see what's saved there." %> If it's empty, help me start it as the setup page describes.
-<% else %>
-3. If my memory is empty, help me start it as the setup page describes.
-<% end %>
-
-If you can't open those links, tell me, and walk me through adding a custom MCP connector with the URL <%= mcp_url %>.
+<% product = Rails.configuration.x.product_name -%>
+<% if account -%>
+Read <%= setup_url %> and follow it now to connect <%= product %> and start my "<%= account.name %>" memory, which is <%= account.personal? ? "just for me" : "shared with everyone in #{account.name}" %>.
+<% else -%>
+Read <%= setup_url %> and follow it now to connect <%= product %>, where I keep my memory.
+<% end -%>

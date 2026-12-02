@@ -11,9 +11,8 @@ class Accounts::SettingsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_inertia_component "accounts/settings"
-    assert_match(/#{Regexp.escape(setup_url)}.*#{Regexp.escape(mcp_url)}/m,
-      inertia.props[:prompt][:text]
-    )
+    assert_includes inertia.props[:setup][:prompt], setup_url
+    assert_equal mcp_url, inertia.props[:setup][:mcp_url]
     assert_inertia_props download_path: account_download_path(@account)
   end
 

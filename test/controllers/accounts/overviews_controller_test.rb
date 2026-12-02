@@ -41,7 +41,6 @@ class Accounts::OverviewsControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ "New person from the conversation", "secret: Looks like a credential" ],
       changes.drop(1).map { |change| change[:reason] }.sort
     assert_equal Memory::Change::ACTIVITY_DAYS, inertia.props[:daily_counts].size
-    assert_equal mcp_url, inertia.props[:prompt][:mcp_url]
     assert_equal Turbo::StreamsChannel.signed_stream_name([ @account, :memory ]),
       inertia.props[:shell][:account][:live_stream]
   end
@@ -54,7 +53,25 @@ class Accounts::OverviewsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_inertia_component "accounts/onboarding"
     assert_no_inertia_prop :stats
-    assert_match(/Analytical Engine.*team account/m, inertia.props[:prompt][:text])
+    setup = inertia.props[:setup]
+    assert_match(/#{Regexp.escape(setup_url)}.*"Analytical Engine".*shared with everyone/,
+      setup[:prompt]
+    )
+    assert_not setup[:connected]
+    assert_includes setup[:claude_code_command], "claude mcp add --transport http memory #{mcp_url}"
+    cursor_query = URI.decode_www_form(URI(setup[:cursor_install_url]).query).to_h
+    config = JSON.parse(Base64.decode64(cursor_query.fetch("config")))
+    assert_equal({ "url" => mcp_url }, config)
+  end
+
+  test "onboarding names the assistant once it has connected" do
+    accounts(:analytical_engine).update!(onboarded_at: nil)
+    users(:ada).connect_assistant("ChatGPT")
+
+    get account_root_path(accounts(:analytical_engine))
+
+    assert inertia.props[:setup][:connected]
+    assert_equal "ChatGPT", inertia.props[:setup][:assistant_name]
   end
 
   test "a personal account's prompt says the memory is just for the person" do
@@ -63,7 +80,7 @@ class Accounts::OverviewsControllerTest < ActionDispatch::IntegrationTest
 
     get account_root_path(accounts(:grace_personal))
 
-    assert_match "personal account", inertia.props[:prompt][:text]
+    assert_match "just for me", inertia.props[:setup][:prompt]
   end
 
   test "the dashboard reads its counts from the account instead of counting pages and sources" do

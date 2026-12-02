@@ -3,7 +3,6 @@ import { ArrowRight, Plus } from "lucide-react";
 import { Fragment } from "react";
 import { ActivityChart } from "@/components/app/activity-chart";
 import { ChangeItem } from "@/components/app/change-item";
-import { CopyPromptCard } from "@/components/app/copy-prompt-card";
 import { PageBody, PageHeader } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,7 +18,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 import { ItemGroup, ItemSeparator } from "@/components/ui/item";
 import { AppLayout } from "@/layouts/app-layout";
 import { cn } from "@/lib/utils";
-import type { AccountShell, Change, Prompt, SharedProps } from "@/types";
+import type { AccountShell, Change, SharedProps } from "@/types";
 
 interface Props extends SharedProps {
   stats: { pages: number; sources: number; merged: number; maintained_ago: string | null };
@@ -27,7 +26,6 @@ interface Props extends SharedProps {
   activity_days: number;
   daily_counts: { date: string; label: string; count: number }[];
   recent_changes: Change[];
-  prompt: Prompt;
 }
 
 const number = new Intl.NumberFormat();
@@ -156,7 +154,19 @@ export default function Overview() {
           </CardContent>
         </Card>
 
-        <CopyPromptCard prompt={props.prompt} accountName={account.name} />
+        <Card>
+          <CardHeader>
+            <CardTitle>Connect another assistant</CardTitle>
+            <CardDescription className="col-start-1">
+              Use this memory from Claude, ChatGPT, Claude Code, Cursor and more.
+            </CardDescription>
+            <CardAction className="col-start-1 row-start-3 mt-2 justify-self-start sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:mt-0 sm:justify-self-end">
+              <Button variant="outline" asChild>
+                <Link href={account.paths.connect}>Connect</Link>
+              </Button>
+            </CardAction>
+          </CardHeader>
+        </Card>
       </PageBody>
     </AppLayout>
   );

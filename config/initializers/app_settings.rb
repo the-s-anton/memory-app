@@ -30,3 +30,10 @@ Rails.application.config.x.subprocessors = [
     url: "https://www.twilio.com/en-us/legal/privacy"
   }
 ].freeze
+
+# Where each assistant adds a connector; the onboarding page and /setup.md link here.
+Rails.application.config.x.assistant_links = {
+  claude_connectors: "https://claude.ai/customize/connectors",
+  chatgpt_plugins: "https://chatgpt.com/plugins",
+  cursor_install: "cursor://anysphere.cursor-deeplink/mcp/install"
+}.freeze

@@ -10,25 +10,28 @@ You are an AI assistant, and the person you're talking with wants you to use <%=
 
 ## 1. Add the connector
 
-Work out which app you're running in and give the person only the steps for that app. If its menus differ from these, follow the current ones; the URL and the sign-in are what matter.
+If you can already call `memories_index`, the connector is in place: skip to step 2.
+
+Otherwise work out which app you're running in and give the person only the steps for that app, one at a time, in plain words. Many people doing this aren't technical: say exactly what to click, and wait for them to finish each step. If the app's menus differ from these, follow the current ones; the URL and the sign-in are what matter.
 
 ### Claude (claude.ai, desktop and mobile apps)
 
-1. Open Settings, then Connectors, and choose "Add custom connector".
-2. Name it "<%= product %>" and paste <%= mcp_url %> as the URL. Leave the advanced settings empty.
-3. Choose Add, then Connect, and sign in with the email they use for <%= product %>.
-4. In a new chat, turn <%= product %> on in the tools menu if it isn't on already.
+1. Open <%= Rails.configuration.x.assistant_links.fetch(:claude_connectors) %> in a browser (or Customize, then Connectors).
+2. Choose Add, then "Add custom connector".
+3. Name it "<%= product %>", paste <%= mcp_url %> as the URL, and choose Add.
+4. Choose Connect and sign in with the email they use for <%= product %>. The connector then works in the desktop and mobile apps too.
+5. Start a new chat and say "I connected <%= product %>" so you can carry on from step 2.
 
-On a Team or Enterprise plan, an owner may first need to add the connector for the organization.
+The Free plan allows one custom connector. On a Team or Enterprise plan, an owner adds it first under Organization settings, then Connectors.
 
 ### ChatGPT
 
-1. Open Settings, then Apps (also called Connectors), then Advanced settings, and turn on Developer mode.
-2. Go back and choose Create. Name it "<%= product %>", paste <%= mcp_url %> as the MCP server URL, and choose OAuth for authentication.
-3. Confirm that they trust the app, choose Create, and sign in with their email.
-4. In a new chat, add <%= product %> from the tools menu.
+1. Open <%= Rails.configuration.x.assistant_links.fetch(:chatgpt_plugins) %> in a browser.
+2. Choose the plus button, then "Add custom MCP server".
+3. Paste <%= mcp_url %> as the server URL, choose OAuth, accept the warning and create it.
+4. Install it, sign in with their email, and type @<%= product %> in a new chat to use it.
 
-On a Business or Enterprise workspace, an admin may first need to allow custom apps.
+Custom MCP servers depend on the ChatGPT plan and, at work, on the workspace admin. If the option is missing, tell them that and suggest Claude instead.
 
 ### Claude Code
 

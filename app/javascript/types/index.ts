@@ -96,10 +96,20 @@ export interface Filter {
   count?: number;
 }
 
-export interface Prompt {
-  text: string;
+export interface AssistantSetup {
+  prompt: string;
+  product_name: string;
+  email_address: string;
+  connected: boolean;
+  assistant_name: string | null;
   mcp_url: string;
   account_mcp_url: string;
+  claude_connectors_url: string;
+  chatgpt_plugins_url: string;
+  cursor_install_url: string;
+  claude_code_command: string;
+  codex_command: string;
+  json_config: string;
 }
 
 export interface Breadcrumb {

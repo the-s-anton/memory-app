@@ -35,7 +35,12 @@ module McpEndpoint
   private
   def authenticate_token
     @memberships = reachable_memberships.to_a if doorkeeper_token&.accessible?
-    challenge if @memberships.blank?
+    if @memberships.blank?
+      challenge
+    else
+      user = User.find(doorkeeper_token.resource_owner_id)
+      user.connect_assistant(doorkeeper_token.application.name)
+    end
   end
 
   def challenge

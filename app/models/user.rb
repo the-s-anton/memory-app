@@ -15,6 +15,19 @@ class User < ApplicationRecord
     accounts.personal.sole
   end
 
+  def assistant_connected?
+    assistant_connected_at.present?
+  end
+
+  # Called on the first MCP request from any of this person's assistants. Their onboarding pages
+  # are watching, so every account they belong to refreshes to show the connection.
+  def connect_assistant(name)
+    return if assistant_connected?
+
+    update!(assistant_connected_at: Time.current, assistant_name: name)
+    accounts.each(&:refresh_open_pages)
+  end
+
   def build_owned_account(attributes)
     Account.new(attributes).tap { |account| account.memberships.build(user: self, role: :owner) }
   end

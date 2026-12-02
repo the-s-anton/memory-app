@@ -39,6 +39,21 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
+  test "the first call marks the person connected, names the assistant and refreshes their pages" do
+    assert_turbo_stream_broadcasts([ @personal, :memory ]) do
+      assert_turbo_stream_broadcasts([ @work, :memory ]) do
+        mcp_call(nil, @token, "tools/list")
+        perform_enqueued_jobs
+      end
+    end
+    assert @user.reload.assistant_connected?
+    assert_equal "Claude", @user.assistant_name
+
+    assert_no_changes -> { @user.reload.assistant_connected_at } do
+      travel 1.minute { mcp_call(nil, @token, "tools/list") }
+    end
+  end
+
   test "initialize names every account the connection reaches" do
     body = mcp_call(nil, @token, "initialize",
       { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } }

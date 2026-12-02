@@ -1,14 +1,14 @@
 import { usePage } from "@inertiajs/react";
 import { Download } from "lucide-react";
-import { CopyPromptCard } from "@/components/app/copy-prompt-card";
+import { ConnectAssistant } from "@/components/app/connect-assistant";
 import { PageBody, PageHeader } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { AppLayout } from "@/layouts/app-layout";
-import type { AccountShell, Prompt, SharedProps } from "@/types";
+import type { AccountShell, AssistantSetup, SharedProps } from "@/types";
 
 interface Props extends SharedProps {
-  prompt: Prompt;
+  setup: AssistantSetup;
   download_path: string;
 }
 
@@ -23,7 +23,7 @@ export default function Settings() {
           title="Settings"
           description={`How assistants reach ${account.name}, and how to take its pages with you.`}
         />
-        <CopyPromptCard prompt={props.prompt} accountName={account.name} />
+        <ConnectAssistant setup={props.setup} accountName={account.name} />
         <Card id="export">
           <CardHeader>
             <CardTitle>Download all pages</CardTitle>

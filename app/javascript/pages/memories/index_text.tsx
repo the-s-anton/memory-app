@@ -1,6 +1,5 @@
 import { usePage } from "@inertiajs/react";
 import { Check, Copy, ListTree } from "lucide-react";
-import { CopyPromptCard } from "@/components/app/copy-prompt-card";
 import { PageBody, PageHeader } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,10 +20,9 @@ import {
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useCopy } from "@/hooks/use-copy";
 import { AppLayout } from "@/layouts/app-layout";
-import type { AccountShell, Prompt, SharedProps } from "@/types";
+import type { AccountShell, SharedProps } from "@/types";
 
 interface Props extends SharedProps {
-  prompt: Prompt;
   index: string;
   limit: number;
 }
@@ -78,7 +76,6 @@ export default function MemoryIndexText() {
             </EmptyHeader>
           </Empty>
         )}
-        <CopyPromptCard prompt={props.prompt} accountName={account.name} />
       </PageBody>
     </AppLayout>
   );
