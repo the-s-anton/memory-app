@@ -111,16 +111,7 @@ export function ConnectAssistant({
           >
             <Instructions choice={choice} setup={setup} accountName={accountName} />
           </Step>
-          {choice !== "claude-code" && choice !== "codex" && (
-            <Step number={3} title="Keep it on in every chat">
-              <KeepItOn choice={choice} setup={setup} />
-            </Step>
-          )}
-          <Step
-            number={choice === "claude-code" || choice === "codex" ? 3 : 4}
-            title="Start your memory"
-            last
-          >
+          <Step number={3} title="Start your memory" last>
             <StarterPrompt prompt={setup.prompt} />
           </Step>
         </ol>
@@ -301,63 +292,6 @@ function Instructions({
   }
 }
 
-// Standing instructions: the connector makes the tools available, these make the assistant use
-// them in every new chat. Chat apps can't change their own settings, so the person pastes them.
-function KeepItOn({ choice, setup }: { choice: AssistantId; setup: AssistantSetup }) {
-  const where = (() => {
-    switch (choice) {
-      case "claude":
-        return (
-          <>
-            <OpenButton href={setup.claude_settings_url}>Open Claude settings</OpenButton>
-            <p className="text-sm text-muted-foreground">
-              Paste this into the instructions field, called{" "}
-              <B>What personal preferences should Claude consider in responses?</B> on some layouts,
-              and save. It applies in the desktop and phone apps too.
-            </p>
-          </>
-        );
-      case "chatgpt":
-        return (
-          <>
-            <OpenButton href={setup.chatgpt_personalization_url}>
-              Open ChatGPT personalization
-            </OpenButton>
-            <p className="text-sm text-muted-foreground">
-              Under <B>Custom instructions</B>, paste this into{" "}
-              <B>Anything else ChatGPT should know about you?</B> and save.
-            </p>
-          </>
-        );
-      case "cursor":
-        return (
-          <p className="text-sm text-muted-foreground">
-            Open <B>Cursor Settings</B>, then <B>Rules</B>, and paste this into <B>User Rules</B>.
-          </p>
-        );
-      default:
-        return (
-          <p className="text-sm text-muted-foreground">
-            Paste this into your assistant's custom or system instructions.
-          </p>
-        );
-    }
-  })();
-
-  return (
-    <>
-      {where}
-      <CopyText
-        id="standing-instructions"
-        label="Instructions for your assistant"
-        value={setup.standing_instructions}
-        rows={5}
-      />
-      <Note>Without this, your assistant only uses {setup.product_name} when you ask it to.</Note>
-    </>
-  );
-}
-
 function CopyText({
   id,
   label,
@@ -401,8 +335,8 @@ function StarterPrompt({ prompt }: { prompt: string }) {
   return (
     <>
       <p className="text-sm text-muted-foreground">
-        Open a new chat and paste this. Your assistant asks what the memory is for, then saves your
-        first pages here.
+        Open a new chat and paste this. Your assistant finishes the setup, keeps memory on in every
+        chat, and saves your first pages here.
       </p>
       <Label htmlFor="assistant-prompt" className="sr-only">
         Prompt for your assistant

@@ -73,30 +73,28 @@ Add a remote (Streamable HTTP) server and sign in when the client asks. For clie
 
 ## 2. Keep memory on in every conversation
 
-A connector makes the tools available; it doesn't make you use them. Add this block to the person's standing instructions so every future conversation starts with it:
+Connecting makes <%= product %> available; it doesn't make you use it. Do the part for the app you're running in, and nothing else:
+
+- **Claude Code with the plugin:** nothing to do, the plugin reminds you with every message.
+- **Claude Code without the plugin, and Codex:** add the line below to `~/.claude/CLAUDE.md` (Claude Code) or `~/.codex/AGENTS.md` (Codex) between `<!-- <%= server %>:begin -->` and `<!-- <%= server %>:end -->` lines, replacing an earlier copy instead of adding a second. Then add the hook below, which repeats the rule beside every message the person sends.
+- **Claude (website, desktop and phone apps):** you can't change your own settings. Give the person the line below in a code block and ask them to paste it at <%= Rails.configuration.x.assistant_links.fetch(:claude_settings) %> into the instructions field ("What personal preferences should Claude consider in responses?" on some layouts) and save. It applies in every Claude app.
+- **ChatGPT:** the same, at <%= Rails.configuration.x.assistant_links.fetch(:chatgpt_personalization) %>: Custom instructions, "Anything else ChatGPT should know about you?", then save.
+- **Cursor:** the same, in Cursor Settings, then Rules, then User Rules.
+
+Keep that to one short message: the line, where it goes, and the link.
 
 ```text
 <%= render(partial: "assistants/standing_instructions", formats: :text).strip %>
 ```
 
-Where it goes:
-
-- Claude: Settings, then the instructions field ("What personal preferences should Claude consider in responses?" in older layouts). In a Claude project, the project instructions work too.
-- ChatGPT: Settings, then Personalization, then Custom instructions.
-- Cursor: Cursor Settings, then Rules, then User Rules.
-- Claude Code with the plugin: nothing to add, the plugin does this.
-- Claude Code without the plugin: `~/.claude/CLAUDE.md`. Codex: `~/.codex/AGENTS.md`. Ask first, then add it yourself between `<!-- <%= server %>:begin -->` and `<!-- <%= server %>:end -->` lines, replacing an earlier copy between those lines instead of adding a second one.
-
-In a chat app you can't change settings, so show the block and say exactly where to paste it.
-
-Standing instructions are read once, at the start; a reminder beside each message is what actually gets memory used. Coding agents that run hooks should also get this hook, which prints one line before every message the person sends:
+The hook, for Claude Code without the plugin and for Codex:
 
 ```json
 <%= JSON.pretty_generate(hooks: { UserPromptSubmit: [ { hooks: [ { type: "command", command: rule_command, timeout: 5 } ] } ] }) %>
 ```
 
 - Codex: merge it into `~/.codex/hooks.json` (create the file if it's missing), keeping any hooks already there. Codex runs a new hook only once it's trusted, so ask the person to type `/hooks` in Codex and trust it.
-- Claude Code without the plugin: merge the same `UserPromptSubmit` entry into the `hooks` of `~/.claude/settings.json`.
+- Claude Code: merge the same `UserPromptSubmit` entry into the `hooks` of `~/.claude/settings.json`.
 - Replace an earlier <%= product %> hook (its command prints a line starting "<%= product %>:") instead of adding a second one. Ask before changing either file.
 
 ## 3. Learn how to use it

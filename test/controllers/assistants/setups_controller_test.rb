@@ -47,4 +47,13 @@ class Assistants::SetupsControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "~/.codex/hooks.json"
     assert_includes response.body, "/hooks"
   end
+
+  test "chat apps get one line to paste and the exact settings page, from the one prompt" do
+    get setup_url
+
+    links = Rails.configuration.x.assistant_links
+    assert_includes response.body, links.fetch(:claude_settings)
+    assert_includes response.body, links.fetch(:chatgpt_personalization)
+    assert_includes response.body, "I keep my memory in Memory."
+  end
 end

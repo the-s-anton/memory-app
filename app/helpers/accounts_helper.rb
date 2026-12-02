@@ -82,7 +82,7 @@ module AccountsHelper
   end
 
   # How a person connects an assistant: the starter prompt, each app's one-step command or link,
-  # the standing instructions that keep memory on, and whether an assistant has connected yet.
+  # and whether an assistant has connected yet.
   def setup_props(account)
     links = Rails.configuration.x.assistant_links
     server = Rails.configuration.x.product_name.parameterize
@@ -96,13 +96,8 @@ module AccountsHelper
         assistant_name: user.assistant_name,
         mcp_url: mcp_url,
         account_mcp_url: account_mcp_url(account),
-        standing_instructions: render(partial: "assistants/standing_instructions",
-          formats: :text
-        ).strip,
         claude_connectors_url: links.fetch(:claude_connectors),
-        claude_settings_url: links.fetch(:claude_settings),
         chatgpt_plugins_url: links.fetch(:chatgpt_plugins),
-        chatgpt_personalization_url: links.fetch(:chatgpt_personalization),
         cursor_install_url: "#{links.fetch(:cursor_install)}?" + {
           name: server, config: Base64.strict_encode64({ url: mcp_url }.to_json)
         }.to_query,
