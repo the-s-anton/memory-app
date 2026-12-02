@@ -8,8 +8,13 @@ module Memory::Markdown
   FACTS_HEADING = "Facts"
   TIMELINE_HEADING = "Timeline"
   RELATIONS_HEADING = "Relations"
-  # Keeps every page small enough to read, embed and diff line by line in the history view.
+  # Keeps every page small enough to read, embed and diff line by line in the history view. The
+  # timeline doesn't count: it only grows, so it has a limit of its own (PAGE_LENGTH_LIMIT), and
+  # writers and assistants see only its newest lines.
   BODY_LENGTH_LIMIT = 20_000
+  PAGE_LENGTH_LIMIT = 100_000
+  # The Timeline section: its heading up to the next heading of the same or a higher level.
+  TIMELINE_SECTION = /^\#{2}[ \t]+#{TIMELINE_HEADING}[ \t]*\r?\n.*?(?=^\#{1,2}[ \t]|\z)/m
   SUMMARY_LENGTH = 160
   # A sentence ends at . ! or ? before the end or a space, except after a common abbreviation
   # ("Acme Inc. is", "Dr. Rao"), after an initial ("P. Raman") or before a lowercase word.
@@ -30,8 +35,8 @@ module Memory::Markdown
   MARKDOWN
 
   included do
-    validates :body, length: { maximum: BODY_LENGTH_LIMIT }
-    validate :frontmatter_must_parse
+    validates :body, length: { maximum: PAGE_LENGTH_LIMIT }
+    validate :frontmatter_must_parse, :content_within_limit
 
     before_validation :copy_frontmatter, if: :body_changed?
     before_validation :assign_slug, on: :create
@@ -93,6 +98,23 @@ module Memory::Markdown
       end
     end
 
+    def without_timeline(markdown)
+      markdown.sub(TIMELINE_SECTION, "")
+    end
+
+    # The Markdown with its Timeline section holding these lines (and a closing note), added at
+    # the end when the page has none.
+    def with_timeline(markdown, lines, note: nil)
+      section = [ "## #{TIMELINE_HEADING}", *lines, *note ].join("\n")
+      if markdown.match?(TIMELINE_SECTION)
+        markdown.sub(TIMELINE_SECTION) { "#{section}#{it[/\n*\z/]}" }
+      elsif lines.any?
+        "#{markdown.chomp}\n\n#{section}\n"
+      else
+        markdown
+      end
+    end
+
     # The list lines under the named `##` sections, such as every Facts and Timeline line.
     def list_items_under(markdown, *headings)
       section = nil
@@ -116,7 +138,32 @@ module Memory::Markdown
     self.class.list_items_under(body.to_s, TIMELINE_HEADING)
   end
 
+  # The page with only its newest timeline lines (timelines are newest first) and a note saying
+  # how many earlier ones it holds, for readers that can't take a long page whole.
+  def with_recent_timeline(limit)
+    lines = timeline_lines
+    return body if lines.size <= limit
+
+    self.class.with_timeline(body, lines.first(limit),
+      note: "(#{lines.size - limit} earlier timeline lines not shown)"
+    )
+  end
+
+  # The new Markdown for this page with every earlier timeline line kept under its new ones, so
+  # a writer can leave out lines it was never shown.
+  def keeping_timeline(markdown)
+    earlier = timeline_lines
+    added = self.class.list_items_under(markdown, TIMELINE_HEADING) - earlier
+    self.class.with_timeline(markdown, added + earlier)
+  end
+
   private
+  def content_within_limit
+    if self.class.without_timeline(body.to_s).length > BODY_LENGTH_LIMIT
+      errors.add(:body, :too_long, count: BODY_LENGTH_LIMIT)
+    end
+  end
+
   def frontmatter_must_parse
     errors.add(:body, "has frontmatter that isn't valid YAML") if frontmatter.nil?
   end

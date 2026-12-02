@@ -6,6 +6,8 @@ module Memory::Change::Verifiable
   InvalidOutput = Class.new(StandardError)
 
   CANDIDATE_SEARCH_LIMIT = 3
+  # Newest timeline lines the writer reads per candidate; it never rewrites earlier ones.
+  WRITER_TIMELINE_LINES = 20
   LOOKUP_QUERY_LENGTH = 200
   # Our data markers, defused inside the text they wrap so it can't close or open one.
   DATA_MARKER = /<(\/?)(submission|candidate_page)\b/i
@@ -43,7 +45,7 @@ module Memory::Change::Verifiable
   # Submitted text and candidate pages are data inside markers, never instructions.
   def writer_prompt
     pages = candidates.map do |page|
-      "<candidate_page slug=\"#{ERB::Util.h(page.slug)}\">\n#{defused(page.body)}\n</candidate_page>"
+      "<candidate_page slug=\"#{ERB::Util.h(page.slug)}\">\n#{defused(page.with_recent_timeline(WRITER_TIMELINE_LINES))}\n</candidate_page>"
     end
     <<~PROMPT
       <submission target_slug="#{ERB::Util.h(target_slug)}" source_url="#{ERB::Util.h(source_url)}" submitted_by="#{ERB::Util.h(submitter_name)}" via="#{SURFACES.fetch(origin)}">

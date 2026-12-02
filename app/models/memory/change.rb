@@ -129,11 +129,12 @@ class Memory::Change < ApplicationRecord
     if decision.confidence && decision.confidence < MINIMUM_CONFIDENCE
       return reject(:low_confidence, decision.reason)
     end
-    if (violation = self.class.violation_in(decision.markdown))
+    page = page_for(decision)
+    markdown = written_markdown(page, decision)
+    if (violation = self.class.violation_in(markdown))
       raise InvalidOutput, violation.to_s
     end
 
-    page = page_for(decision)
     seen_digest = page.content_digest
     transaction do
       lock!
@@ -143,7 +144,7 @@ class Memory::Change < ApplicationRecord
         page.lock!
         raise StalePage, "#{page.slug} changed meanwhile" if page.content_digest != seen_digest
       end
-      page.update!(body: decision.markdown, applying_change: self)
+      page.update!(body: markdown, applying_change: self)
       archive_superseded_notes(page)
       update!(status: :applied, memory: page, kind: decision.kind, decision_reason: decision.reason,
         confidence: decision.confidence, model: decision.model
@@ -162,10 +163,15 @@ class Memory::Change < ApplicationRecord
     page = candidates.find { |memory| memory.slug == decision.target_slug }
     raise InvalidOutput, "#{decision.target_slug.inspect} isn't a candidate page" unless page
 
-    dropped = page.timeline_lines - Memory.list_items_under(decision.markdown, Memory::TIMELINE_HEADING)
-    raise InvalidOutput, "The new page drops timeline lines: #{dropped.first.strip}" if dropped.any?
-
     page
+  end
+
+  # The writer saw only the newest timeline lines, so the page keeps every earlier one itself.
+  # People and maintenance submit the whole page as it should be.
+  def written_markdown(page, decision)
+    return decision.markdown if pre_decided? || page.new_record?
+
+    page.keeping_timeline(decision.markdown)
   end
 
   # A decision note that supersedes an older one retires it, recorded as its own change;

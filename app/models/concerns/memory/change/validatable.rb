@@ -36,9 +36,10 @@ module Memory::Change::Validatable
     # The rules a submission the writer will rewrite must already meet: size and no secrets. Its
     # shape (frontmatter keys, sources, relations) is the writer's job, checked on what it returns.
     def submission_violation_in(markdown)
-      if markdown.length > Memory::BODY_LENGTH_LIMIT
+      if Memory.without_timeline(markdown).length > Memory::BODY_LENGTH_LIMIT ||
+          markdown.length > Memory::PAGE_LENGTH_LIMIT
         return violation(:too_large,
-          "Pages are limited to #{Memory::BODY_LENGTH_LIMIT} characters"
+          "Pages are limited to #{Memory::BODY_LENGTH_LIMIT} characters besides their timeline"
         )
       end
 

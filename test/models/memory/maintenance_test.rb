@@ -176,15 +176,26 @@ class Memory::MaintenanceTest < ActiveSupport::TestCase
     assert_empty @account.memory_changes.maintenance
   end
 
+  test "a merge keeps both pages' timeline lines, newest first, even ones the model left out" do
+    cto, _chef = create_janes(fact: EMAIL_FACT)
+    stub_merge(same_subject: true, confidence: 0.95,
+      merged_markdown: MERGED_JANE.sub(/^- \*\*2026-11-01.*\n/, "")
+    )
+
+    maintain
+
+    assert_equal [
+      "- **2026-11-20** | Opened a bakery [Source: Ada, 2026-11-20]",
+      "- **2026-11-01** | Met at the Rails meetup [Source: Ada, 2026-11-01]"
+    ], cto.reload.timeline_lines
+  end
+
   test "invalid model output changes nothing" do
     cto, chef = create_janes(fact: EMAIL_FACT)
 
     [
       "not json",
       { same_subject: "yes", confidence: 0.9, merged_markdown: MERGED_JANE, reason: "r" }.to_json,
-      merge_json(same_subject: true, confidence: 0.95,
-        merged_markdown: MERGED_JANE.sub(/^- \*\*2026-11-01.*\n/, "")
-      ),
       merge_json(same_subject: true, confidence: 0.95,
         merged_markdown: MERGED_JANE.sub(" [Source: Ada, 2026-11-25]", "")
       ),
@@ -266,7 +277,7 @@ class Memory::MaintenanceTest < ActiveSupport::TestCase
 
   test "a related link that can't be written is not remembered as decided" do
     cto, chef = create_janes
-    padding = "x" * (Memory::BODY_LENGTH_LIMIT - chef.body.length - 5)
+    padding = "x" * (Memory::BODY_LENGTH_LIMIT - Memory.without_timeline(chef.body).length - 5)
     chef.update_columns(body: chef.body.sub("Jane is a pastry chef",
       "#{padding} Jane is a pastry chef"
     )

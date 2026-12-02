@@ -104,15 +104,19 @@ class Memory::ChangeTest < ActiveSupport::TestCase
     assert_match "CTO at Acme [Source: Ada, 2026-11-01]", @jane.versions.sole.body
   end
 
-  test "an edit that drops timeline lines is rejected as invalid output" do
-    edited = JANE.sub(/^- \*\*2026-11-01\*\*.*\n/, "")
-    stub_decision("edit", "jane-doe", edited, "Tidied the timeline")
+  test "an edit that leaves out earlier timeline lines keeps them under the new ones" do
+    edited = JANE.sub(/^- \*\*2026-11-01\*\*.*\n/,
+      "- **2026-11-30** | Promoted to CEO [Source: Ada, 2026-11-30]\n"
+    )
+    stub_decision("edit", "jane-doe", edited, "Jane was promoted")
 
-    change = submit(about_jane("Jane's timeline is wrong [Source: Ada, 2026-11-30]"))
+    change = submit(about_jane("Jane is now CEO [Source: Ada, 2026-11-30]"))
 
-    assert change.rejected?
-    assert_match(/\Ainvalid_output: .*timeline/, change.decision_reason)
-    assert_equal JANE, @jane.reload.body
+    assert change.applied?
+    assert_equal [
+      "- **2026-11-30** | Promoted to CEO [Source: Ada, 2026-11-30]",
+      "- **2026-11-01** | Met at the Rails meetup [Source: Ada, 2026-11-01]"
+    ], @jane.reload.timeline_lines
   end
 
   test "a new decision note that supersedes an old one archives the old note" do

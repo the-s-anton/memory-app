@@ -99,6 +99,21 @@ class McpControllerTest < ActionDispatch::IntegrationTest
       "acme-deal · project · Acme deal · Analytical Engine"
   end
 
+  test "memories_get shows a long timeline's newest lines unless asked for all of them" do
+    lines = Array.new(60) { |n| "- **2026-01-01** | Event #{n} [Source: Ada, 2026-01-01]" }
+    @work.memories.create!(creator: @work_membership,
+      body: "---\ntitle: Orbit\nkind: project\n---\nOrbit ships.\n\n## Timeline\n" +
+        lines.join("\n")
+    )
+
+    short = call_tool(nil, @token, "memories_get", { slug: "orbit" })["result"]
+    full = call_tool(nil, @token, "memories_get", { slug: "orbit", full_timeline: true })["result"]
+
+    assert_includes short.dig("content", 0, "text"), "10 earlier timeline lines not shown"
+    assert_not_includes short.dig("structuredContent", "markdown"), "Event 59 "
+    assert_includes full.dig("structuredContent", "markdown"), "Event 59 "
+  end
+
   test "memories_get asks for the account when two accounts hold the slug" do
     @work.memories.create!(creator: @work_membership,
       body: "---\ntitle: Acme\nkind: company\n---\nAcme is our client.\n"

@@ -3,12 +3,15 @@
 module Memory::Mergeable
   extend ActiveSupport::Concern
 
+  DATE = /\d{4}-\d{2}-\d{2}/
+
   included do
     scope :merged, -> { where.not(merged_into_id: nil) }
   end
 
   class_methods do
-    # The frontmatter keeps the survivor's title and kind and gains every name of both pages.
+    # The frontmatter keeps the survivor's title and kind and gains every name of both pages; the
+    # timeline keeps every line of both, so the merge model can't drop one.
     def merged_markdown(markdown, survivor:, duplicate:)
       names = [
         *survivor.aliases,
@@ -19,7 +22,21 @@ module Memory::Mergeable
       aliases = names.map(&:strip).compact_blank.uniq(&:downcase)
         .reject { |name| name.casecmp?(survivor.title) }
 
-      with_frontmatter(markdown, title: survivor.title, kind: survivor.kind, aliases: aliases)
+      merged = with_frontmatter(markdown, title: survivor.title, kind: survivor.kind,
+        aliases: aliases
+      )
+      with_timeline(merged, newest_first([ markdown, survivor.body, duplicate.body ].flat_map do
+        list_items_under(it, Memory::TIMELINE_HEADING)
+      end.uniq
+                                        )
+      )
+    end
+
+    # Timeline lines by their date, newest first; undated lines last, each keeping its order.
+    def newest_first(lines)
+      lines.each_with_index.sort_by do |line, index|
+        [ line[DATE].to_s, -index ]
+      end.reverse.map(&:first)
     end
   end
 

@@ -1,6 +1,10 @@
 class Memories::GetTool < ApplicationTool
+  # Newest timeline lines shown unless the caller asks for the whole timeline.
+  TIMELINE_LINES = 50
+
   description <<~TEXT.squish
     One memory page by slug: its full Markdown, outgoing links, backlinks and when it last changed.
+    A long timeline shows its newest #{TIMELINE_LINES} lines; pass `full_timeline` for all of them.
     Cite pages by slug when you use them.
   TEXT
   input_schema(
@@ -8,6 +12,10 @@ class Memories::GetTool < ApplicationTool
       slug: {
         type: "string",
         description: "The page's slug, as the index or search shows it"
+      },
+      full_timeline: {
+        type: "boolean",
+        description: "Every timeline line, for questions about the page's whole history"
       },
       account: {
         type: "string",
@@ -20,7 +28,7 @@ class Memories::GetTool < ApplicationTool
 
   class << self
     private
-    def respond(memberships:, url_options:, slug:, **)
+    def respond(memberships:, url_options:, slug:, full_timeline: false, **)
       memories = Memory.where(account_id: memberships.map(&:account_id), slug: slug).to_a
 
       if memories.empty?
@@ -37,12 +45,12 @@ class Memories::GetTool < ApplicationTool
         account = memberships.find do |membership|
           membership.account_id == memory.account_id
         end.account
-        fields = page_fields(memory, account, url_options)
+        fields = page_fields(memory, account, url_options, full_timeline)
         reply(page_text(memory, fields), fields)
       end
     end
 
-    def page_fields(memory, account, url_options)
+    def page_fields(memory, account, url_options, full_timeline)
       {
         slug: memory.slug,
         kind: memory.kind,
@@ -52,7 +60,7 @@ class Memories::GetTool < ApplicationTool
         merged_into: memory.merged_into&.slug,
         url: page_url(memory, url_options),
         updated_at: memory.updated_at.iso8601,
-        markdown: memory.body,
+        markdown: full_timeline ? memory.body : memory.with_recent_timeline(TIMELINE_LINES),
         links: memory.links.order(:relation, :target_slug).map do |link|
           { relation: link.relation, slug: link.target_slug, resolved: link.target_id.present? }
         end,
@@ -72,7 +80,7 @@ class Memories::GetTool < ApplicationTool
         "#{memory.slug} · #{memory.kind} · #{memory.title} · #{fields.dig(:account, :name)} " \
           "(updated #{fields[:updated_at].first(10)})",
         ("Archived#{merged}." if memory.archived?),
-        wrap(:memory_page, memory.body, slug: memory.slug),
+        wrap(:memory_page, fields[:markdown], slug: memory.slug),
         ("Links: #{links.join(", ")}" if links.any?),
         ("Backlinks: #{backlinks.join(", ")}" if backlinks.any?)
       ].compact.join("\n\n")

@@ -34,7 +34,7 @@ class Account < ApplicationRecord
   end
 
   # Every page as its Markdown file, archived ones under archived/, built in memory: pages are
-  # capped at Memory::BODY_LENGTH_LIMIT, so even thousands of them stay small.
+  # capped at Memory::PAGE_LENGTH_LIMIT, so even thousands of them stay small.
   def memories_zip
     Zip::OutputStream.write_buffer do |zip|
       memories.select(:id, :slug, :status, :body).find_each do |memory|

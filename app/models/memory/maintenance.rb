@@ -127,7 +127,8 @@ class Memory::Maintenance
 
   def prompt_for(*pages)
     pages.map do |page|
-      body = page.body.gsub(DATA_MARKER, '&lt;\\1\\2')
+      body = page.with_recent_timeline(Memory::Change::WRITER_TIMELINE_LINES)
+        .gsub(DATA_MARKER, '&lt;\\1\\2')
       "<page slug=\"#{ERB::Util.h(page.slug)}\">\n#{body}\n</page>"
     end.join("\n\n")
   end

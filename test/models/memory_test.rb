@@ -117,6 +117,32 @@ class MemoryTest < ActiveSupport::TestCase
     assert_includes broken.tap(&:validate).errors[:body], "has frontmatter that isn't valid YAML"
   end
 
+  test "a long timeline may grow past the page limit, the rest of the page may not" do
+    timeline = "## Timeline\n" + Array.new(300) { |n|
+      "- **2026-01-01** | Event #{n} #{"x" * 80}\n"
+    }.join
+    long_timeline = build_memory(markdown(title: "Jane", text: "Jane is CTO.\n\n#{timeline}"))
+    long_text = build_memory(markdown(title: "Jane", text: "x" * Memory::BODY_LENGTH_LIMIT))
+
+    assert long_timeline.valid?
+    assert_includes long_text.tap(&:validate).errors[:body].join, "too long"
+  end
+
+  test "a page shows its newest timeline lines and says how many earlier ones it holds" do
+    lines = Array.new(30) { |n| "- **2026-01-01** | Event #{n}" }
+    memory = build_memory(markdown(title: "Jane",
+      text: "Jane is CTO.\n\n## Timeline\n#{lines.join("\n")}\n\n## Notes\nAfter."
+    )
+                         )
+
+    shown = memory.with_recent_timeline(10)
+
+    assert_equal lines.first(10), Memory.list_items_under(shown, Memory::TIMELINE_HEADING)
+    assert_includes shown, "20 earlier timeline lines"
+    assert_includes shown, "## Notes\nAfter."
+    assert_equal memory.body, memory.with_recent_timeline(30)
+  end
+
   private
   def markdown(title:, text:, kind: "note")
     "---\ntitle: #{title}\nkind: #{kind}\n---\n#{text}\n"
