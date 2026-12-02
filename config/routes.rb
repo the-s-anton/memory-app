@@ -80,6 +80,7 @@ Rails.application.routes.draw do
   scope module: :assistants, defaults: { format: :md }, format: false do
     resource :setup, path: "setup.md", only: :show
     resource :guide, path: "guide.md", only: :show
+    resource :skills_import, path: "skills.md", only: :show
   end
 
   get "up" => "rails/health#show", as: :rails_health_check

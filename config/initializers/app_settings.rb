@@ -51,3 +51,9 @@ Rails.application.config.x.skill_source_hosts = {
   web: "https://github.com",
   archive: "https://codeload.github.com"
 }.freeze
+
+# Public skills libraries an assistant can import a SKILL.md from by link (setup.md, skills.md).
+Rails.application.config.x.skill_libraries = {
+  anthropic: "https://github.com/anthropics/skills",
+  openai: "https://github.com/openai/skills"
+}.freeze

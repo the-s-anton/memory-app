@@ -1,8 +1,16 @@
 import { Link, usePage } from "@inertiajs/react";
+import { Check, Copy } from "lucide-react";
 import type { ReactNode } from "react";
 import { PageBody, PageHeader } from "@/components/app/page";
 import { Badge } from "@/components/ui/badge";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import {
   Item,
   ItemActions,
@@ -11,16 +19,18 @@ import {
   ItemGroup,
   ItemTitle,
 } from "@/components/ui/item";
+import { useCopy } from "@/hooks/use-copy";
 import { AppLayout } from "@/layouts/app-layout";
 import type { SharedProps, SkillItem } from "@/types";
 
 interface Props extends SharedProps {
   skills: SkillItem[];
   limit: number;
+  copy_prompt: string;
 }
 
 // The account's skills. Finding one by name is the sidebar search's job; assistants save and
-// import them over MCP.
+// import them over MCP, and the Copy prompt has an assistant bring over the skills it has.
 export default function SkillsIndex() {
   const { props } = usePage<Props>();
 
@@ -30,6 +40,11 @@ export default function SkillsIndex() {
         <PageHeader
           title="Skills"
           description="Steps your assistants follow for tasks like reviewing a pull request or preparing a sales call. Everyone in this account shares them; assistants load one only when a task needs it."
+          actions={
+            props.skills.length > 0 && (
+              <CopyPromptButton prompt={props.copy_prompt} variant="outline" />
+            )
+          }
         />
 
         <section aria-labelledby="account-skills" className="flex flex-col gap-3">
@@ -49,10 +64,14 @@ export default function SkillsIndex() {
               <EmptyHeader>
                 <EmptyTitle>No skills yet</EmptyTitle>
                 <EmptyDescription>
-                  Ask your assistant to save the steps it just followed as a skill, or to import one
-                  from a link, such as a SKILL.md from Anthropic's or OpenAI's skills library.
+                  Copy a prompt for your assistant, and it brings over the skills it already uses.
+                  You can also ask it to save the steps it just followed, or to import a skill from
+                  a link.
                 </EmptyDescription>
               </EmptyHeader>
+              <EmptyContent>
+                <CopyPromptButton prompt={props.copy_prompt} />
+              </EmptyContent>
             </Empty>
           )}
         </section>
@@ -93,5 +112,22 @@ function SkillRow({ skill }: { skill: SkillItem }) {
         </ItemActions>
       </Link>
     </Item>
+  );
+}
+
+function CopyPromptButton({
+  prompt,
+  variant = "default",
+}: {
+  prompt: string;
+  variant?: "default" | "outline";
+}) {
+  const [copied, copy] = useCopy();
+
+  return (
+    <Button variant={variant} onClick={() => copy(prompt)} title={prompt}>
+      {copied ? <Check /> : <Copy />}
+      {copied ? "Copied" : "Copy prompt"}
+    </Button>
   );
 }

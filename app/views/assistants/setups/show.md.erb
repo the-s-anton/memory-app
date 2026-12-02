@@ -103,3 +103,14 @@ Then:
 3. Save what they confirm with `memories_save`, one subject per call (one person, one project, one company), in the account they named, and report each result: applied with the slug, or rejected with the reason.
 4. Leave out health, money, passwords and other sensitive details unless they ask you to keep them.
 5. Stop after the first round. Tell them memory grows as they talk, and that the <%= Rails.configuration.x.product_name %> web app now shows what you saved.
+
+## 6. Add skills
+
+Skills are steps you follow for a task, such as reviewing a pull request or preparing a sales call. Every member's assistants share an account's skills. Offer this once the first pages are saved, and skip it if the person would rather not:
+
+1. Suggest two or three skills that fit what this memory is for, one line each, and ask which they want.
+2. For each one they pick, use what fits best:
+   - **Their own way of working**: ask how they do the task, then write the steps.
+   - **A public skill**: find one in <%= Rails.configuration.x.skill_libraries.fetch(:anthropic) %> or <%= Rails.configuration.x.skill_libraries.fetch(:openai) %>, read its SKILL.md and keep its steps as written.
+   - **A skill you already use**: follow <%= skills_import_url %>.
+3. Save each with `skills_save` in the account they named. For a public skill, pass its link as `source_url` and its licence as `license`. Report each result.
