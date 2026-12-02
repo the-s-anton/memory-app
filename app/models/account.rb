@@ -13,7 +13,8 @@ class Account < ApplicationRecord
   has_many :usage_days, dependent: :delete_all
   has_many :memory_days, dependent: :delete_all
   has_many :invitations, dependent: :delete_all
-  has_many :memberships, dependent: :destroy
+  has_many :all_memberships, class_name: "Membership", dependent: :destroy
+  has_many :memberships, -> { active }, inverse_of: :account
   has_many :users, through: :memberships
 
   validates :name, presence: true

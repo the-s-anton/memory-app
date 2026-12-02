@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class AccountsTest < ApplicationSystemTestCase
-  test "sign up, sign in, create a second account and switch between them" do
+  test "sign up, sign in, create a shared account, invite someone and switch accounts" do
     visit root_path
     click_on "Copy prompt"
     assert_button "Copied"
@@ -16,7 +16,14 @@ class AccountsTest < ApplicationSystemTestCase
     click_on "New account"
     fill_in "Name", with: "Kernel"
     click_on "Create account"
-    assert_selector "h1", text: "Kernel"
+    assert_selector "h1", text: "Members"
+    fill_in "Email address", with: "ada@example.com"
+    click_on "Send invitation"
+    within "#invitations" do
+      assert_text "ada@example.com"
+      click_on "Resend"
+    end
+    assert_text "Invitation sent to ada@example.com again."
 
     open_account_switcher
     assert_selector "[role=menu] a[aria-current=page]", text: "Kernel"

@@ -6,7 +6,7 @@ class McpController < ActionController::API
   private
   def reachable_memberships
     if doorkeeper_token.account_id.nil?
-      Membership.alphabetically.where(user_id: doorkeeper_token.resource_owner_id)
+      Membership.active.alphabetically.where(user_id: doorkeeper_token.resource_owner_id)
     else
       Membership.none
     end

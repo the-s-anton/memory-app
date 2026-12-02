@@ -61,10 +61,12 @@ class Account::Analytics
       .sort_by { |row| -row.values_at(:searches, :reads, :saves).sum }
   end
 
-  # Every member of a shared account with what their assistants did, busiest first.
+  # Every current member of a shared account, and anyone removed since who was active in the
+  # period, with what their assistants did, busiest first.
   def by_member
     rows = usage_days.group_by(&:membership_id)
-    account.memberships.includes(:user).map do |membership|
+    members = account.memberships.active.or(account.memberships.where(id: rows.keys))
+    members.includes(:user).map do |membership|
       { membership:, **usage_totals(rows.fetch(membership.id, [])) }
     end.sort_by do |row| [
       -row.values_at(:searches, :reads, :saves).sum,

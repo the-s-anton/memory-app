@@ -72,13 +72,51 @@ class Accounts::InvitationsControllerTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
-  test "a personal account says it can't have other members" do
+  test "a personal account offers a shared account for inviting people" do
     sign_in_as users(:ada)
 
     get account_invitations_path(accounts(:ada_personal))
 
     assert_response :success
-    assert_inertia_props personal: true
+    assert_inertia_props personal: true, new_account_path: new_account_path
+  end
+
+  test "pending invitations say when they were sent and when they expire" do
+    sign_in_as users(:ada)
+    account_invitations(:grace_to_analytical_engine).update_columns(sent_at: 2.days.ago)
+
+    get account_invitations_path(@account)
+
+    invitation = inertia.props[:invitations].sole
+    assert_equal "Sent 2 days ago, expires in 5 days", invitation[:status]
+    assert_equal account_invitation_delivery_path(@account,
+      account_invitations(:grace_to_analytical_engine)
+    ), invitation[:resend_path]
+  end
+
+  test "an owner sends a pending invitation again" do
+    sign_in_as users(:ada)
+
+    assert_enqueued_emails 1 do
+      post account_invitation_delivery_path(@account,
+        account_invitations(:grace_to_analytical_engine)
+      )
+    end
+
+    assert_redirected_to account_invitations_path(@account)
+    assert_equal "Invitation sent to grace@example.com again.", flash[:notice]
+  end
+
+  test "a member can't send an invitation again" do
+    @account.memberships.create!(user: users(:grace), role: :member)
+    sign_in_as users(:grace)
+
+    assert_no_enqueued_emails do
+      post account_invitation_delivery_path(@account,
+        account_invitations(:grace_to_analytical_engine)
+      )
+    end
+    assert_response :forbidden
   end
 
   private

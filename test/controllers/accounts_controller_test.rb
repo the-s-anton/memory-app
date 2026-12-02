@@ -3,14 +3,14 @@ require "test_helper"
 class AccountsControllerTest < ActionDispatch::IntegrationTest
   setup { sign_in_as users(:grace) }
 
-  test "creating an account makes the creator its owner" do
+  test "creating an account makes the creator its owner and leads to inviting people" do
     assert_difference -> { users(:grace).memberships.owner.count } => 1 do
       post accounts_path, params: { account: { name: "Compilers" } }
     end
 
     account = Account.find_by!(name: "Compilers")
     assert_not account.personal?
-    assert_redirected_to account_root_path(account)
+    assert_redirected_to account_invitations_path(account)
   end
 
   test "an account needs a name" do

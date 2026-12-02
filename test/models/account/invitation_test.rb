@@ -60,9 +60,29 @@ class Account::InvitationTest < ActiveSupport::TestCase
 
   test "an expired invitation can't be accepted" do
     invitation = account_invitations(:grace_to_analytical_engine)
-    invitation.update_columns(created_at: (Account::Invitation::EXPIRES_IN + 1.minute).ago)
+    invitation.update_columns(sent_at: (Account::Invitation::EXPIRES_IN + 1.minute).ago)
 
     assert_nil Account::Invitation.accept(invitation.token, users(:grace))
     assert_not users(:grace).accounts.include?(@account)
+  end
+
+  test "someone with a pending invitation can't be invited twice" do
+    invitation = @account.invitations.build(inviter: @owner, email_address: "Grace@example.com")
+
+    assert_not invitation.valid?
+    assert_includes invitation.errors[:email_address],
+      "already has an invitation. Send it again below."
+  end
+
+  test "sending an invitation again emails the same link and restarts its expiry" do
+    invitation = account_invitations(:grace_to_analytical_engine)
+    invitation.update_columns(sent_at: (Account::Invitation::EXPIRES_IN - 1.hour).ago)
+
+    assert_enqueued_emails 1 do
+      invitation.resend
+    end
+
+    travel 2.hours
+    assert Account::Invitation.accept(invitation.token, users(:grace))
   end
 end

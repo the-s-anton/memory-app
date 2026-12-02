@@ -9,4 +9,8 @@ module AccountScoped
   def set_current_membership
     Current.membership = Current.user.memberships.find_by!(account_id: params[:account_id])
   end
+
+  def require_owner
+    head :forbidden unless Current.membership.owner?
+  end
 end

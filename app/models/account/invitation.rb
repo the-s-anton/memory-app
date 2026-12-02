@@ -8,10 +8,12 @@ class Account::Invitation < ApplicationRecord
   belongs_to :inviter, class_name: "Membership"
 
   validates :email_address, format: { with: URI::MailTo::EMAIL_REGEXP }
-  validate :account_must_take_members, :inviter_must_own_account, :invitee_must_be_new, on: :create
+  validate :account_must_take_members, :inviter_must_own_account, :invitee_must_be_new,
+    :invitee_must_not_be_invited, on: :create
 
-  scope :pending, -> { where(accepted_at: nil, created_at: EXPIRES_IN.ago..) }
+  scope :pending, -> { where(accepted_at: nil, sent_at: EXPIRES_IN.ago..) }
 
+  before_create { self.sent_at = Time.current }
   after_create_commit :deliver
 
   # The invitee signs in (or up) by magic link first: the link lives for days and gets
@@ -23,9 +25,19 @@ class Account::Invitation < ApplicationRecord
   end
 
   def accept(user)
-    account.memberships.find_or_create_by!(user: user).tap do
+    account.all_memberships.find_or_initialize_by(user: user).rejoin.tap do
       update!(accepted_at: Time.current)
     end
+  end
+
+  # The same link goes out again, so an earlier email keeps working, with a fresh expiry.
+  def resend
+    update!(sent_at: Time.current)
+    deliver
+  end
+
+  def expires_at
+    sent_at + EXPIRES_IN
   end
 
   def for?(user)
@@ -48,6 +60,12 @@ class Account::Invitation < ApplicationRecord
   def invitee_must_be_new
     if account.users.exists?(email_address: email_address)
       errors.add(:email_address, "already belongs to a member")
+    end
+  end
+
+  def invitee_must_not_be_invited
+    if account.invitations.pending.exists?(email_address: email_address)
+      errors.add(:email_address, "already has an invitation. Send it again below.")
     end
   end
 
