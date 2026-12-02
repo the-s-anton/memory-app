@@ -5,6 +5,13 @@ module MemoriesHelper
     "keyword" => "Keyword",
     "semantic" => "Meaning"
   }.freeze
+  # Plain words for a change's state, the same ones Analytics uses.
+  CHANGE_STATUS_LABELS = {
+    "applied" => "Saved",
+    "rejected" => "Turned away",
+    "pending" => "Checking"
+  }.freeze
+
   CHANGE_ORIGIN_LABELS = {
     "mcp" => "an assistant",
     "chat" => "the old in-app chat",
@@ -175,7 +182,7 @@ module MemoriesHelper
     {
       id: change.id,
       status: change.status,
-      status_label: change.status.humanize,
+      status_label: CHANGE_STATUS_LABELS.fetch(change.status),
       kind: change.kind,
       kind_label: change.kind&.humanize,
       memory: (memory_link_props(change.memory) if change.memory),
@@ -184,7 +191,7 @@ module MemoriesHelper
       origin_label: CHANGE_ORIGIN_LABELS.fetch(change.origin),
       created_at: change.created_at.iso8601,
       created_ago: time_ago(change.created_at),
-      reason: readable_references(change.decision_reason),
+      reason: readable_references(change_reason(change)),
       submitted: (change.markdown.squish.truncate(160) if change.rejected? && change.memory.nil?),
       source_url: change.source_url,
       version_path: (if change.version
@@ -202,6 +209,13 @@ module MemoriesHelper
   end
 
   private
+  # A rejection reason without its rule name ("secret: Looks like a key" reads "Looks like a key").
+  def change_reason(change)
+    return change.decision_reason unless change.rejection_rule
+
+    change.decision_reason&.delete_prefix("#{change.rejection_rule}: ")
+  end
+
   SECTION_HEADING = /\A#+\s+/
 
   def history_block(change, lines)

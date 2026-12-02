@@ -36,7 +36,7 @@ class Accounts::OverviewsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 3, changes.size
     assert_equal "Merged into acme", changes.first[:reason],
       "references read as plain words outside a page"
-    assert_equal [ "New person from the conversation", "secret: Looks like a credential" ],
+    assert_equal [ "Looks like a credential", "New person from the conversation" ],
       changes.drop(1).map { |change| change[:reason] }.sort
     assert_no_inertia_prop :daily_counts, "the chart lives on Analytics"
     assert_equal Turbo::StreamsChannel.signed_stream_name([ @account, :memory ]),

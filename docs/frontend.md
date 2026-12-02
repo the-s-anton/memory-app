@@ -8,6 +8,9 @@ public pages (home, sign-in, invitations, OAuth consent, privacy) stay ERB with 
 Node is required for development/CI and the image build; production runs Ruby and compiled
 assets. Ruby and Node versions are pinned in mise and version files.
 
+What goes on each signed-in page, and how it is worded, follows
+[Dashboard principles](dashboard-principles.md).
+
 ## Layout and commands
 
 - app/javascript/entrypoints/inertia.tsx boots the React app; pages live in

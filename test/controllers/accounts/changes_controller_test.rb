@@ -20,16 +20,18 @@ class Accounts::ChangesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_inertia_component "accounts/activity"
     rejected, applied = inertia.props[:changes]
-    assert_equal [ "Rejected", "secret: Looks like a credential" ],
+    assert_equal [ "Turned away", "Looks like a credential" ],
       rejected.values_at(:status_label, :reason)
-    assert_equal [ "Applied", "Added the founding year" ], applied.values_at(:status_label, :reason)
+    assert_equal [ "Saved", "Added the founding year" ], applied.values_at(:status_label, :reason)
+    assert_equal [ "All", "Checking", "Saved", "Turned away" ],
+      inertia.props[:status_filters].pluck(:label).sort
     assert_equal account_memory_path(@account, memories(:acme)), applied[:memory][:path]
     assert_equal "https://example.com/acme", applied[:source_url]
   end
 
   test "activity filters by status and origin" do
     get account_changes_path(@account, status: "rejected")
-    assert_equal [ "secret: Looks like a credential" ], reasons
+    assert_equal [ "Looks like a credential" ], reasons
     assert_equal "rejected", inertia.props[:status_filters].find { |filter|
       filter[:current]
     }[:value]
