@@ -202,12 +202,6 @@ module MemoriesHelper
     }
   end
 
-  def daily_count_props(daily_counts)
-    daily_counts.map do |day, count|
-      { date: day.iso8601, label: l(day, format: :short), count: count }
-    end
-  end
-
   private
   # A rejection reason without its rule name ("secret: Looks like a key" reads "Looks like a key").
   def change_reason(change)
