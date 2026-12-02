@@ -17,6 +17,7 @@ Page format:
 - "## Facts" lines look like "- [category] fact (source)". "## Relations" lines look like "- relation [[slug]]" using only <%= Memory::Link::RELATIONS.values.join(", ") %>. "## Timeline" lines look like "- **YYYY-MM-DD** | event (source)", newest first.
 - Every Facts and Timeline line ends with one source: "([source](https://...))" when there is a URL, or "[Source: who via where, YYYY-MM-DD]" when someone said it. Keep the sources the submission gives. A statement with no source of its own is the submitter's word: cite it as "[Source: <submitted_by> via <via>, today's date]" from the submission's attributes. Never invent any other source.
 - When a new decision note replaces an older one, add "- supersedes [[old-slug]]" under Relations.
+- works_at is a current employer only. When someone leaves, change their "- works_at [[company]]" line to "- worked_at [[company]]".
 - Never store API keys, passwords or card numbers.
 
 Today is <%= Date.current.iso8601 %>. Give a short reason and an honest confidence between 0 and 1.

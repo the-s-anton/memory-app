@@ -18,6 +18,16 @@ class Memory::Search
       FROM unnest(ARRAY[:terms]::text[]) WITH ORDINALITY AS terms(term, position)
       ORDER BY position)
   SQL
+  # A chunk's words, for weighing the query's rare words in each candidate's passages.
+  CHUNK_WORDS_SQL = <<~SQL.squish
+    CROSS JOIN LATERAL (SELECT to_tsvector(:dictionary, unaccent(memory_chunks.content)) AS words)
+      AS chunk_words
+  SQL
+  CHUNK_TERM_WEIGHT_SQL = <<~SQL.squish
+    (SELECT coalesce(sum(term.weight), 0)
+      FROM unnest(ARRAY[:terms]::text[], ARRAY[:weights]::float[]) AS term(query, weight)
+      WHERE chunk_words.words @@ to_tsquery(:dictionary, term.query)) DESC
+  SQL
   HIGHLIGHT_SQL = <<~SQL.squish
     SELECT page.id, ts_headline(:dictionary, page.content, to_tsquery(:dictionary, :query), :options)
     FROM unnest(ARRAY[:ids]::uuid[], ARRAY[:contents]::text[]) AS page(id, content)
@@ -114,6 +124,7 @@ class Memory::Search
 
     matches = terms_matched_by_page(terms.map { |term| prefix_term(term) })
     weights = term_weights(matches.values.transpose.map(&:sum))
+    @term_weights = terms.map { |term| prefix_term(term) }.zip(weights).to_h if matches.any?
     matches.sort_by { |_, matched| -matched.zip(weights).sum { |hit, weight| hit * weight } }
       .first(Memory::CANDIDATE_LIMIT).map(&:first)
   end
@@ -205,10 +216,40 @@ class Memory::Search
     order + (fused_ids - candidates)
   end
 
-  # Each candidate's title and the part of it closest to the query, or its opening when the
-  # query has no embedding.
+  # Each candidate's title and its best passage, or its opening when it has no chunks.
   def passages_for(ids)
     pages = @memories.where(id: ids).select(:id, :title, :body).index_by(&:id)
+    passages = @term_weights ? passages_with_rare_terms(ids) : closest_passages_for(ids)
+    ids.to_h do |id|
+      page = pages.fetch(id)
+      [ id, [ page.title, passages.fetch(id) { page.content } ].join("\n\n") ]
+    end
+  end
+
+  # Each page's chunk holding the most of the query's words, weighed by rarity, and the closest
+  # to the query among equals. In a long page the chunk nearest in meaning can miss the one word
+  # that answers (a name, a code), and the reranker judges only the passage it is shown; GBrain
+  # keeps a keyword index per chunk for the same reason.
+  def passages_with_rare_terms(ids)
+    order = [
+      "memory_chunks.memory_id",
+      sql(CHUNK_TERM_WEIGHT_SQL, terms: @term_weights.keys, weights: @term_weights.values)
+    ]
+    if @query_vector
+      order << sql("memory_chunks.embedding <=> CAST(:vector AS vector)",
+        vector: "[#{@query_vector.join(",")}]"
+      )
+    end
+    order << "memory_chunks.position"
+    Memory::Chunk.where(memory_id: ids).joins(sql(CHUNK_WORDS_SQL))
+      .select("DISTINCT ON (memory_chunks.memory_id) memory_chunks.memory_id, " \
+        "memory_chunks.content")
+      .order(Arel.sql(order.join(", ")))
+      .to_h { |chunk| [ chunk.memory_id, chunk.content ] }
+  end
+
+  # Each page's chunk closest to the query, or none when the query has no embedding.
+  def closest_passages_for(ids)
     closest = @closest_passages.dup
     missing = ids - closest.keys
     if @query_vector && missing.any?
@@ -216,10 +257,7 @@ class Memory::Search
         closest[chunk.memory_id] = chunk.content
       end
     end
-    ids.to_h do |id|
-      page = pages.fetch(id)
-      [ id, [ page.title, closest.fetch(id) { page.content } ].join("\n\n") ]
-    end
+    closest
   end
 
   def passage_snippet(id)

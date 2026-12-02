@@ -1,6 +1,8 @@
 class Memory::Link < ApplicationRecord
   RELATIONS = {
     works_at: "works_at",
+    # A past employer: "former CTO of Acme" must never read as working there now.
+    worked_at: "worked_at",
     part_of: "part_of",
     related_to: "related_to",
     supersedes: "supersedes",

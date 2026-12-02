@@ -212,6 +212,27 @@ class Memory::SearchableTest < ActiveSupport::TestCase
     end
   end
 
+  test "the reranker reads the passage holding the query's rare words, not just the closest one" do
+    handbook = create_memory("Engineering handbook", "On-call, deploys and reviews.")
+    chunk(handbook, 0, "Deploys need a green build and a reviewer.", synthetic_vector(1))
+    chunk(handbook, 1, "Hotfix deploys skip the Thursday freeze.", synthetic_vector(2))
+    other = create_memory("Release notes", "Deploys went out on Monday.",
+      embedding: synthetic_vector(1, 3)
+    )
+    stub_embeddings("do hotfix deploys skip the freeze" => synthetic_vector(1))
+    sent = []
+    stub_rerank do |passages|
+      sent = passages.map(&:last)
+      passages.map { 5 }
+    end
+
+    with_reranking { @account.memories.search("do hotfix deploys skip the freeze").results }
+
+    assert sent.any? { it.include?("Hotfix deploys skip the Thursday freeze") }, sent.inspect
+    assert_includes @account.memories.search("do hotfix deploys skip the freeze").results
+      .map(&:memory), other
+  end
+
   test "a search that asks for no reranking makes no model call" do
     create_memory("Deploy log", "Deploys deploys deploys on Monday.")
     create_memory("Deploy freeze", "Deploys stop in late December.")
