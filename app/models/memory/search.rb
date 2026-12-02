@@ -28,6 +28,14 @@ class Memory::Search
       FROM unnest(ARRAY[:terms]::text[], ARRAY[:weights]::float[]) AS term(query, weight)
       WHERE chunk_words.words @@ to_tsquery(:dictionary, term.query)) DESC
   SQL
+  # Each line's weight: the summed weights of the query words it holds.
+  LINE_TERM_WEIGHTS_SQL = <<~SQL.squish
+    SELECT (SELECT coalesce(sum(term.weight), 0)
+      FROM unnest(ARRAY[:terms]::text[], ARRAY[:weights]::float[]) AS term(query, weight)
+      WHERE to_tsvector(:dictionary, unaccent(line.content)) @@ to_tsquery(:dictionary, term.query))
+    FROM unnest(ARRAY[:lines]::text[]) WITH ORDINALITY AS line(content, position)
+    ORDER BY line.position
+  SQL
   HIGHLIGHT_SQL = <<~SQL.squish
     SELECT page.id, ts_headline(:dictionary, page.content, to_tsquery(:dictionary, :query), :options)
     FROM unnest(ARRAY[:ids]::uuid[], ARRAY[:contents]::text[]) AS page(id, content)
@@ -115,11 +123,12 @@ class Memory::Search
     keyword_ids = keyword_candidate_ids
     term_ids = @rare_term_ids = rare_term_candidate_ids
     name_ids = misspelled_name_candidate_ids
+    dated_ids = dated_line_candidate_ids
     semantic_ids = semantic_candidate_ids
     exact_ids = @memories.exact_match(query).pluck(:id)
-    lists = [ keyword_ids, term_ids, name_ids, semantic_ids ]
+    lists = [ keyword_ids, term_ids, name_ids, dated_ids, semantic_ids ]
     head = fused(lists.map { |ids| ids.first(Memory::CANDIDATE_LIMIT) })
-    @keyword_ids = keyword_ids | term_ids | name_ids
+    @keyword_ids = keyword_ids | term_ids | name_ids | dated_ids
     ranked_ids = exact_ids + reranked(head - exact_ids)
     ranked_ids = with_linked_pages(ranked_ids) if @rerank
 
@@ -157,7 +166,7 @@ class Memory::Search
   # finds Aaron Castillo), those matching the most query words in their names first. A
   # misspelling inside a question defeats both the keyword index and title trigrams.
   def misspelled_name_candidate_ids
-    words = query.downcase.scan(/[[:alpha:]]+/).select { it.length >= Memory::NAME_WORD_MINIMUM }
+    words = query_words.downcase.scan(/[[:alpha:]]+/).select { it.length >= Memory::NAME_WORD_MINIMUM }
     unknown, known = words.uniq.partition { |word| unknown_word?(word) }
     corrections = Memory::NameWord.corrections(account_ids, unknown)
     return [] if corrections.empty?
@@ -194,6 +203,40 @@ class Memory::Search
                                  ).none?
   end
 
+  # Pages with a line that holds a date the query names and its other rare words, best line
+  # first, so "which project passed its security review in May 2026?" finds the page whose
+  # timeline says so on one line, not a page with some May 2026 line and a security review
+  # elsewhere.
+  def dated_line_candidate_ids
+    @dated_lines = {}
+    words = (@term_weights || {}).except(*query_dates.map { prefix_term(it) })
+    return [] if query_dates.empty? || words.empty?
+
+    dates = query_dates.map { "'#{it}'" }.join(" | ")
+    pages = @memories.where(sql(TERMS_MATCH_SQL, terms: "(#{dates}) & (#{words.keys.join(" | ")})"))
+      .order(Arel.sql(sql(TERMS_RANK_SQL, terms: words.keys.join(" | "))), :id)
+      .limit(Memory::DATED_PAGE_LIMIT).pluck(:id, :body)
+    lines = pages.flat_map do |id, body|
+      body.each_line.select { |line| line.match?(/\d/) && dated?(line) }
+        .map { [ id, it ] }
+    end
+    return [] if lines.empty?
+
+    weights = Memory.connection.select_values(sql(LINE_TERM_WEIGHTS_SQL, lines: lines.map(&:last),
+      terms: words.keys, weights: words.values
+    )
+                                             )
+    best = lines.zip(weights).select { |_, weight| weight.positive? }
+      .group_by { |(id, _), _| id }.transform_values { it.max_by(&:last) }
+      .sort_by { |_, (_, weight)| -weight }
+    @dated_lines = best.to_h { |id, ((_, line), _)| [ id, line.strip ] }
+    best.map(&:first)
+  end
+
+  def dated?(line)
+    (Memory::DateWords.in_text(line).split & query_dates).any?
+  end
+
   # A tsquery matching any of the names in a page's title or aliases (weights A and B).
   def name_query(names)
     lexemes = names.flat_map { Memory.connection.select_values(sql(QUERY_TERMS_SQL, query: it)) }
@@ -204,9 +247,23 @@ class Memory::Search
     @memories.where_values_hash.fetch("account_id")
   end
 
-  # The query's words as the dictionary indexes them: accents removed, stemmed, no stop words.
+  # The query's words as the dictionary indexes them: accents removed, stemmed, no stop words,
+  # with its dates as the index writes them (Memory::DateWords).
   def query_terms
-    @query_terms ||= Memory.connection.select_values(sql(QUERY_TERMS_SQL))
+    @query_terms ||= Memory.connection.select_values(sql(QUERY_TERMS_SQL, query: query_words)) +
+      query_dates
+  end
+
+  def query_words
+    query_with_dates.first
+  end
+
+  def query_dates
+    query_with_dates.last
+  end
+
+  def query_with_dates
+    @query_with_dates ||= Memory::DateWords.in_query(query)
   end
 
   def prefix_term(term)
@@ -307,7 +364,8 @@ class Memory::Search
     candidates = fused_ids.first(Memory::RERANK_CANDIDATE_LIMIT)
     return fused_ids unless @rerank && Memory::Search::Reranker.enabled? && candidates.many?
 
-    order = Memory::Search::Reranker.new(@corrected_query || query, passages_for(candidates)).order
+    question = Memory::DateWords.with_iso(@corrected_query || query)
+    order = Memory::Search::Reranker.new(question, passages_for(candidates)).order
     return fused_ids unless order
 
     @reranked = true
@@ -320,7 +378,11 @@ class Memory::Search
     passages = @term_weights ? passages_with_rare_terms(ids) : closest_passages_for(ids)
     ids.to_h do |id|
       page = pages.fetch(id)
-      [ id, [ page.title, passages.fetch(id) { page.content } ].join("\n\n") ]
+      [
+        id,
+        [ page.title, @dated_lines[id], passages.fetch(id) { page.content } ].compact
+          .join("\n\n")
+      ]
     end
   end
 

@@ -1,0 +1,30 @@
+<% product = Rails.configuration.x.product_name %>
+<% libraries = Rails.configuration.x.skill_libraries %>
+# Copy your skills into <%= product %>
+
+You are an AI assistant, and the person wants the skills you already use kept in <%= product %>, so every assistant they and their team use can follow them. A skill is a set of steps for a task, saved as a SKILL.md. If you can't call `skills_save`, read <%= setup_url %> first to connect <%= product %>.
+
+## 1. Find the skills you have
+
+Look wherever you can, and don't guess at skills you can't read:
+
+- Skills listed in your own instructions or tools, such as Claude's enabled skills. Read each one's SKILL.md if you can open it.
+- Claude Code: `~/.claude/skills/*/SKILL.md`, and `.claude/skills/*/SKILL.md` in the current project.
+- Codex: `~/.codex/skills/*/SKILL.md`.
+- Standing instructions that hold steps for a task, such as a ChatGPT GPT's or project's instructions. Each task's steps can become one skill.
+
+## 2. Ask which to copy
+
+List what you found, one line each: the name, what it does, and where it came from. Ask which to copy and to which account. Skip skills that hold secrets, and skills built into the assistant that every user already has, unless the person asks for them.
+
+## 3. Save each one
+
+Call `skills_save` once per skill, in the account the person named:
+
+- `name`, `description` and the steps (`body`) as the SKILL.md has them, without the frontmatter. Keep the steps as written.
+- `category`: the closest one the tool offers.
+- `source_url` and `license` when the skill came from a web link, such as <%= libraries.fetch(:anthropic) %> or <%= libraries.fetch(:openai) %>. Leave them out for a local file.
+
+<%= product %> keeps only the SKILL.md. If a skill relies on scripts or other files beside it, say so, and adapt the steps when they can work without those files.
+
+Report each result: saved with its name, or refused with the reason. Then tell the person that every member's assistants see these skills from their next conversation, and that the <%= product %> web app lists them under Skills.

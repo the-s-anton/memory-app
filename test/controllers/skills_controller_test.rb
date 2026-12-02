@@ -16,6 +16,8 @@ class SkillsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_inertia_component "skills/index"
     assert_equal [ "pr-review" ], inertia.props[:skills].pluck(:name)
+    assert_includes inertia.props[:copy_prompt], skills_import_url
+    assert_includes inertia.props[:copy_prompt], "\"Analytical Engine\""
   end
 
   test "a skill page shows its instructions and downloads as SKILL.md" do

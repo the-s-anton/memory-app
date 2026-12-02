@@ -21,7 +21,8 @@ class SkillsTest < ApplicationSystemTestCase
     within("[role=alertdialog]") { click_on "Remove" }
     assert_text "Removed pdf."
     assert_text "No skills yet"
-    assert_text "import one from a link"
+    assert_text "import a skill from a link"
+    assert_button "Copy prompt"
   end
 
   private

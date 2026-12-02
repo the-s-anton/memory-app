@@ -2,8 +2,8 @@
 
 The first eval (`../retrieval`) scores 1.00 live, so it can no longer tell changes apart. This
 set is generated (`generate.py`, seeded) to look like a real company account at moderate scale:
-598 pages (140 companies, 366 people, 16 projects, 84 near-identical dated meeting notes, 10
-long pages) and 189 questions in ten kinds.
+628 pages (140 companies, 366 people, 46 projects, 84 near-identical dated meeting notes, 10
+long pages) and 209 questions in eleven kinds.
 
 | kind | what makes it hard |
 | --- | --- |
@@ -17,6 +17,7 @@ long pages) and 189 questions in ten kinds.
 | buried | one sentence deep in a 2,500-word page |
 | multihop | needs the company page (renewal date, city) and the person page (hobby): both must be in the top 5 |
 | aggregate | every customer in a city must be in the top 5 |
+| timeline | which of 30 look-alike projects had an event in a month: every project has that event and some line in that month, but only one has both on one line |
 
 `all: true` questions rank at their last answer page. Run it exactly like the first eval:
 

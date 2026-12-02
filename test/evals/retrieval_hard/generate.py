@@ -5,6 +5,7 @@ long pages with buried facts and facts that need two pages. Seeded, so output is
     python3 test/evals/retrieval_hard/generate.py test/evals/retrieval_hard
 writes pages.yml and questions.yml there. Question kinds and scoring: README.md.
 """
+import calendar
 import random
 import re
 import sys
@@ -287,6 +288,43 @@ for city in ["Columbus, Ohio", "Berlin", "Pune"]:
     hits = [c["slug"] for c in companies if c["city"] == city and c["stage"] == "customer"]
     if len(hits) >= 2:
         q(f"Which of our customers are based in {city.split(',')[0]}?", hits, "aggregate", all_needed=True)
+
+# ---- timeline: which project did something in a given month -----------------------
+# Appended with its own random generator so the pages and questions above stay identical.
+T = random.Random(20261202)
+EVENTS = [
+  ("Passed the security review", "passed its security review"),
+  ("Signed the vendor contract", "signed its vendor contract"),
+  ("Shipped the public beta", "shipped its public beta"),
+  ("Hired a dedicated designer", "hired a dedicated designer"),
+  ("Moved to the new data warehouse", "moved to the new data warehouse"),
+  ("Cut cloud spend by a fifth", "cut its cloud spend by a fifth"),
+  ("Paused for the reorg", "was paused for the reorg"),
+  ("Ran the first customer pilot", "ran its first customer pilot"),
+  ("Got budget approval from finance", "got budget approval from finance"),
+  ("Lost the tech lead to another team", "lost its tech lead to another team"),
+]
+ANIMALS = ["Tamarin", "Ocelot", "Narwhal", "Pangolin", "Axolotl", "Capybara", "Wombat", "Lemur",
+  "Marmot", "Jackal", "Ibis", "Gecko", "Okapi", "Puffin", "Serval", "Tapir", "Vicuna", "Wallaby",
+  "Yak", "Bison", "Caracal", "Dingo", "Egret", "Fennec", "Gibbon", "Hyrax", "Impala", "Kinkajou",
+  "Loris", "Mongoose"]
+MONTHS = [(y, m) for y in (2025, 2026) for m in range(1, 13) if (y, m) <= (2026, 11)]
+by_event_month = {}
+for animal in ANIMALS:
+    title = f"{animal} project"
+    lines = []
+    for (event, phrase), (y, m) in zip(T.sample(EVENTS, 8), T.sample(MONTHS, 8)):
+        day = T.randrange(1, 29)
+        lines.append((f"{y}-{m:02d}-{day:02d}", event))
+        by_event_month.setdefault((phrase, y, m), []).append(slugify(title))
+    lines.sort(reverse=True)
+    timeline = "\n".join(f"- **{d}** | {e} [Source: Ada via Claude, {d}]" for d, e in lines)
+    content = (f"The {animal} project is one of this year's internal initiatives. {filler(2)}\n\n"
+        f"## Timeline\n{timeline}")
+    add_page(title, "project", content)
+unique = [(k, v[0]) for k, v in sorted(by_event_month.items()) if len(v) == 1]
+for (phrase, y, m), slug in T.sample(unique, 20):
+    q(f"Which project {phrase} in {calendar.month_name[m]} {y}?", [slug], "timeline")
 
 out = sys.argv[1]
 with open(f"{out}/pages.yml", "w") as f:
