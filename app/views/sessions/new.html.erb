@@ -12,7 +12,7 @@
           It works once and expires in <%= MagicLink::EXPIRES_IN.inspect %>.
         </p>
       </div>
-      <p class="text-sm text-muted-foreground">Not there? Check spam, or <%= link_to "use a different email", new_magic_link_path, class: ComponentsHelper::LINK_CLASSES %>.</p>
+      <p class="text-sm text-muted-foreground">Not there? Check spam, or <%= link_to "use a different email", new_session_path, class: ComponentsHelper::LINK_CLASSES %>.</p>
     </div>
   <% end %>
 <% else %>
@@ -21,7 +21,7 @@
     description: "We'll email you a link that signs you in. New here? The same link creates your account."
   } do %>
     <% error = @magic_link.errors.full_messages_for(:email_address).first %>
-    <%= form_with model: @magic_link, class: "flex flex-col gap-6" do |form| %>
+    <%= form_with model: @magic_link, url: session_path, class: "flex flex-col gap-6" do |form| %>
       <div>
         <%= form.label :email_address, class: ComponentsHelper::LABEL_CLASSES %>
         <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "email",

@@ -10,7 +10,7 @@ class TermsOfServicesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "the sign-in page links to them" do
-    get new_magic_link_path
+    get new_session_path
 
     assert_select "a[href=?]", terms_of_service_path
   end

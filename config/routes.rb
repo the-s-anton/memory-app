@@ -1,7 +1,9 @@
 Rails.application.routes.draw do
-  # The sign-in token travels as a query parameter so filter_parameters masks it in logs.
-  resource :magic_link, only: :show
-  resource :session, only: %i[ create destroy ]
+  # Sign in by email: /session/new asks for the address, POST /session emails a one-time link,
+  # and /session/magic_link (its token a query parameter logs mask) signs in.
+  resource :session, only: %i[ new create destroy ] do
+    resource :magic_link, only: %i[ show create ], module: :sessions
+  end
 
   # Opened from the emailed link while signed in; the token travels as a parameter logs mask.
   resource :email_address_verification, only: %i[ show create ]
@@ -48,7 +50,6 @@ Rails.application.routes.draw do
     resources :skills, only: %i[ index show destroy ]
   end
 
-  resources :magic_links, only: %i[ new create ]
   # Like the sign-in link, the invitation token travels as a parameter that logs mask.
   resource :invitation_acceptance, only: %i[ show create ]
 

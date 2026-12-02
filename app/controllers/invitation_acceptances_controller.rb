@@ -1,7 +1,7 @@
 class InvitationAcceptancesController < ApplicationController
   allow_unauthenticated_access
   rate_limit to: 10, within: 3.minutes, only: :create, with: -> {
-    redirect_to new_magic_link_path, alert: "Try again later."
+    redirect_to new_session_path, alert: "Try again later."
   }
 
   before_action :set_invitation
@@ -25,7 +25,7 @@ class InvitationAcceptancesController < ApplicationController
   end
 
   def redirect_expired
-    redirect_to new_magic_link_path,
+    redirect_to new_session_path,
       alert: "That invitation has expired or was already used. Ask for a new one."
   end
 
@@ -37,7 +37,7 @@ class InvitationAcceptancesController < ApplicationController
   def require_invitee_to_sign_in
     unless authenticated?
       session[:return_to_after_authenticating] = invitation_acceptance_url(token: @invitation.token)
-      redirect_to new_magic_link_path,
+      redirect_to new_session_path,
         notice: "Sign in as #{@invitation.email_address} to join #{@invitation.account.name}."
     end
   end

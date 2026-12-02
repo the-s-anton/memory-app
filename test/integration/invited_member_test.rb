@@ -22,8 +22,9 @@ class InvitedMemberTest < ActionDispatch::IntegrationTest
     sign_out
     invitation = @work.invitations.find_by!(email_address: "new@example.com")
 
-    post magic_links_path, params: { magic_link: { email_address: "new@example.com" } }
-    post session_path, params: { token: MagicLink.find_by!(email_address: "new@example.com").token }
+    post session_path, params: { magic_link: { email_address: "new@example.com" } }
+    post session_magic_link_path,
+      params: { token: MagicLink.find_by!(email_address: "new@example.com").token }
     post invitation_acceptance_path, params: { token: invitation.token }
     invitee = User.find_by!(email_address: "new@example.com")
     membership = invitee.memberships.find_by!(account: @work)

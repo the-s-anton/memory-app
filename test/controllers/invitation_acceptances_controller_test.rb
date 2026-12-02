@@ -22,7 +22,7 @@ class InvitationAcceptancesControllerTest < ActionDispatch::IntegrationTest
 
     post invitation_acceptance_path, params: { token: invitation.token }
 
-    assert_redirected_to new_magic_link_path
+    assert_redirected_to new_session_path
     assert_equal "Sign in as new@example.com to join Analytical Engine.", flash[:notice]
     assert_nil cookies[:session_id]
     assert_not User.exists?(email_address: "new@example.com")
@@ -35,8 +35,9 @@ class InvitationAcceptancesControllerTest < ActionDispatch::IntegrationTest
     )
     post invitation_acceptance_path, params: { token: invitation.token }
 
-    post magic_links_path, params: { magic_link: { email_address: "new@example.com" } }
-    post session_path, params: { token: MagicLink.find_by!(email_address: "new@example.com").token }
+    post session_path, params: { magic_link: { email_address: "new@example.com" } }
+    post session_magic_link_path,
+      params: { token: MagicLink.find_by!(email_address: "new@example.com").token }
     assert_redirected_to invitation_acceptance_url(token: invitation.token)
 
     post invitation_acceptance_path, params: { token: invitation.token }
@@ -50,7 +51,7 @@ class InvitationAcceptancesControllerTest < ActionDispatch::IntegrationTest
   test "an existing person signs in first: the invitation link never opens their accounts" do
     post invitation_acceptance_path, params: { token: @invitation.token }
 
-    assert_redirected_to new_magic_link_path
+    assert_redirected_to new_session_path
     assert_equal "Sign in as grace@example.com to join Analytical Engine.", flash[:notice]
     assert_nil cookies[:session_id]
     assert_nil @invitation.reload.accepted_at
@@ -84,12 +85,12 @@ class InvitationAcceptancesControllerTest < ActionDispatch::IntegrationTest
     @invitation.update!(accepted_at: Time.current)
 
     get invitation_acceptance_path(token: @invitation.token)
-    assert_redirected_to new_magic_link_path
+    assert_redirected_to new_session_path
     assert_equal "That invitation has expired or was already used. Ask for a new one.",
       flash[:alert]
 
     post invitation_acceptance_path, params: { token: @invitation.token }
-    assert_redirected_to new_magic_link_path
+    assert_redirected_to new_session_path
     assert_nil cookies[:session_id]
   end
 end

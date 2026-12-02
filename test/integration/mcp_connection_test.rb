@@ -194,7 +194,7 @@ class McpConnectionTest < ActionDispatch::IntegrationTest
 
     get oauth_authorization_path(authorize_params(client_id))
 
-    assert_redirected_to new_magic_link_path
+    assert_redirected_to new_session_path
   end
 
   test "a client ID metadata document registers the client on first use" do

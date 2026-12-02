@@ -14,7 +14,7 @@ class PrivacyPoliciesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "the sign-in page links to it" do
-    get new_magic_link_path
+    get new_session_path
 
     assert_select "a[href=?]", privacy_policy_path
   end
