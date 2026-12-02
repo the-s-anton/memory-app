@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_203454) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_011155) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -102,7 +102,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_203454) do
     t.string "aliases", default: [], null: false, array: true
     t.string "status", default: "active", null: false
     t.uuid "merged_into_id"
-    t.vector "embedding", limit: 1536
+    t.halfvec "embedding", limit: 1536
     t.string "embedding_model"
     t.string "content_digest", null: false
     t.datetime "created_at", null: false
@@ -111,7 +111,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_203454) do
     t.index ["account_id", "slug"], name: "index_memories_on_account_id_and_slug", unique: true
     t.index ["account_id", "updated_at"], name: "index_memories_on_account_id_and_updated_at"
     t.index ["creator_id"], name: "index_memories_on_creator_id"
-    t.index ["embedding"], name: "index_memories_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
+    t.index ["embedding"], name: "index_memories_on_embedding", opclass: :halfvec_cosine_ops, using: :hnsw
     t.index ["merged_into_id"], name: "index_memories_on_merged_into_id"
     t.index ["search_document"], name: "index_memories_on_search_document", using: :gin
     t.index ["title"], name: "index_memories_on_title", opclass: :gin_trgm_ops, using: :gin
@@ -143,13 +143,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_203454) do
     t.integer "position", null: false
     t.text "content", null: false
     t.string "digest", null: false
-    t.vector "embedding", limit: 1536, null: false
+    t.halfvec "embedding", limit: 1536, null: false
     t.string "embedding_model", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.uuid "account_id", null: false
     t.index ["account_id"], name: "index_memory_chunks_on_account_id"
-    t.index ["embedding"], name: "index_memory_chunks_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
+    t.index ["embedding"], name: "index_memory_chunks_on_embedding", opclass: :halfvec_cosine_ops, using: :hnsw
     t.index ["memory_id", "position"], name: "index_memory_chunks_on_memory_id_and_position", unique: true
   end
 

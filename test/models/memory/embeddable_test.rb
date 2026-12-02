@@ -43,7 +43,7 @@ class Memory::EmbeddableTest < ActiveJob::TestCase
     chunk = memories(:acme).chunks.sole
     assert_equal [ "Acme builds analytical engines.", vector, "text-embedding-3-small" ],
       [ chunk.content, chunk.embedding, chunk.embedding_model ]
-    assert_in_delta 1.0, Math.sqrt(memories(:acme).reload.embedding.sum { it**2 }), 1e-6
+    assert_in_delta 1.0, Math.sqrt(memories(:acme).reload.embedding.sum { it**2 }), 1e-3
     assert_equal "text-embedding-3-small", memories(:acme).embedding_model
   ensure
     RubyLLM.config.openai_api_key = previous_key
@@ -60,7 +60,7 @@ class Memory::EmbeddableTest < ActiveJob::TestCase
     assert_equal memory.chunks.order(:position).pluck(:content),
       inputs.first.map { it.delete_prefix("Warehouse handbook\n\n") }
     page_vector = memory.reload.embedding
-    assert_in_delta 1.0, Math.sqrt(page_vector.sum { it**2 }), 1e-6
+    assert_in_delta 1.0, Math.sqrt(page_vector.sum { it**2 }), 1e-3
     assert page_vector.each_with_index.select { |value, _| value.positive? }.size > 1,
       "the page vector mixes its chunks' directions"
   end

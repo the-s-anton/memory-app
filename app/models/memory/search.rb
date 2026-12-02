@@ -236,7 +236,7 @@ class Memory::Search
       sql(CHUNK_TERM_WEIGHT_SQL, terms: @term_weights.keys, weights: @term_weights.values)
     ]
     if @query_vector
-      order << sql("memory_chunks.embedding <=> CAST(:vector AS vector)",
+      order << sql("memory_chunks.embedding <=> CAST(:vector AS halfvec)",
         vector: "[#{@query_vector.join(",")}]"
       )
     end
