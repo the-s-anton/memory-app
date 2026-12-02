@@ -69,6 +69,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_154159) do
   create_table "accounts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "name", null: false
     t.boolean "personal", default: false, null: false
+    t.string "purpose", default: "", null: false
     t.jsonb "memory_kind_counts", default: {}, null: false
     t.integer "memory_changes_count", default: 0, null: false
     t.integer "skills_count", default: 0, null: false

@@ -8,6 +8,7 @@ class Accounts::SettingsController < ApplicationController
     render_settings "account",
       name: account.name,
       personal: account.personal?,
+      purpose: helpers.purpose_props,
       update_path: (account_settings_path(account) if renamable?),
       leave_path: (account_departure_path(account) unless account.personal?),
       delete_path: (account_deletion_path(account) if renamable?),

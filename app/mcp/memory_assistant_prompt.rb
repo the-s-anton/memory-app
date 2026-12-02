@@ -32,15 +32,12 @@ class MemoryAssistantPrompt < MCP::Prompt
 
     # The instructions plus the accounts this connection reaches.
     def text(memberships)
-      accounts = memberships.map(&:account).map do |account|
-        account.personal? ? "#{account.name} (personal)" : account.name
-      end
-      lines = [ "This connection reaches: #{accounts.join(", ")}." ]
+      lines = [ "This connection reaches:", *memberships.map { "- #{it.account.assistant_label}" } ]
       if memberships.many?
         lines << "Searches and the index cover every account and name each page's account. " \
-          "Personal facts go to the personal account and a team's facts to that team's " \
-          "account: pass `account` to memories_save, and never move facts between accounts " \
-          "unless the user asks."
+          "Save each fact to the account it belongs to, going by what each is for: personal " \
+          "facts in the personal account, a team's facts in that team's account. Pass " \
+          "`account` to memories_save, and never move facts between accounts unless the user asks."
       end
       catalog = Skill.catalog_for(memberships.map(&:account))
       if catalog

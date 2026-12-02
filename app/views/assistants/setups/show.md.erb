@@ -105,29 +105,33 @@ Read <%= guide_url %> now and follow it from here on. It says when to search, wh
 
 ## 4. Check that it works
 
-Call `memories_index` with no query. Tell the person which accounts it reached and roughly how many pages each has. If a call fails with an authorization error, the sign-in didn't finish: have them reconnect the connector.
+Call `memories_index` with no query. The connection's instructions list every account it reaches, who can read each one and, when the person has said, what each is for. Tell the person which accounts it reached and roughly how many pages each has. If a call fails with an authorization error, the sign-in didn't finish: have them reconnect the connector.
 
-If the account they named already has pages, summarize what's there in a few lines and you're done. If it's empty, go on to step 5.
+If every account already has pages, summarize what's there in a few lines and you're done. Otherwise go on to step 5 for each empty account.
 
 ## 5. Start the memory
 
-You don't know yet what the person wants to keep, so ask before you save anything. Start with one question:
+Each account has its own purpose: a personal account holds what only this person should see, and a team account holds what everyone in that team shares. Use what each account is for to decide what to ask and where to save.
 
-> What is this memory for?
+For an empty account, start with one question, naming the account:
 
-Offer the likely answers for the account they named, and let them answer in their own words:
+> What should I keep in "<account name>"?
+
+If the instructions already say what the account is for, offer answers that fit that purpose. Otherwise offer the likely ones and let them answer in their own words:
 
 - **A team or work account** (shared with everyone in it): the company or team and what it does, the people and who owns what, current projects with goals and deadlines, customers or partners, decisions and why they were made, and how the team works.
 - **A personal account** (only they can see it): who they are and what they do, how they like you to work with them, the people in their life and work, goals and current projects, and preferences such as tools, food or travel.
 - **Something narrower**, such as a job search, a client, research or a side project: the people, organizations, open questions and decisions that matter for it.
 
+If an account has no purpose yet, suggest a one-sentence one from their answer and tell them to add it in the <%= product %> web app, under Settings, then Account, so every assistant knows what goes there.
+
 Then:
 
-1. Ask three to five short questions for the purpose they chose, a few at a time, and let them skip any.
-2. If you already know things about them, from your own memory or earlier conversations, list what fits the purpose and ask which of it to save. Don't save anything they haven't confirmed.
-3. Save what they confirm with `memories_save`, one subject per call (one person, one project, one company), in the account they named, and report each result: applied with the slug, or rejected with the reason.
+1. Ask three to five short questions for that purpose, a few at a time, and let them skip any.
+2. If you already know things about them, from your own memory or earlier conversations, list what fits and ask which of it to save. Don't save anything they haven't confirmed.
+3. Save what they confirm with `memories_save`, one subject per call (one person, one project, one company), passing `account` for the account it belongs to, and report each result: applied with the slug, or rejected with the reason.
 4. Leave out health, money, passwords and other sensitive details unless they ask you to keep them.
-5. Stop after the first round. Tell them memory grows as they talk, and that the <%= Rails.configuration.x.product_name %> web app now shows what you saved.
+5. Stop after the first round. Tell them memory grows as they talk, and that the <%= product %> web app now shows what you saved.
 
 ## 6. Add skills
 
@@ -138,4 +142,4 @@ Skills are steps you follow for a task, such as reviewing a pull request or prep
    - **Their own way of working**: ask how they do the task, then write the steps.
    - **A public skill**: find one in <%= Rails.configuration.x.skill_libraries.fetch(:anthropic) %> or <%= Rails.configuration.x.skill_libraries.fetch(:openai) %>, read its SKILL.md and keep its steps as written.
    - **A skill you already use**: follow <%= skills_import_url %>.
-3. Save each with `skills_save` in the account they named. For a public skill, pass its link as `source_url` and its licence as `license`. Report each result.
+3. Save each with `skills_save` in the account it fits. For a public skill, pass its link as `source_url` and its licence as `license`. Report each result.

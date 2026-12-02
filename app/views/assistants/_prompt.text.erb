@@ -1,7 +1,2 @@
-<%# locals: (account: nil) -%>
 <% product = Rails.configuration.x.product_name -%>
-<% if account -%>
-Read <%= setup_url %> and follow it now to connect <%= product %> and start my "<%= account.name %>" memory, which is <%= account.personal? ? "just for me" : "shared with everyone in #{account.name}" %>.
-<% else -%>
 Read <%= setup_url %> and follow it now to connect <%= product %>, where I keep my memory.
-<% end -%>

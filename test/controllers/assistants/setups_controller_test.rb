@@ -12,11 +12,12 @@ class Assistants::SetupsControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, guide_url
   end
 
-  test "it has the assistant seed a new memory by asking what it's for" do
+  test "it has the assistant seed each empty account, going by what that account is for" do
     get setup_url
 
     assert_match(/## \d\. Start the memory/, response.body)
-    assert_includes response.body, "What is this memory for?"
+    assert_includes response.body, "What should I keep in"
+    assert_includes response.body, "Settings, then Account"
   end
 
   test "after the first pages it has the assistant suggest and save a few skills" do

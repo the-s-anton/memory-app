@@ -96,6 +96,12 @@ export interface Filter {
   count?: number;
 }
 
+export interface AccountPurpose {
+  value: string;
+  limit: number;
+  update_path: string | null;
+}
+
 export interface AssistantSetup {
   prompt: string;
   product_name: string;
