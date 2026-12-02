@@ -57,7 +57,7 @@ module LayoutHelper
         activity: account_changes_path(account),
         maintenance: account_maintenance_path(account),
         index: account_memory_index_path(account),
-        members: (account_invitations_path(account) unless account.personal?),
+        members: account_invitations_path(account),
         settings: account_settings_path(account),
         connect: account_settings_path(account, anchor: "connect-assistant")
       },

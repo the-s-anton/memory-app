@@ -32,7 +32,8 @@ class AppShellTest < ActionDispatch::IntegrationTest
     assert_equal users(:ada).email_address, shell[:user][:email_address]
     assert_equal session_path, shell[:sign_out_path]
     assert_equal account_settings_path(@account), shell[:account][:paths][:settings]
-    assert_nil shell[:account][:paths][:members], "a personal account has no members page"
+    assert_equal account_invitations_path(@account), shell[:account][:paths][:members],
+      "a personal account's members page offers a shared account for inviting people"
     assert_equal({ "Personal" => true, "Analytical Engine" => false },
       shell[:accounts].to_h { |account| account.values_at(:name, :current) }
     )

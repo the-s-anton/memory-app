@@ -3,3 +3,4 @@ grace_to_analytical_engine:
   inviter: ada_analytical_engine
   email_address: grace@example.com
   token: <%= "grace-invitation-token" %>
+  sent_at: <%= Time.current %>

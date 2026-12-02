@@ -21,10 +21,14 @@ class Accounts::InvitationsController < ApplicationController
         {
           id: invitation.id,
           email_address: invitation.email_address,
+          status: "Sent #{helpers.time_ago_in_words(invitation.sent_at)} ago, " \
+            "expires in #{helpers.distance_of_time_in_words(Time.current, invitation.expires_at)}",
+          resend_path: account_invitation_delivery_path(account, invitation),
           withdraw_path: account_invitation_path(account, invitation)
         }
       end,
       create_path: account_invitations_path(account),
+      new_account_path: new_account_path,
       expires_in: helpers.distance_of_time_in_words(Account::Invitation::EXPIRES_IN)
     }
   end
@@ -47,10 +51,6 @@ class Accounts::InvitationsController < ApplicationController
   end
 
   private
-  def require_owner
-    head :forbidden unless Current.membership.owner?
-  end
-
   def invitation_params
     params.expect(account_invitation: [ :email_address ])
   end

@@ -75,11 +75,7 @@ export function AppSidebar({ shell, ...props }: ComponentProps<typeof Sidebar> &
       ]
     : [];
   const accountItems: NavItem[] = account
-    ? [
-        ...(account.paths.members
-          ? [{ title: "Members", path: account.paths.members, icon: Users }]
-          : []),
-      ]
+    ? [{ title: "Members", path: account.paths.members, icon: Users }]
     : [];
 
   return (
@@ -114,7 +110,7 @@ export function AppSidebar({ shell, ...props }: ComponentProps<typeof Sidebar> &
       </SidebarHeader>
       <SidebarContent>
         {account && <NavGroup label="Memory" items={memoryItems} />}
-        {/* Settings lives in the account menu; this group only appears for shared accounts. */}
+        {/* Settings lives in the account menu. A personal account's Members page offers a shared one. */}
         {accountItems.length > 0 && <NavGroup label="Account" items={accountItems} />}
       </SidebarContent>
       <SidebarRail />

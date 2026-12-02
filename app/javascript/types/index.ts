@@ -23,7 +23,7 @@ export interface AccountShell {
     activity: string;
     maintenance: string;
     index: string;
-    members: string | null;
+    members: string;
     settings: string;
     connect: string;
   };

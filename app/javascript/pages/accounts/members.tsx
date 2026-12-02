@@ -1,6 +1,6 @@
-import { Form, router, usePage } from "@inertiajs/react";
-import { Mail, UserPlus } from "lucide-react";
-import { Fragment } from "react";
+import { Form, Link, router, usePage } from "@inertiajs/react";
+import { Mail, Plus, Send, UserPlus } from "lucide-react";
+import { Fragment, useState } from "react";
 import { PageBody, PageHeader } from "@/components/app/page";
 import {
   AlertDialog,
@@ -39,8 +39,15 @@ interface Props extends SharedProps {
   personal: boolean;
   owner: boolean;
   members: { id: string; email_address: string; initials: string; role: string }[];
-  invitations: { id: string; email_address: string; withdraw_path: string }[];
+  invitations: {
+    id: string;
+    email_address: string;
+    status: string;
+    resend_path: string;
+    withdraw_path: string;
+  }[];
   create_path: string;
+  new_account_path: string;
   expires_in: string;
 }
 
@@ -54,10 +61,12 @@ export default function Members() {
           title="Members"
           description={
             props.personal
-              ? "Personal memory is yours alone. Create a shared account to work on memory with other people."
+              ? "Personal memory is yours alone."
               : "Everyone here reads and writes the same memory, in the web app and through their own assistant."
           }
         />
+
+        {props.personal && <SharedAccountCard newAccountPath={props.new_account_path} />}
 
         {props.owner && !props.personal && (
           <InviteCard createPath={props.create_path} expiresIn={props.expires_in} />
@@ -102,7 +111,9 @@ export default function Members() {
           <Card>
             <CardHeader>
               <CardTitle>Pending invitations</CardTitle>
-              <CardDescription>Invitations expire after {props.expires_in}.</CardDescription>
+              <CardDescription>
+                Invitations expire after {props.expires_in}. Sending one again restarts that.
+              </CardDescription>
             </CardHeader>
             <CardContent>
               {props.invitations.length > 0 ? (
@@ -114,13 +125,15 @@ export default function Members() {
                         <ItemMedia variant="icon">
                           <Mail />
                         </ItemMedia>
-                        <ItemContent className="min-w-0">
+                        {/* Wide enough that the actions wrap below on a phone. */}
+                        <ItemContent className="min-w-48">
                           <ItemTitle className="w-full truncate">
                             {invitation.email_address}
                           </ItemTitle>
-                          <ItemDescription>Waiting for them to accept</ItemDescription>
+                          <ItemDescription>{invitation.status}</ItemDescription>
                         </ItemContent>
-                        <ItemActions>
+                        <ItemActions className="ml-auto">
+                          <ResendButton path={invitation.resend_path} />
                           <WithdrawButton
                             email={invitation.email_address}
                             path={invitation.withdraw_path}
@@ -142,6 +155,28 @@ export default function Members() {
         )}
       </PageBody>
     </AppLayout>
+  );
+}
+
+function SharedAccountCard({ newAccountPath }: { newAccountPath: string }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Share memory with other people</CardTitle>
+        <CardDescription>
+          Create a shared account for your team or project, then invite people by email. Your
+          personal memory stays private.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Button asChild>
+          <Link href={newAccountPath}>
+            <Plus />
+            Create a shared account
+          </Link>
+        </Button>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -190,6 +225,32 @@ function InviteCard({ createPath, expiresIn }: { createPath: string; expiresIn: 
         </Form>
       </CardContent>
     </Card>
+  );
+}
+
+function ResendButton({ path }: { path: string }) {
+  const [sending, setSending] = useState(false);
+
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      disabled={sending}
+      onClick={() =>
+        router.post(
+          path,
+          {},
+          {
+            preserveScroll: true,
+            onStart: () => setSending(true),
+            onFinish: () => setSending(false),
+          },
+        )
+      }
+    >
+      {sending ? <Spinner /> : <Send />}
+      Resend
+    </Button>
   );
 }
 
