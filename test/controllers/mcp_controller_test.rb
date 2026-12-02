@@ -65,6 +65,18 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     assert_includes instructions, "pass `account` to memories_save"
   end
 
+  test "initialize gives the brand mark and website, so connector lists show our logo" do
+    body = mcp_call(nil, @token, "initialize",
+      { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "t", version: "1" } }
+    )
+
+    info = body.dig("result", "serverInfo")
+    assert_equal root_url, info.fetch("websiteUrl")
+    icons = info.fetch("icons")
+    assert_equal %w[ image/png image/svg+xml ], icons.map { it.fetch("mimeType") }
+    assert icons.all? { it.fetch("src").start_with?("http") }, "clients fetch icons by absolute URL"
+  end
+
   test "memories_index without a query returns each account's index under its name" do
     result = call_tool(nil, @token, "memories_index")["result"]
     text = result.dig("content", 0, "text")

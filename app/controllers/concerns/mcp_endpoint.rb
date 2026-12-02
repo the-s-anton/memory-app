@@ -74,6 +74,20 @@ module McpEndpoint
     MCP::Server.new(
       name: Rails.configuration.x.product_name.parameterize,
       title: server_title,
+      # The brand mark and site, which clients show beside the connector (protocol 2025-11-25).
+      website_url: root_url,
+      icons: [
+        {
+          src: helpers.vite_asset_url("images/icon.png"),
+          mime_type: "image/png",
+          sizes: [ "512x512" ]
+        },
+        {
+          src: helpers.vite_asset_url("images/icon.svg"),
+          mime_type: "image/svg+xml",
+          sizes: [ "any" ]
+        }
+      ],
       instructions: MemoryAssistantPrompt.text(@memberships),
       tools: tools,
       prompts: [ MemoryAssistantPrompt ],
