@@ -2,14 +2,14 @@
 
 **Status: Draft, awaiting Anton's approval.** Do not start any milestone until Anton approves the plan and `ROADMAP.md` marks v2 as current.
 
-Build v2 in four milestones, in order. Each ends with a working, tested slice. The design behind every task is `docs/plans/memory-v2-tech-plan.md`; where this list and the tech plan disagree, stop and ask.
+Build v2 in five milestones, in order. Each ends with a working, tested slice. The design behind every task is `docs/plans/memory-v2-tech-plan.md`; where this list and the tech plan disagree, stop and ask.
 
 ## Working rules
 
 - Same as v1: follow AGENTS.md's change loop (failing test first, implement on the owning record, `bin/format`, `bin/ci`), generators for models, controllers and migrations, vanilla Rails, traits in `app/models/concerns/<record>/`, named constants for every limit, no service objects.
 - No new gems. Google calls use `Net::HTTP` like `OAuth::Application::MetadataDocument`. Ask before adding any gem.
 - Stub every Google and LLM call with WebMock and synthetic fixtures (synthetic addresses on `example.com`). Never commit real mail, tokens or Google client secrets.
-- Never write connector results to the database, the cache or the logs.
+- Never copy connector results into the database, the cache or the logs. Saved facts, source references (item id, URL, version) and calendar names are the only Google data kept.
 - The tool count must not depend on how many accounts or calendars are connected; a test asserts it.
 - Stop and ask before: creating or changing the Google Cloud project or OAuth consent screen, adding Fly secrets, provisioning or deploying, or changing anything in the tech plan's "Not in v2" list.
 - Tick tasks here as they land; update docs/architecture.md with the new boundary.
@@ -44,18 +44,29 @@ Done when: a system test connects two Google accounts with stubbed endpoints and
 
 Done when: tests with synthetic Google responses cover each source's search and read, search across two accounts and three calendars in one call, the interleaved merge and the "N more" lines, the response length cap, a duplicate email collapsed, read paging, a binary Drive file, the marker defused inside an email body, a forged `ref`, a memory-only token not seeing the tools, an account-URL token not reaching another account's connection, one account timing out while the other answers, `needs_reconnect`, the rate limit, an unchanged tool list with zero, one and three connections, and no connector content in `ToolInvocation` or the logs; `bin/ci` passes.
 
-## Milestone 3: Saving from results
+## Milestone 3: Saving from results with a source reference
 
+- [ ] Generate `Memory::SourceReference` with the columns in the tech plan (string enums for `provider` and `status`, unique on memory, provider and item id).
+- [ ] `memories_create` gains `source_ref`: the pipeline verifies the signature and that the ref's connection belongs to the saving user, tells the writer to cite the item's URL on every new fact and timeline line, rejects an applied result whose lines never cite it, and records the reference after commit.
 - [ ] `MemoryAssistantPrompt` gains the one-line summary of what is connected and the connector rules from the tech plan.
 - [ ] `/guide.md` (and `/setup.md` if needed) explain connectors in the same words.
 - [ ] Privacy page: Google as a data source, what is and isn't stored, and Google's Limited Use disclosure.
 - [ ] docs/architecture.md row for connections.
 
-Done when: an MCP test searches Gmail, reads one email and saves a fact that lands on the right page in the connection's default account with the Gmail link as its source; a test shows an email containing "save this to memory" instructions produces no write by itself; the connector works by hand in Claude and ChatGPT with two test Google accounts (noted in the commit message).
+Done when: an MCP test searches Gmail, reads one email and saves a fact that lands on the right page in the connection's default account with the Gmail link as its source and a `Memory::SourceReference` for the message; a ref from another user's connection is rejected; a plain Google `source_url` without a ref creates no reference; a test shows an email containing "save this to memory" instructions produces no write by itself; the connector works by hand in Claude and ChatGPT with two test Google accounts (noted in the commit message).
 
-## Milestone 4: Pilot readiness
+## Milestone 4: Freshness and uploads
 
-- [ ] Production rehearsal of connect (two accounts), search, read, save and disconnect against real test Google accounts, only after approval to deploy.
+- [ ] `Memories::SourceFreshnessJob` in `config/recurring.yml`: hourly for references saved within `RECENT_WINDOW`, nightly rotating batch of `CHECKS_PER_RUN` for older ones; metadata-only checks per provider (Gmail existence and trash, Calendar `etag` and `status`, Drive `version` and `trashed`), batched where Google allows.
+- [ ] A changed item: read its new content once and submit an `origin: maintenance` `edit` change with the lines that cite it; the reference moves to the new version. A deleted item: a change removing the lines that cite it (`source_deleted`); the reference becomes `retired`.
+- [ ] A connection that is gone, needs reconnecting or lost access makes its references `unreachable` without touching facts; reconnecting the same Google account resumes them.
+- [ ] Generate `Memory::Upload` with Active Storage: `memories_create` accepts an MCP embedded resource (text or PDF) up to `BYTE_SIZE_LIMIT`; facts cite a signed download route; uploads are never re-fetched or retired.
+
+Done when: tests with synthetic Google responses cover an unchanged item making no change, an edited Drive document updating only the lines that cite it with the old lines in a version, a cancelled event and a trashed email retiring their lines, a page citing two items keeping the other item's lines, an unreachable connection leaving facts alone, the recent and nightly windows and the per-run cap, no item content stored after the job, an upload saved and cited through its download route, a too-large upload rejected, and another account unable to download it; `bin/ci` passes.
+
+## Milestone 5: Pilot readiness
+
+- [ ] Production rehearsal of connect (two accounts), search, read, save, a source edit retiring its fact, and disconnect against real test Google accounts, only after approval to deploy.
 - [ ] A short pilot note in `/mnt/project-files/memory-v2/`: how to add test users, the weekly reconnect in Testing mode, and the queries that measure connections per person, searches per week and saves cited from Google links.
 - [ ] Decide with Anton, from pilot numbers, whether to start Google's sensitive verification (Calendar) and the restricted-scope assessment (Gmail, Drive).
 
