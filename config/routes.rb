@@ -38,6 +38,7 @@ Rails.application.routes.draw do
     resources :memories, only: %i[ index show ]
     # Steps every member's assistants follow, apart from memory: assistants load and save them
     # over MCP; people browse them, add library skills and remove skills here.
+    resources :library_skills, path: "skills/library", only: :show
     resources :skills, only: %i[ index show create destroy ]
   end
 

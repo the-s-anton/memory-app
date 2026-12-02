@@ -136,15 +136,31 @@ export interface LibrarySkill {
   description: string;
   category: string;
   category_label: string;
-  content_html: string;
   added: boolean;
+  path: string;
+}
+
+export interface LibrarySkillPage extends LibrarySkill {
+  content_html: string;
+  license: string;
+  repository: string;
+  upstream_url: string;
   add_path: string;
-  path: string | null;
+  skill_path: string | null;
 }
 
 export interface SkillCategory {
   value: string | null;
   label: string;
+  count: number;
+}
+
+export interface SkillSuggestion {
+  name: string;
+  description: string;
+  category_label: string;
+  library: boolean;
+  path: string;
 }
 
 export interface SkillPage extends SkillItem {

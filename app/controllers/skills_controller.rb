@@ -6,12 +6,13 @@ class SkillsController < ApplicationController
   def index
     skills = Current.account.skills.alphabetically.to_a
     added = skills.filter_map(&:library_name).to_set
+    library = LibrarySkill.alphabetically.select(:name, :description, :category).to_a
     render inertia: "skills/index", props: {
       skills: skills.map { |skill| helpers.skill_item_props(skill) },
-      library: Skill::Library.all.map do |entry|
-        helpers.library_entry_props(entry, added: added.include?(entry.name))
+      library: library.map do |library_skill|
+        helpers.library_item_props(library_skill, added: added.include?(library_skill.name))
       end,
-      categories: helpers.skill_category_props,
+      categories: helpers.skill_category_props(library),
       limit: Skill::ACCOUNT_LIMIT
     }
   end
@@ -32,8 +33,8 @@ class SkillsController < ApplicationController
   end
 
   def create
-    entry = Skill::Library.find(params.expect(:library_name))
-    skill = Current.account.skills.add_from_library(entry, creator: Current.membership)
+    library_skill = LibrarySkill.find_by!(name: params.expect(:library_name))
+    skill = Current.account.skills.add_from_library(library_skill, creator: Current.membership)
     redirect_to account_skill_path(Current.account, skill), notice: "Added #{skill.name}."
   rescue ActiveRecord::RecordInvalid => error
     redirect_to account_skills_path(Current.account),

@@ -10,22 +10,49 @@ module SkillsHelper
     }
   end
 
-  def library_entry_props(entry, added:)
+  def library_item_props(library_skill, added:)
     {
-      name: entry.name,
-      description: entry.description,
-      category: entry.category,
-      category_label: entry.category.humanize,
-      content_html: skill_content_html(entry.body),
+      name: library_skill.name,
+      description: library_skill.description,
+      category: library_skill.category,
+      category_label: library_skill.category.humanize,
       added: added,
-      add_path: account_skills_path(Current.account),
-      path: (account_skill_path(Current.account, entry.name) if added)
+      path: account_library_skill_path(Current.account, library_skill)
     }
   end
 
-  def skill_category_props
-    [ nil, *Skill::CATEGORIES.values ].map do |value|
-      { value: value, label: value ? value.humanize : "All" }
+  def library_skill_page_props(library_skill, added:)
+    library_item_props(library_skill, added:).merge(
+      content_html: skill_content_html(library_skill.body),
+      license: library_skill.license,
+      repository: library_skill.repository,
+      upstream_url: library_skill.upstream_url,
+      add_path: account_skills_path(Current.account),
+      skill_path: (account_skill_path(Current.account, library_skill.name) if added)
+    )
+  end
+
+  # "All" and each category the library holds, with how many skills it has.
+  def skill_category_props(library)
+    counts = library.map(&:category).tally
+    [ { value: nil, label: "All", count: library.size } ] +
+      Skill::CATEGORIES.values.select { |value| counts.key?(value) }.map do |value|
+        { value: value, label: value.humanize, count: counts[value] }
+      end
+  end
+
+  # Skills in the search dialog: an account's own open their page, a library one its preview.
+  def skill_suggestion_props(skills)
+    skills.map do |skill|
+      library = skill.is_a?(LibrarySkill)
+      {
+        name: skill.name,
+        description: Skill.catalog_description(skill.description),
+        category_label: skill.category.humanize,
+        library: library,
+        path: library ? account_library_skill_path(Current.account, skill) :
+          account_skill_path(Current.account, skill)
+      }
     end
   end
 
@@ -50,7 +77,7 @@ module SkillsHelper
         props = {
           id: version.id,
           kind_label: "Edit",
-          origin_label: version.editor ? "#{version.editor.user.email_address}'s assistant" : nil,
+          origin_label: skill_version_origin(skill, version),
           reason: skill_change_reason(version, replacement),
           created_at: version.created_at.iso8601,
           created_ago: time_ago(version.created_at),
@@ -68,6 +95,14 @@ module SkillsHelper
   end
 
   private
+  def skill_version_origin(skill, version)
+    if version.editor
+      "#{version.editor.user.email_address}'s assistant"
+    elsif skill.library_name
+      "a library update"
+    end
+  end
+
   def skill_change_reason(version, replacement)
     changes = []
     if version.description != replacement.description

@@ -42,27 +42,28 @@ class SkillTest < ActiveSupport::TestCase
   end
 
   test "a library skill is copied into the account once" do
-    entry = Skill::Library.find("pr-review")
+    library_skill = create_library_skill("pr-review")
 
-    skill = @account.skills.add_from_library(entry, creator: @membership)
-    assert_equal [ "pr-review", "coding", "pr-review" ],
-      [ skill.name, skill.category, skill.library_name ]
-    assert_equal entry.body, skill.body
+    skill = @account.skills.add_from_library(library_skill, creator: @membership)
+    assert_equal [ "pr-review", "coding", "pr-review", library_skill.digest ],
+      [ skill.name, skill.category, skill.library_name, skill.library_digest ]
+    assert_equal library_skill.body, skill.body
 
     assert_no_difference -> { @account.skills.count } do
-      assert_equal skill, @account.skills.add_from_library(entry, creator: @membership)
+      assert_equal skill, @account.skills.add_from_library(library_skill, creator: @membership)
     end
   end
 
-  test "library skills tell the assistant to look up the team's own way first" do
-    entries = Skill::Library.all
+  test "an assistant's change to a library copy stops it following the library" do
+    skill = @account.skills.add_from_library(create_library_skill("pr-review"),
+      creator: @membership
+    )
 
-    assert_operator entries.size, :>=, 8
-    assert_equal Skill::CATEGORIES.keys.map(&:to_s).sort, entries.map(&:category).uniq.sort
-    entries.each do |entry|
-      assert_match(/memor/i, entry.body, "#{entry.name} should check team memory first")
-      assert_operator entry.description.length, :<=, Skill::DESCRIPTION_LIMIT
-    end
+    @account.skills.save_from_assistant(creator: @membership, name: "pr-review",
+      description: "Our review", category: "coding", body: "1. Check Jira."
+    )
+
+    assert_nil skill.reload.library_digest
   end
 
   test "an account holds a bounded number of skills" do
@@ -77,6 +78,15 @@ class SkillTest < ActiveSupport::TestCase
     )
     assert_not skill.valid?
     assert_includes skill.errors[:base].join, Skill::ACCOUNT_LIMIT.to_s
+  end
+
+  test "the catalog shows a long description's first sentence" do
+    @account.skills.create!(name: "call-prep", category: "sales", body: "b",
+      description: "Pre-call brief for a meeting. Use when the user asks \"prep me\"."
+    )
+
+    assert_equal "- call-prep (Analytical Engine): Pre-call brief for a meeting.",
+      Skill.catalog_for([ @account ])
   end
 
   test "the catalog lists every account's skills in one line each, under the account" do

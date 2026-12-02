@@ -1,5 +1,5 @@
 import { router } from "@inertiajs/react";
-import { FileText, Search } from "lucide-react";
+import { FileText, ListChecks, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   Command,
@@ -24,7 +24,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { Spinner } from "@/components/ui/spinner";
-import type { MemoryItem } from "@/types";
+import type { MemoryItem, SkillSuggestion } from "@/types";
 
 // Wait this long after the last keystroke before asking for suggestions.
 const TYPING_DELAY_MS = 120;
@@ -35,9 +35,11 @@ function withQuery(path: string, query: string): string {
   return url.pathname + url.search;
 }
 
-// The page suggestions for a query (recently updated pages when it is empty), newest request wins.
+// The page and skill suggestions for a query (recently updated pages when it is empty), newest
+// request wins.
 function useSuggestions(path: string, query: string, enabled: boolean) {
   const [pages, setPages] = useState<MemoryItem[] | null>(null);
+  const [skills, setSkills] = useState<SkillSuggestion[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -51,10 +53,17 @@ function useSuggestions(path: string, query: string, enabled: boolean) {
           signal: controller.signal,
         });
         if (!response.ok) throw new Error(`Suggestions failed: ${response.status}`);
-        const body = (await response.json()) as { pages: MemoryItem[] };
+        const body = (await response.json()) as {
+          pages: MemoryItem[];
+          skills: SkillSuggestion[];
+        };
         setPages(body.pages);
+        setSkills(body.skills);
       } catch (error) {
-        if ((error as Error).name !== "AbortError") setPages([]);
+        if ((error as Error).name !== "AbortError") {
+          setPages([]);
+          setSkills([]);
+        }
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
@@ -66,11 +75,12 @@ function useSuggestions(path: string, query: string, enabled: boolean) {
     };
   }, [path, query, enabled]);
 
-  return { pages, loading };
+  return { pages, skills, loading };
 }
 
 // Search from the sidebar: a button (or ⌘K / Ctrl+K anywhere) opens the design system's command
-// dialog. Typing suggests pages by title and words; Enter on the last row runs the full search.
+// dialog. Typing suggests pages and skills by name and words; Enter on the last row runs the full
+// search of pages.
 export function SearchCommand({
   suggestionsPath,
   searchPath,
@@ -80,7 +90,7 @@ export function SearchCommand({
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const { pages, loading } = useSuggestions(suggestionsPath, query, open);
+  const { pages, skills, loading } = useSuggestions(suggestionsPath, query, open);
   const { setOpenMobile } = useSidebar();
   const trimmed = query.trim();
 
@@ -125,13 +135,15 @@ export function SearchCommand({
         >
           <DialogHeader className="sr-only">
             <DialogTitle>Search memory</DialogTitle>
-            <DialogDescription>Find a page by its title or what it says.</DialogDescription>
+            <DialogDescription>
+              Find a page or a skill by its name or what it says.
+            </DialogDescription>
           </DialogHeader>
           <Command shouldFilter={false} className="**:data-[slot=command-input-wrapper]:h-12">
             <CommandInput
               value={query}
               onValueChange={setQuery}
-              placeholder="Search pages…"
+              placeholder="Search pages and skills…"
               aria-label="Search memory"
             />
             <CommandList id="search-suggestions">
@@ -141,7 +153,7 @@ export function SearchCommand({
                 </div>
               ) : (
                 <CommandEmpty>
-                  {trimmed ? `No page title or text starts with “${trimmed}”.` : "No pages yet."}
+                  {trimmed ? `No page or skill matches “${trimmed}”.` : "No pages yet."}
                 </CommandEmpty>
               )}
               {pages && pages.length > 0 && (
@@ -160,6 +172,29 @@ export function SearchCommand({
                       </div>
                       <span className="shrink-0 text-xs text-muted-foreground">
                         {page.kind_label}
+                      </span>
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              )}
+              {trimmed && skills.length > 0 && (
+                <CommandGroup heading="Skills">
+                  {skills.map((skill) => (
+                    <CommandItem
+                      key={skill.path}
+                      value={skill.path}
+                      onSelect={() => visit(skill.path)}
+                      className="gap-3"
+                    >
+                      <ListChecks className="text-muted-foreground" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-medium">{skill.name}</p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {skill.description}
+                        </p>
+                      </div>
+                      <span className="shrink-0 text-xs text-muted-foreground">
+                        {skill.library ? "Library" : skill.category_label}
                       </span>
                     </CommandItem>
                   ))}

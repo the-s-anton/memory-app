@@ -44,3 +44,10 @@ Rails.application.config.x.assistant_links = {
   chatgpt_plugins: "https://chatgpt.com/plugins",
   cursor_install: "cursor://anysphere.cursor-deeplink/mcp/install"
 }.freeze
+
+# Where the skills library reads its upstream repositories (config/skill_sources.yml): the
+# web host for refs and attribution links, and the archive host for each commit's tarball.
+Rails.application.config.x.skill_source_hosts = {
+  web: "https://github.com",
+  archive: "https://codeload.github.com"
+}.freeze

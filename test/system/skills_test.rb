@@ -1,35 +1,37 @@
 require "application_system_test_case"
 
 class SkillsTest < ApplicationSystemTestCase
-  test "find a library skill by category and words, preview it, add it and remove it" do
+  test "find a library skill by category and from search, add it and remove it" do
+    create_library_skill("code-review", description: "Reviews a pull request against team rules.")
+    create_library_skill("call-prep", category: "sales", description: "Prepares a discovery call.")
     sign_in users(:ada)
 
     click_on "Skills"
     assert_text "No skills yet"
-    click_on "Sales"
-    within("#library") { assert_no_text "pr-review" }
-    click_on "All"
-    fill_in "Search skills", with: "pull request"
+    find("#skill-category").click
+    find("[role=option]", text: "Sales").click
     within "#library" do
-      assert_text "pr-review"
-      assert_no_text "discovery-call-prep"
-      click_on "Preview"
-    end
-    within "[role=dialog]" do
-      assert_selector "h2", text: "Before you read the code"
-      click_on "Add to account"
+      assert_text "call-prep"
+      assert_no_text "code-review"
     end
 
-    assert_selector "h1", text: "pr-review"
+    click_on "Search memory"
+    fill_in "Search memory", with: "pull request"
+    within("[role=dialog]") { find("[role=option]", text: "code-review").click }
+
+    assert_selector "h1", text: "code-review"
+    assert_text "Apache-2.0"
+    click_on "Add to account"
+
+    assert_selector "h1", text: "code-review"
     assert_text "From the library"
     click_on "Skills", match: :first
-    within("#skills") { assert_text "pr-review" }
-    within("#library") { assert_link "Added" }
+    within("#skills") { assert_text "code-review" }
 
-    within("#skills") { click_on "pr-review" }
+    within("#skills") { click_on "code-review" }
     click_on "Remove"
     within("[role=alertdialog]") { click_on "Remove" }
-    assert_text "Removed pr-review."
+    assert_text "Removed code-review."
     assert_text "No skills yet"
   end
 

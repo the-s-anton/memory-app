@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_025446) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_030425) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -106,6 +106,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_025446) do
     t.uuid "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "library_skills", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "name", null: false
+    t.text "description", null: false
+    t.string "category", null: false
+    t.text "body", null: false
+    t.string "source", null: false
+    t.string "license", null: false
+    t.string "upstream_url", null: false
+    t.string "upstream_commit", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_library_skills_on_name", unique: true
+    t.index ["source"], name: "index_library_skills_on_source"
   end
 
   create_table "magic_links", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -432,6 +447,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_025446) do
     t.uuid "creator_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "library_digest"
     t.index ["account_id", "name"], name: "index_skills_on_account_id_and_name", unique: true
     t.index ["account_id"], name: "index_skills_on_account_id"
     t.index ["creator_id"], name: "index_skills_on_creator_id"

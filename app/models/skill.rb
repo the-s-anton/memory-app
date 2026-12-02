@@ -6,13 +6,23 @@ class Skill < ApplicationRecord
   CATEGORIES = {
     coding: "coding",
     sales: "sales",
-    writing: "writing",
+    marketing: "marketing",
+    product: "product",
+    design: "design",
+    data: "data",
+    support: "support",
+    operations: "operations",
+    finance: "finance",
+    legal: "legal",
+    people: "people",
     research: "research",
-    operations: "operations"
+    writing: "writing"
   }.freeze
   # Agent Skills limits: a name of at most 64 lowercase letters, digits and hyphens.
   NAME_LIMIT = 64
-  DESCRIPTION_LIMIT = 300
+  # The Agent Skills limit; the catalog shows only a description's first sentence.
+  DESCRIPTION_LIMIT = 1024
+  CATALOG_DESCRIPTION_LENGTH = 160
   # About 5,000 tokens, the size the Agent Skills format recommends for a SKILL.md body.
   BODY_LIMIT = 20_000
   # Keeps the catalog that every connection's instructions carry short.
@@ -41,6 +51,13 @@ class Skill < ApplicationRecord
   validate :account_within_limit, on: :create
 
   scope :alphabetically, -> { order(:name) }
+  # Name or description holding the words ("pr review" also finds pr-review).
+  scope :matching, ->(query) do
+    words = query.to_s.strip.first(Memory::QUERY_LENGTH_LIMIT)
+    where("name ILIKE :text OR description ILIKE :text OR name ILIKE :slug",
+      text: "%#{sanitize_sql_like(words)}%", slug: "%#{sanitize_sql_like(words.parameterize)}%"
+    )
+  end
 
   before_update :snapshot_previous_text, if: -> { (changed & SNAPSHOT_ATTRIBUTES).any? }
 
@@ -49,22 +66,35 @@ class Skill < ApplicationRecord
   def self.catalog_for(accounts)
     names = accounts.to_h { |account| [ account.id, account.name ] }
     lines = where(account_id: names.keys).alphabetically.pluck(:account_id, :name, :description)
-      .map { |account_id, name, description| "- #{name} (#{names[account_id]}): #{description}" }
+      .map do |account_id, name, description|
+        "- #{name} (#{names[account_id]}): #{catalog_description(description)}"
+      end
     lines.join("\n").presence
   end
 
-  # An assistant's save: a new skill, or a new text for the account's skill of that name.
+  # A description's first sentence, cut to a catalog line's length.
+  def self.catalog_description(description)
+    sentence = description[/\A.+?[.!?](?=\s|\z)/] || description
+    sentence.truncate(CATALOG_DESCRIPTION_LENGTH, separator: " ")
+  end
+
+  # An assistant's save: a new skill, or a new text for the account's skill of that name. A
+  # library copy it changes stops following library updates.
   def self.save_from_assistant(creator:, name:, description:, category:, body:)
     skill = find_or_initialize_by(name: normalize_value_for(:name, name))
     skill.editor = creator
-    skill.update!(description:, category:, body:, creator: skill.creator || creator)
+    skill.update!(description:, category:, body:, creator: skill.creator || creator,
+      library_digest: nil
+    )
     skill
   end
 
   # Copies a library skill into the account; an account that already has it keeps its own copy.
-  def self.add_from_library(entry, creator:)
-    find_by(name: entry.name) || create!(name: entry.name, description: entry.description,
-      category: entry.category, body: entry.body, library_name: entry.name, creator:
+  def self.add_from_library(library_skill, creator:)
+    find_by(name: library_skill.name) || create!(name: library_skill.name,
+      description: library_skill.description, category: library_skill.category,
+      body: library_skill.body, library_name: library_skill.name,
+      library_digest: library_skill.digest, creator:
     )
   end
 
@@ -72,6 +102,14 @@ class Skill < ApplicationRecord
   def skill_md
     frontmatter = { "name" => name, "description" => description }.to_yaml.delete_prefix("---\n")
     "---\n#{frontmatter}---\n\n#{body}\n"
+  end
+
+  # A newer library text for a copy nobody changed; the replaced text becomes a version.
+  def update_from_library(library_skill)
+    self.editor = nil
+    update!(description: library_skill.description, category: library_skill.category,
+      body: library_skill.body, library_digest: library_skill.digest
+    )
   end
 
   def to_param

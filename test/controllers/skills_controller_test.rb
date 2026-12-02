@@ -6,10 +6,12 @@ class SkillsControllerTest < ActionDispatch::IntegrationTest
     @account = accounts(:analytical_engine)
   end
 
-  test "the skills page shows the account's skills and the library with categories" do
-    @account.skills.create!(name: "pr-review", description: "Review a pull request",
-      category: "coding", body: "b", library_name: "pr-review"
+  test "the skills page shows the account's skills and the library, with its categories" do
+    @account.skills.add_from_library(create_library_skill("pr-review"),
+      creator: memberships(:ada_analytical_engine)
     )
+    create_library_skill("call-prep", category: "sales")
+    create_library_skill("debug")
 
     get account_skills_path(@account)
 
@@ -17,13 +19,29 @@ class SkillsControllerTest < ActionDispatch::IntegrationTest
     assert_inertia_component "skills/index"
     assert_equal [ "pr-review" ], inertia.props[:skills].pluck(:name)
     library = inertia.props[:library]
-    assert_equal Skill::Library.all.size, library.size
+    assert_equal %w[ call-prep debug pr-review ], library.pluck(:name)
     assert library.find { |entry| entry[:name] == "pr-review" }[:added]
-    assert_equal [ "All", "Coding", "Sales", "Writing", "Research", "Operations" ],
-      inertia.props[:categories].pluck(:label)
+    assert_equal [ [ "All", 3 ], [ "Coding", 2 ], [ "Sales", 1 ] ],
+      inertia.props[:categories].map { it.values_at(:label, :count) }
+  end
+
+  test "a library skill's page shows its steps, licence and upstream source" do
+    library_skill = create_library_skill("call-prep", category: "sales",
+      body: "## Steps\n\n1. Read the account."
+    )
+
+    get account_library_skill_path(@account, library_skill)
+
+    assert_inertia_component "skills/library_show"
+    props = inertia.props[:library_skill]
+    assert_includes props[:content_html], "<h2>Steps</h2>"
+    assert_equal [ "Apache-2.0", library_skill.upstream_url, false ],
+      props.values_at(:license, :upstream_url, :added)
   end
 
   test "adding a library skill copies it into the account for every member" do
+    create_library_skill("feature-development")
+
     assert_difference -> { @account.skills.count } do
       post account_skills_path(@account), params: { library_name: "feature-development" }
     end
