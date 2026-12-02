@@ -167,7 +167,7 @@ class Memory::Search
   # finds Aaron Castillo), those matching the most query words in their names first. A
   # misspelling inside a question defeats both the keyword index and title trigrams.
   def misspelled_name_candidate_ids
-    words = query_words.downcase.scan(/[[:alpha:]]+/).select { it.length >= Memory::NAME_WORD_MINIMUM }
+    words = name_like_words.select { it.length >= Memory::NAME_WORD_MINIMUM }
     unknown, known = words.uniq.partition { |word| unknown_word?(word) }
     corrections = Memory::NameWord.corrections(account_ids, unknown)
     return [] if corrections.empty?
@@ -179,6 +179,15 @@ class Memory::Search
     ranked = matches.sort_by { |_, flags| -flags.sum }.first(Memory::CANDIDATE_LIMIT).map(&:first)
     @corrected_query = corrected_query(corrections, ranked.first)
     ranked
+  end
+
+  # The query's words that could be names, lowercased: in a query written with capitals, only
+  # its capitalized words, so "whose" is never read as a misspelled "Ghosh"; in one typed all
+  # lowercase, every word.
+  def name_like_words
+    words = query_words.scan(/[[:alpha:]]+/)
+    words = words.grep(/\A[[:upper:]]/) if query_words.match?(/[[:upper:]]/)
+    words.map(&:downcase)
   end
 
   # The query with its misspellings replaced by the best match's names, so the reranker judges

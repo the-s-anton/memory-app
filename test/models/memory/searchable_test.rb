@@ -102,6 +102,18 @@ class Memory::SearchableTest < ActiveSupport::TestCase
       @account.memories.search("what's Matra Park's time zone").results.first.memory.title
   end
 
+  test "an ordinary word no page holds is not taken for a misspelled name" do
+    create_memory("Noor Ghosh", "Works at Lumen.")
+    lumen = create_memory("Lumen Mobility", "A fleet customer in Cincinnati.")
+    stub_embedding_outage
+
+    results = @account.memories.search("Our contact at the fleet customer in Cincinnati, " \
+      "whose contract renews soon?"
+                                      ).results
+
+    assert_equal [ lumen ], results.map(&:memory)
+  end
+
   test "the reranker judges the question with its misspelled name corrected" do
     create_memory("Aaron Castillo", "Works from Lisbon.")
     create_memory("Carla Castillo", "Works from Madrid.")
