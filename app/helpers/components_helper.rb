@@ -52,6 +52,8 @@ module ComponentsHelper
     FOCUS_RING_CLASSES
   ].join(" ")
   TEXTAREA_CLASSES = FIELD_CLASSES.sub("h-9", "min-h-16").sub("py-1", "py-2")
+  CHECKBOX_CLASSES = "size-4 shrink-0 cursor-pointer rounded-sm accent-primary " \
+    "#{FOCUS_RING_CLASSES}"
   LABEL_CLASSES = "mb-2 block text-sm leading-none font-medium"
   LINK_CLASSES = "font-medium underline underline-offset-4 hover:text-muted-foreground " \
     "#{FOCUS_RING_CLASSES} rounded-sm"

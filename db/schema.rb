@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_023739) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_031256) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -275,6 +275,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_023739) do
     t.index ["refresh_token"], name: "index_oauth_access_tokens_on_refresh_token", unique: true
     t.index ["resource_owner_id"], name: "index_oauth_access_tokens_on_resource_owner_id"
     t.index ["token"], name: "index_oauth_access_tokens_on_token", unique: true
+  end
+
+  create_table "oauth_account_choices", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "user_id", null: false
+    t.uuid "application_id", null: false
+    t.uuid "account_ids", null: false, array: true
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["application_id"], name: "index_oauth_account_choices_on_application_id"
+    t.index ["user_id", "application_id"], name: "index_oauth_account_choices_on_user_id_and_application_id", unique: true
+    t.check_constraint "cardinality(account_ids) > 0", name: "oauth_account_choices_account_ids_present"
   end
 
   create_table "oauth_applications", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -613,6 +624,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_023739) do
     t.index ["membership_id"], name: "index_tool_invocations_on_membership_id"
   end
 
+  create_table "user_email_addresses", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "user_id", null: false
+    t.string "email_address", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email_address"], name: "index_user_email_addresses_on_email_address", unique: true
+    t.index ["user_id", "email_address"], name: "index_user_email_addresses_on_user_id_and_email_address", unique: true
+  end
+
+  create_table "user_email_verifications", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "user_id", null: false
+    t.string "email_address", null: false
+    t.string "token", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["expires_at"], name: "index_user_email_verifications_on_expires_at"
+    t.index ["token"], name: "index_user_email_verifications_on_token", unique: true
+    t.index ["user_id"], name: "index_user_email_verifications_on_user_id"
+  end
+
   create_table "users", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "email_address", null: false
     t.datetime "created_at", null: false
@@ -654,6 +686,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_023739) do
   add_foreign_key "oauth_access_tokens", "accounts", on_delete: :cascade
   add_foreign_key "oauth_access_tokens", "oauth_applications", column: "application_id", on_delete: :cascade
   add_foreign_key "oauth_access_tokens", "users", column: "resource_owner_id", on_delete: :cascade
+  add_foreign_key "oauth_account_choices", "oauth_applications", column: "application_id", on_delete: :cascade
+  add_foreign_key "oauth_account_choices", "users", on_delete: :cascade
   add_foreign_key "sessions", "users"
   add_foreign_key "skill_versions", "memberships", column: "editor_id", on_delete: :nullify
   add_foreign_key "skill_versions", "skills", on_delete: :cascade
@@ -669,4 +703,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_023739) do
   add_foreign_key "solid_queue_scheduled_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "tool_invocations", "accounts"
   add_foreign_key "tool_invocations", "memberships"
+  add_foreign_key "user_email_addresses", "users", on_delete: :cascade
+  add_foreign_key "user_email_verifications", "users", on_delete: :cascade
+  add_foreign_key "users", "user_email_addresses", column: ["id", "email_address"], primary_key: ["user_id", "email_address"], deferrable: :deferred
 end

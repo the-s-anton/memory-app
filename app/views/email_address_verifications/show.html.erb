@@ -1,0 +1,52 @@
+<% address = @verification.email_address %>
+<% if @holder.nil? %>
+  <% content_for :title, "Add #{address}" %>
+  <%= render layout: "auth_card", locals: { title: "Add #{address}" } do %>
+    <p class="text-muted-foreground">You'll be able to sign in as <span class="font-medium text-foreground"><%= Current.user.email_address %></span> with this address too, and invitations sent to it will reach you.</p>
+
+    <%= form_with url: email_address_verification_path, class: "mt-6" do |form| %>
+      <%= form.hidden_field :token, value: @verification.token %>
+      <%= form.submit "Add email address", class: "#{ComponentsHelper::PRIMARY_BUTTON_CLASSES} w-full" %>
+    <% end %>
+  <% end %>
+<% elsif @merge_blockers.any? %>
+  <% content_for :title, "These logins can't be merged yet" %>
+  <%= render layout: "auth_card", locals: { title: "These logins can't be merged yet" } do %>
+    <p class="text-muted-foreground"><span class="font-medium text-foreground"><%= address %></span> already signs in to another login. Both logins belong to <span class="font-medium text-foreground"><%= @merge_blockers.map(&:name).to_sentence %></span>, and merging them would give you two places there.</p>
+    <p class="mt-4 text-muted-foreground">Ask an owner to remove one of the two from <%= @merge_blockers.one? ? "that account" : "those accounts" %>, then add the address again.</p>
+    <%= link_to "Back to your profile", profile_path, class: "#{ComponentsHelper::SECONDARY_BUTTON_CLASSES} mt-6 w-full" %>
+  <% end %>
+<% else %>
+  <% content_for :title, "Merge your two logins?" %>
+  <%= render layout: "auth_card", locals: { title: "Merge your two logins?" } do %>
+    <p class="text-muted-foreground"><span class="font-medium text-foreground"><%= address %></span> already signs in to another login. Merging moves everything it has into this one, <span class="font-medium text-foreground"><%= Current.user.email_address %></span>:</p>
+
+    <ul class="mt-4 space-y-2 text-sm text-foreground">
+      <% @holder.memberships.alphabetically.each do |membership| %>
+        <li class="flex gap-2">
+          <span aria-hidden="true">•</span>
+          <% if membership.account.personal? %>
+            <% kept_as = Current.user.personal_account_after_merging(@holder) %>
+            <span><%= kept_as ? "Its personal memory, kept as the account “#{kept_as}”" : "Its personal account is empty and will be removed" %></span>
+          <% else %>
+            <span><%= membership.account.name %></span>
+          <% end %>
+        </li>
+      <% end %>
+      <% @holder.email_addresses.order(:email_address).each do |email_address| %>
+        <li class="flex gap-2"><span aria-hidden="true">•</span><span>Signing in with <%= email_address.email_address %></span></li>
+      <% end %>
+    </ul>
+
+    <p class="mt-4 text-sm text-muted-foreground">Assistants connected to the other login will need to connect again. This can't be undone.</p>
+
+    <div class="mt-6 flex flex-col gap-2">
+      <%= form_with url: email_address_verification_path do |form| %>
+        <%= form.hidden_field :token, value: @verification.token %>
+        <%= form.hidden_field :merge, value: true %>
+        <%= form.submit "Merge logins", class: "#{ComponentsHelper::PRIMARY_BUTTON_CLASSES} w-full" %>
+      <% end %>
+      <%= link_to "Keep them apart", profile_path, class: "#{ComponentsHelper::SECONDARY_BUTTON_CLASSES} w-full" %>
+    </div>
+  <% end %>
+<% end %>

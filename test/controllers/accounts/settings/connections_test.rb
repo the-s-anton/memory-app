@@ -51,4 +51,43 @@ class Accounts::Settings::ConnectionsTest < ActionDispatch::IntegrationTest
     mcp_call(nil, @token, "tools/list")
     assert_response :success
   end
+
+  test "an assistant connected at the person-wide URL can be narrowed to some accounts" do
+    sign_in_as users(:ada)
+    application_id = Doorkeeper::AccessToken.find_by!(account_id: nil).application_id
+
+    get account_settings_assistants_path(@account)
+    person_wide = inertia.props[:connections].find do |connection|
+      connection[:id] == application_id
+    end
+    assert_equal [ accounts(:analytical_engine).id, accounts(:ada_personal).id ].sort,
+      person_wide[:chosen_account_ids].sort
+    assert_equal account_settings_connection_path(@account, application_id),
+      person_wide[:update_path]
+
+    patch account_settings_connection_path(@account, application_id),
+      params: { account_ids: [ "", @account.id ] }
+
+    assert_redirected_to account_settings_assistants_path(@account)
+    assert_equal "Claude now reaches Analytical Engine.", flash[:notice]
+    names = call_tool(nil, @token, "memories_index").dig("result", "structuredContent", "accounts")
+      .pluck("name")
+    assert_equal [ "Analytical Engine" ], names
+    get account_settings_assistants_path(@account)
+    person_wide = inertia.props[:connections].find do |connection|
+      connection[:id] == application_id
+    end
+    assert_equal "Analytical Engine", person_wide[:reach]
+  end
+
+  test "an assistant connected to one account's URL keeps that one account" do
+    sign_in_as users(:ada)
+
+    get account_settings_assistants_path(@account)
+
+    bound = inertia.props[:connections].find do |connection|
+      connection[:reach] == "Analytical Engine"
+    end
+    assert_nil bound[:update_path]
+  end
 end

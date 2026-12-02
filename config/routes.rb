@@ -3,7 +3,14 @@ Rails.application.routes.draw do
   resource :magic_link, only: :show
   resource :session, only: %i[ create destroy ]
 
+  # Opened from the emailed link while signed in; the token travels as a parameter logs mask.
+  resource :email_address_verification, only: %i[ show create ]
+
   resources :accounts, only: %i[ new create ]
+  # A person's sign-in addresses, managed in Settings > Profile whichever account it's opened in.
+  resources :email_addresses, only: %i[ create destroy ] do
+    resource :primacy, only: :create, module: :email_addresses
+  end
   # The person-wide MCP server, reaching every account its user belongs to. Each account's own
   # MCP URL below still serves that account alone.
   resource :mcp, only: %i[ show create ], controller: "mcp"
@@ -25,7 +32,7 @@ Rails.application.routes.draw do
     scope "settings", as: :settings, module: "accounts/settings" do
       resource :members, only: :show
       resource :assistants, only: :show
-      resources :connections, only: :destroy
+      resources :connections, only: %i[ update destroy ]
       resource :data, only: :show
       resource :profile, only: :show
     end

@@ -25,6 +25,7 @@ class Accounts::Settings::SectionsTest < ActionDispatch::IntegrationTest
     get account_settings_profile_path(@account)
 
     assert_inertia_component "accounts/settings/profile"
-    assert_inertia_props email_address: "ada@example.com"
+    assert_equal [ { "email_address" => "ada@example.com", "primary" => true } ],
+      inertia.props[:email_addresses].map { it.slice(:email_address, :primary) }
   end
 end

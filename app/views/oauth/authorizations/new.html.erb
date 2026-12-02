@@ -10,10 +10,28 @@
     <% if connector_account %>
       your <strong class="font-medium text-foreground"><%= connector_account.name %></strong> memory. It will not reach your other accounts.
     <% else %>
-      the memory of every account you belong to, now and later:
-      <strong class="font-medium text-foreground"><%= accounts.map(&:name).to_sentence %></strong>.
+      your memory. Choose the accounts it can reach.
     <% end %>
   </p>
+
+  <% unless connector_account %>
+    <% ticked = params.key?(:account_ids) ? Array(params[:account_ids]) : accounts.map(&:id) %>
+    <fieldset class="mt-6 rounded-lg border">
+      <legend class="sr-only">Accounts <%= @pre_auth.client.name %> can reach</legend>
+      <%= hidden_field_tag "account_ids[]", "", id: nil, form: "consent" %>
+      <% accounts.each_with_index do |account, index| %>
+        <label class="flex min-h-11 cursor-pointer items-center gap-3 px-4 py-2 text-sm text-foreground <%= "border-t" if index > 0 %>">
+          <%= check_box_tag "account_ids[]", account.id, ticked.include?(account.id), id: "account_#{account.id}", form: "consent", class: ComponentsHelper::CHECKBOX_CLASSES %>
+          <span class="min-w-0 flex-1 truncate font-medium"><%= account.name %></span>
+        </label>
+      <% end %>
+    </fieldset>
+    <% if @account_choice_error %>
+      <p role="alert" class="mt-2 text-sm text-destructive"><%= @account_choice_error %></p>
+    <% else %>
+      <p class="mt-2 text-sm text-muted-foreground">With every box ticked, accounts you join later are included too. You can change this in Settings.</p>
+    <% end %>
+  <% end %>
 
   <ul class="mt-6 space-y-2 text-sm text-foreground">
     <% @pre_auth.scopes.each do |scope| %>
@@ -22,7 +40,7 @@
   </ul>
 
   <div class="mt-8 flex gap-2">
-    <%= form_tag oauth_authorization_path, method: :post do %>
+    <%= form_tag oauth_authorization_path, method: :post, id: "consent" do %>
       <%= render "hidden_fields", pre_auth: @pre_auth %>
       <%= submit_tag "Allow", class: ComponentsHelper::PRIMARY_BUTTON_CLASSES %>
     <% end %>

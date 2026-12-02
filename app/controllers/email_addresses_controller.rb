@@ -1,0 +1,34 @@
+class EmailAddressesController < ApplicationController
+  include ProfileSettings
+
+  # Each request emails an address the person names, so it is limited like sign-in links.
+  rate_limit to: 10, within: 3.minutes, only: :create, with: -> {
+    redirect_back_to_profile alert: "Try again later."
+  }
+
+  def create
+    verification = Current.user.email_verifications.build(email_address_params)
+
+    if verification.save
+      redirect_back_to_profile \
+        notice: "Check #{verification.email_address} for a link to confirm it."
+    else
+      redirect_back_to_profile inertia: { errors: verification.errors.to_hash(true) }
+    end
+  end
+
+  def destroy
+    email_address = Current.user.email_addresses.find(params[:id])
+
+    if email_address.remove
+      redirect_back_to_profile notice: "#{email_address.email_address} was removed."
+    else
+      redirect_back_to_profile alert: email_address.errors.full_messages.to_sentence
+    end
+  end
+
+  private
+  def email_address_params
+    params.expect(email_address: [ :email_address ])
+  end
+end

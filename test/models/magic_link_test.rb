@@ -27,6 +27,15 @@ class MagicLinkTest < ActiveSupport::TestCase
     assert user.personal_account.personal?
   end
 
+  test "a link for any of a person's addresses signs in that same person" do
+    users(:ada).email_addresses.create!(email_address: "ada@engines.example")
+    link = MagicLink.create!(email_address: "ada@engines.example")
+
+    assert_no_difference -> { User.count } do
+      assert_equal users(:ada), MagicLink.consume(link.token)
+    end
+  end
+
   test "an expired or unknown link signs in nobody" do
     assert_nil MagicLink.consume(magic_links(:expired).token)
     assert_nil MagicLink.consume("unknown")

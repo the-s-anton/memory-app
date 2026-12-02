@@ -18,9 +18,17 @@ class MagicLink < ApplicationRecord
     end
   end
 
+  # Signs in whoever has this address among theirs, or signs up a new person with it.
   def consume
     destroy!
-    # Falls back to create_or_find_by!, so a concurrent first sign-in finds the winner's row.
-    User.find_or_create_by!(email_address: email_address)
+    User.with_email_address(email_address).first || sign_up
+  end
+
+  private
+  # A concurrent first sign-in for the same address may commit first: then sign in its user.
+  def sign_up
+    transaction(requires_new: true) { User.create!(email_address: email_address) }
+  rescue ActiveRecord::RecordNotUnique
+    User.with_email_address(email_address).sole
   end
 end

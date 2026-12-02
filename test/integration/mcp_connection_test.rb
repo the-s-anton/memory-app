@@ -50,7 +50,7 @@ class McpConnectionTest < ActionDispatch::IntegrationTest
 
     get oauth_authorization_path(authorize_params(client_id, resource: mcp_url))
     assert_select "h1", "Connect Claude to your memory"
-    assert_select "p strong", "Personal and Analytical Engine"
+    assert_select "label", /Personal/
 
     token = exchange(client_id, resource: mcp_url).fetch("access_token")
 
@@ -59,6 +59,48 @@ class McpConnectionTest < ActionDispatch::IntegrationTest
     ).dig("result", "serverInfo", "title")
     mcp_call(@account, token, "tools/list")
     assert_response :unauthorized
+  end
+
+  test "consenting at the person-wide URL picks which accounts the assistant reaches" do
+    client_id = register_client
+    sign_in_as @user
+
+    get oauth_authorization_path(authorize_params(client_id, resource: mcp_url))
+    assert_select "link[href*=doorkeeper]", count: 0
+    assert_select "input[type=checkbox][name='account_ids[]'][checked]", 2
+    assert_select "label", /Analytical Engine/
+
+    token = exchange(client_id, resource: mcp_url, account_ids: [ "", @account.id ])
+      .fetch("access_token")
+
+    assert_equal [ "Analytical Engine" ], reached_account_names(token)
+  end
+
+  test "ticking every account keeps reaching accounts joined later" do
+    client_id = register_client
+    sign_in_as @user
+    token = exchange(client_id, resource: mcp_url,
+      account_ids: [ "", @account.id, accounts(:ada_personal).id ]
+    ).fetch("access_token")
+
+    later = @user.build_owned_account(name: "Difference Engine").tap(&:save!)
+
+    assert_includes reached_account_names(token), later.name
+  end
+
+  test "an assistant can't be connected to no account, or to someone else's" do
+    client_id = register_client
+    sign_in_as @user
+
+    post oauth_authorization_path,
+      params: authorize_params(client_id, resource: mcp_url).merge(account_ids: [ "" ])
+    assert_response :unprocessable_entity
+    assert_select "[role=alert]", /Choose at least one account/
+    assert_equal 0, Doorkeeper::AccessGrant.count
+
+    post oauth_authorization_path, params: authorize_params(client_id, resource: mcp_url)
+      .merge(account_ids: [ "", accounts(:grace_personal).id ])
+    assert_response :unprocessable_entity
   end
 
   test "the account a token reaches comes from resource, never from a parameter the client sends" do
@@ -191,8 +233,10 @@ class McpConnectionTest < ActionDispatch::IntegrationTest
   end
 
   # Consents and exchanges the code, returning the token response.
-  def exchange(client_id, resource: account_mcp_url(@account))
-    post oauth_authorization_path, params: authorize_params(client_id, resource:)
+  def exchange(client_id, resource: account_mcp_url(@account), account_ids: nil)
+    params = authorize_params(client_id, resource:)
+    params[:account_ids] = account_ids if account_ids
+    post oauth_authorization_path, params: params
     code = Rack::Utils.parse_query(URI.parse(response.location).query).fetch("code")
     post oauth_token_path, params: {
       grant_type: "authorization_code",
@@ -203,6 +247,11 @@ class McpConnectionTest < ActionDispatch::IntegrationTest
       resource: resource
     }
     response.parsed_body
+  end
+
+  def reached_account_names(token)
+    call_tool(nil, token, "memories_index").dig("result", "structuredContent", "accounts")
+      .pluck("name")
   end
 
   def authorize_params(client_id, resource: account_mcp_url(@account))

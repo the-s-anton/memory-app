@@ -1,0 +1,8 @@
+# Each user's primary address (users.email_address) is one of their own addresses.
+ada:
+  user: ada
+  email_address: ada@example.com
+
+grace:
+  user: grace
+  email_address: grace@example.com

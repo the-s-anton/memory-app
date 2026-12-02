@@ -1,4 +1,5 @@
-# The person-wide MCP server: one connector reaches every account the token's user belongs to.
+# The person-wide MCP server: one connector reaches the accounts its user chose for it, or all of
+# them (User#memberships_reached_by).
 # Only tokens issued for this URL (no bound account) are accepted here.
 class McpController < ActionController::API
   include McpEndpoint
@@ -6,7 +7,8 @@ class McpController < ActionController::API
   private
   def reachable_memberships
     if doorkeeper_token.account_id.nil?
-      Membership.active.alphabetically.where(user_id: doorkeeper_token.resource_owner_id)
+      User.find(doorkeeper_token.resource_owner_id)
+        .memberships_reached_by(doorkeeper_token.application).alphabetically
     else
       Membership.none
     end

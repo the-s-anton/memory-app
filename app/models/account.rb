@@ -22,6 +22,11 @@ class Account < ApplicationRecord
 
   scope :personal, -> { where(personal: true) }
 
+  # Nothing saved here yet, by assistants or people.
+  def unused?
+    !memories.exists? && !skills.exists?
+  end
+
   def onboarded?
     onboarded_at.present?
   end

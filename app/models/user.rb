@@ -1,5 +1,5 @@
 class User < ApplicationRecord
-  include Connections
+  include Connections, Mergeable
 
   normalizes :email_address, with: ->(email_address) { email_address.strip.downcase }
 
@@ -7,11 +7,22 @@ class User < ApplicationRecord
   has_many :all_memberships, class_name: "Membership", dependent: :destroy
   has_many :memberships, -> { active }, inverse_of: :user
   has_many :accounts, through: :memberships
+  # email_address is the primary one, where notifications go; a foreign key keeps it one of these.
+  has_many :email_addresses, class_name: "User::EmailAddress", dependent: :delete_all
+  has_many :email_verifications, class_name: "User::EmailVerification", dependent: :delete_all
 
-  # Uniqueness lives in the unique index only: a validation query can see a concurrent
+  # Uniqueness lives in the unique indexes only: a validation query can see a concurrent
   # sign-up's row and raise instead of letting MagicLink#consume find it.
   validates :email_address, presence: true
 
+  scope :with_email_address, ->(email_address) {
+    where(id: User::EmailAddress.where(
+      email_address: User::EmailAddress.normalize_value_for(:email_address, email_address)
+    ).select(:user_id)
+         )
+  }
+
+  before_create { email_addresses.build(email_address: email_address) }
   after_create :create_personal_account
 
   def personal_account

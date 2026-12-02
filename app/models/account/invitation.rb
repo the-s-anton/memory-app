@@ -17,10 +17,13 @@ class Account::Invitation < ApplicationRecord
   after_create_commit :deliver
 
   # The invitee signs in (or up) by magic link first: the link lives for days and gets
-  # forwarded, so it never proves the address or starts a session on its own.
+  # forwarded, so it never proves the address or starts a session on its own. Any of the
+  # person's verified addresses will do.
   def self.accept(token, user)
     transaction do
-      pending.lock.find_by(token: token, email_address: user.email_address)&.accept(user)
+      pending.lock.find_by(token: token,
+        email_address: user.email_addresses.select(:email_address)
+      )&.accept(user)
     end
   end
 
@@ -41,7 +44,7 @@ class Account::Invitation < ApplicationRecord
   end
 
   def for?(user)
-    user.email_address == email_address
+    user.email_addresses.exists?(email_address: email_address)
   end
 
   private
@@ -58,7 +61,7 @@ class Account::Invitation < ApplicationRecord
   end
 
   def invitee_must_be_new
-    if account.users.exists?(email_address: email_address)
+    if account.users.with_email_address(email_address).exists?
       errors.add(:email_address, "already belongs to a member")
     end
   end

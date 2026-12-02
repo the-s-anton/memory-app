@@ -1,0 +1,5 @@
+ada_work:
+  user: ada
+  email_address: ada@engines.example
+  token: ada-work-verification-token
+  expires_at: <%= 10.minutes.from_now %>

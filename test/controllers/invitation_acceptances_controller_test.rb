@@ -72,6 +72,8 @@ class InvitationAcceptancesControllerTest < ActionDispatch::IntegrationTest
     get invitation_acceptance_path(token: @invitation.token)
     assert_select "p", /sent to grace@example\.com/
     assert_select "form[action=?]", invitation_acceptance_path, count: 0
+    assert_select "form[action=?] input[name=?][value=?]", email_addresses_path,
+      "email_address[email_address]", "grace@example.com"
 
     post invitation_acceptance_path, params: { token: @invitation.token }
     assert_response :forbidden

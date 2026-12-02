@@ -1,6 +1,6 @@
 import { router, usePage } from "@inertiajs/react";
 import { Bot } from "lucide-react";
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { ConnectAssistant } from "@/components/app/connect-assistant";
 import { SettingsLayout } from "@/components/app/settings-layout";
 import {
@@ -16,6 +16,17 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import {
   Item,
   ItemActions,
@@ -26,6 +37,7 @@ import {
   ItemSeparator,
   ItemTitle,
 } from "@/components/ui/item";
+import { Label } from "@/components/ui/label";
 import type { AccountShell, AssistantSetup, SettingsProps } from "@/types";
 
 interface Connection {
@@ -33,12 +45,22 @@ interface Connection {
   name: string;
   reach: string;
   last_used: string;
+  // Present for assistants connected at the person-wide URL, which can be narrowed to some
+  // accounts; an assistant connected to one account's URL keeps that account.
+  chosen_account_ids: string[] | null;
+  update_path: string | null;
   revoke_path: string;
+}
+
+interface AccountChoice {
+  id: string;
+  name: string;
 }
 
 interface Props extends SettingsProps {
   setup: AssistantSetup;
   connections: Connection[];
+  accounts: AccountChoice[];
 }
 
 export default function AssistantsSettings() {
@@ -74,6 +96,14 @@ export default function AssistantsSettings() {
                       </ItemDescription>
                     </ItemContent>
                     <ItemActions className="ml-auto">
+                      {connection.update_path && connection.chosen_account_ids && (
+                        <AccountsButton
+                          name={connection.name}
+                          path={connection.update_path}
+                          chosen={connection.chosen_account_ids}
+                          accounts={props.accounts}
+                        />
+                      )}
                       <DisconnectButton connection={connection} />
                     </ItemActions>
                   </Item>
@@ -85,6 +115,87 @@ export default function AssistantsSettings() {
       )}
       <ConnectAssistant setup={props.setup} accountName={account.name} />
     </SettingsLayout>
+  );
+}
+
+function AccountsButton({
+  name,
+  path,
+  chosen,
+  accounts,
+}: {
+  name: string;
+  path: string;
+  chosen: string[];
+  accounts: AccountChoice[];
+}) {
+  const [open, setOpen] = useState(false);
+  const [ticked, setTicked] = useState<string[]>(chosen);
+  const [saving, setSaving] = useState(false);
+
+  const toggle = (id: string, checked: boolean) =>
+    setTicked((current) => (checked ? [...current, id] : current.filter((other) => other !== id)));
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) setTicked(chosen);
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button variant="ghost" size="sm">
+          Accounts
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Accounts {name} can reach</DialogTitle>
+          <DialogDescription>
+            With every box ticked, accounts you join later are included too.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-col rounded-lg border">
+          {accounts.map((account, index) => (
+            <Label
+              key={account.id}
+              htmlFor={`reach_${account.id}`}
+              className={`flex min-h-11 cursor-pointer items-center gap-3 px-4 py-2 ${index > 0 ? "border-t" : ""}`}
+            >
+              <Checkbox
+                id={`reach_${account.id}`}
+                checked={ticked.includes(account.id)}
+                onCheckedChange={(checked) => toggle(account.id, checked === true)}
+              />
+              <span className="min-w-0 flex-1 truncate">{account.name}</span>
+            </Label>
+          ))}
+        </div>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="outline">Cancel</Button>
+          </DialogClose>
+          <Button
+            disabled={ticked.length === 0 || saving}
+            onClick={() =>
+              router.patch(
+                path,
+                { account_ids: ["", ...ticked] },
+                {
+                  preserveScroll: true,
+                  onStart: () => setSaving(true),
+                  onFinish: () => setSaving(false),
+                  onSuccess: () => setOpen(false),
+                },
+              )
+            }
+          >
+            Save
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

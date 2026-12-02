@@ -2,8 +2,12 @@
 
 <%= render layout: "auth_card", locals: { title: "Join #{@invitation.account.name}" } do %>
   <% if authenticated? && !@invitation.for?(Current.user) %>
-    <p class="text-muted-foreground">This invitation was sent to <span class="font-medium text-foreground"><%= @invitation.email_address %></span>, but you're signed in as <%= Current.user.email_address %>. Sign out, then open the link again.</p>
-    <%= button_to "Sign out", session_path, method: :delete, class: "#{ComponentsHelper::SECONDARY_BUTTON_CLASSES} mt-6 w-full" %>
+    <p class="text-muted-foreground">This invitation was sent to <span class="font-medium text-foreground"><%= @invitation.email_address %></span>, but you're signed in as <%= Current.user.email_address %>. If both addresses are yours, add this one to your login and you'll join from here.</p>
+    <%= form_with url: email_addresses_path, class: "mt-6" do |form| %>
+      <%= hidden_field_tag "email_address[email_address]", @invitation.email_address, id: nil %>
+      <%= form.submit "Add #{@invitation.email_address} to this login", class: "#{ComponentsHelper::PRIMARY_BUTTON_CLASSES} w-full" %>
+    <% end %>
+    <%= button_to "Sign out instead", session_path, method: :delete, class: "#{ComponentsHelper::SECONDARY_BUTTON_CLASSES} mt-2 w-full" %>
   <% else %>
     <p class="text-muted-foreground"><%= @invitation.inviter.user.email_address %> invited <span class="font-medium text-foreground"><%= @invitation.email_address %></span> to share memory in <%= @invitation.account.name %>.</p>
 

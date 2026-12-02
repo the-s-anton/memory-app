@@ -51,6 +51,22 @@ class Account::InvitationTest < ActiveSupport::TestCase
     assert_nil Account::Invitation.accept(invitation.token, users(:grace))
   end
 
+  test "a member can't be invited again at another of their addresses" do
+    users(:ada).email_addresses.create!(email_address: "ada@engines.example")
+    invitation = @account.invitations.build(inviter: @owner, email_address: "ada@engines.example")
+
+    assert_not invitation.valid?
+    assert_includes invitation.errors[:email_address], "already belongs to a member"
+  end
+
+  test "an invitation to any of a person's addresses reaches them" do
+    users(:grace).email_addresses.create!(email_address: "grace@navy.example")
+    invitation = @account.invitations.create!(inviter: @owner, email_address: "grace@navy.example")
+
+    assert invitation.for?(users(:grace))
+    assert Account::Invitation.accept(invitation.token, users(:grace)).member?
+  end
+
   test "only the invited address can accept" do
     invitation = account_invitations(:grace_to_analytical_engine)
 

@@ -1,0 +1,6 @@
+<%= @verification.user.email_address %> asked to add this address to their <%= Rails.configuration.x.product_name %> login, so they can sign in with it and get invitations sent to it.
+
+Confirm <%= @verification.email_address %>:
+<%= email_address_verification_url(token: @verification.token) %>
+
+Open it in the browser where you're signed in as <%= @verification.user.email_address %>. It works once and expires in <%= distance_of_time_in_words(User::EmailVerification::EXPIRES_IN) %>. If you didn't ask for this, ignore this email and nothing changes.
