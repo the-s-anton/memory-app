@@ -8,6 +8,11 @@
 set = YAML.load_file(ENV.fetch("UPKEEP_CORPUS") { Rails.root.join("test/evals/upkeep/corpus.yml") })
 corpus, saves = set.values_at("pages", "out_of_order_saves")
 clock = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
+# Accounts left by an earlier run that stopped before its cleanup.
+User.where("email_address LIKE 'upkeep-eval-%@example.com'").find_each do |leftover|
+  leftover.personal_account.destroy!
+  leftover.destroy!
+end
 user = User.create!(email_address: "upkeep-eval-#{SecureRandom.hex(4)}@example.com")
 account = user.personal_account
 membership = account.memberships.sole
@@ -72,15 +77,17 @@ begin
     puts "  name-only #{group}: #{a} + #{b} #{state}"
   end
 
-  puts "Newer fact wins after merge:"
+  puts "Newer fact wins after merge (summary current; replaced Facts line struck through):"
   corpus.select { |page| page["checks"] }.each do |page|
     memory = holder.(pages.fetch(page.fetch("key")))
     summary = summary_of.(memory)
-    current, stale = page.fetch("checks").values_at("current", "stale")
-    ok = summary.include?(current) && !summary.include?(stale)
+    current, stale, stale_fact = page.fetch("checks").values_at("current", "stale", "stale_fact")
     facts = Memory.list_items_under(memory.body, Memory::FACTS_HEADING)
-    puts "  #{ok ? "ok  " : "FAIL"} #{page.fetch("group")} #{memory.slug}: #{summary}"
-    puts "       facts: #{facts.map(&:strip).join(" / ")}" unless ok
+    unmarked = stale_fact && facts.any? { |line| line.include?(stale_fact) && !line.include?("~~") }
+    ok = summary.include?(current) && !summary.include?(stale)
+    label = ok ? (unmarked ? "ok, stale fact unmarked" : "ok") : "FAIL"
+    puts "  #{label} #{page["group"] || page["link"]} #{memory.slug}: #{summary}"
+    puts "       facts: #{facts.map(&:strip).join(" / ")}" if !ok || unmarked
   end
 
   outcomes = account.memory_pair_decisions.group(:outcome).count
@@ -102,7 +109,10 @@ begin
     ok = summary.include?(current) && !summary.include?(stale)
     outcomes = [ first, second ].map { |change| "#{change.status}/#{change.kind}" }.join(" then ")
     puts "  #{ok ? "ok  " : "FAIL"} #{outcomes} #{page&.slug}: #{summary}"
-    puts "       second: #{second.decision_reason}" unless ok
+    unless ok
+      puts "       first: #{first.decision_reason}"
+      puts "       second: #{second.decision_reason}"
+    end
   end
 ensure
   account.destroy!

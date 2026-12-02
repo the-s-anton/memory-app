@@ -63,9 +63,10 @@ pages:
       ## Timeline
       - **2026-11-02** | Invoice migration finished [Source: Marco via Slack, 2026-11-02]
 
-  # --- D3 company with a shared domain, contradicting plan size (older page holds older fact)
+  # --- D3 one company, but the newer page names the domain only inside a source note, which is
+  # not an identifier: linked, not merged (our rule). The newer page must keep the newer plan.
   - key: northwind-a
-    group: d3
+    link: d3
     created: 120
     title: Northwind Logistics
     kind: company
@@ -77,7 +78,7 @@ pages:
       - [plan] Team plan, 40 seats [Source: Sam via chat, 2026-06-10]
       - [contact] Main contact is Olu Bakare, olu@northwind.io [Source: Sam via chat, 2026-06-10]
   - key: northwind-b
-    group: d3
+    link: d3
     created: 10
     title: Northwind
     kind: company
@@ -123,6 +124,7 @@ pages:
     checks:
       current: "Globex"
       stale: "Head of Data at Acme"
+      stale_fact: "[role] Head of Data at Acme Analytics"
 
   # --- D5 same price list, newer page created first but older fact created later (an old note imported late)
   - key: price-current
@@ -150,7 +152,8 @@ pages:
       - [pricing] Pro is $49 per seat per month [Source: Sam via imported wiki, 2026-04-12]
     checks:
       current: "$79"
-      stale: "$49 per seat per month."
+      stale: "costs $49"
+      stale_fact: "Pro is $49 per seat"
 
   # --- D6 same price topic, older page holds the older fact
   - key: sla-old
@@ -179,6 +182,7 @@ pages:
     checks:
       current: "4 hours"
       stale: "24 hours on business days"
+      stale_fact: "within 24 business hours"
 
   # --- D7 person, shared email, name spelled two ways
   - key: jon-a

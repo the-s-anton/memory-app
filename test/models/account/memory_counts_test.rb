@@ -54,6 +54,21 @@ class Account::MemoryCountsTest < ActiveSupport::TestCase
     end
   end
 
+  test "an account whose pages were merged can be deleted" do
+    user = User.create!(email_address: "leaving@example.com")
+    account = user.personal_account
+    jane, duplicate = [ "Jane Doe", "Jane D." ].map do |title|
+      account.memories.create!(creator: account.memberships.sole,
+        body: "---\ntitle: #{title}\nkind: note\n---\n#{title}.\n"
+      )
+    end
+    duplicate.merge_into(jane, origin: :maintenance)
+
+    assert_difference -> { Memory.count } => -2 do
+      account.destroy!
+    end
+  end
+
   private
   def write(title, kind)
     @account.memories.create!(creator: memberships(:ada_personal),

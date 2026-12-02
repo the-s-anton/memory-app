@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_011155) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_011656) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -557,7 +557,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_011155) do
   add_foreign_key "memberships", "users"
   add_foreign_key "memories", "accounts"
   add_foreign_key "memories", "memberships", column: "creator_id"
-  add_foreign_key "memories", "memories", column: "merged_into_id"
+  add_foreign_key "memories", "memories", column: "merged_into_id", on_delete: :nullify
   add_foreign_key "memory_changes", "accounts"
   add_foreign_key "memory_changes", "memberships", column: "submitted_by_id"
   add_foreign_key "memory_changes", "memories"
