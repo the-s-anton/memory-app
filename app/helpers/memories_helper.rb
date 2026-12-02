@@ -30,7 +30,21 @@ module MemoriesHelper
       link ? "[#{$1}](#{account_memory_path(memory.account_id, link.target)})" : reference
     end
 
-    sanitize Commonmarker.to_html(markdown)
+    format_page_sections(sanitize(Commonmarker.to_html(markdown)))
+  end
+
+  # The writer's page conventions as formatted parts (app/prompts/memory_writer_agent): a fact's
+  # "[category]" becomes a tag, its "[Source: ...]" or "([source](url))" a muted line under it,
+  # a Timeline's "**date** | event" a dated event, and a section with no lines disappears. Runs on
+  # sanitized HTML and only moves its text into elements with fixed classes.
+  def format_page_sections(html)
+    fragment = Nokogiri::HTML5.fragment(html)
+    fragment.css("li").each { |item| format_list_item(item) }
+    fragment.css("h2").each do |heading|
+      following = heading.next_element
+      heading.remove if following.nil? || following.name.match?(/\Ah[1-6]\z/)
+    end
+    fragment.to_html.html_safe
   end
 
   # Plain text shown outside a page (summaries, snippets, reasons) reads [[acme]] as acme.
@@ -149,5 +163,67 @@ module MemoriesHelper
     daily_counts.map do |day, count|
       { date: day.iso8601, label: l(day, format: :short), count: count }
     end
+  end
+
+  private
+  FACT_TAG = /\A\s*\[([^\]\n]{1,40})\]\s+/
+  SOURCE_NOTE = /\s*\[Source:\s*([^\]\n]+)\]\s*\z/i
+  TIMELINE_SEPARATOR = /\A\s*\|\s*/
+  RELATION_NAME = /\A\s*([a-z]+(?:_[a-z]+)+)\s+/
+
+  def format_list_item(item)
+    format_source(item)
+    first = item.children.first
+    if first&.text? && first.content.match?(FACT_TAG)
+      tag_name = first.content[FACT_TAG, 1]
+      first.content = first.content.sub(FACT_TAG, "")
+      item["class"] = "memory-fact"
+      tag = item.document.create_element("span", tag_name, class: "memory-tag")
+      first.add_previous_sibling(tag)
+    elsif timeline_date?(first)
+      format_timeline_event(item, first)
+    elsif first&.text? && first.content.match?(RELATION_NAME)
+      first.content = first.content.sub(RELATION_NAME) { $1.tr("_", " ") + " " }
+    end
+  end
+
+  def timeline_date?(node)
+    node&.name == "strong" && node.text.match?(/\A\d{4}-\d{2}-\d{2}\z/) &&
+      node.next&.text? && node.next.content.match?(TIMELINE_SEPARATOR)
+  end
+
+  # "**2026-12-01** | event" becomes a <time> and the event beside it, in a timeline list.
+  def format_timeline_event(item, date)
+    date.next.content = date.next.content.sub(TIMELINE_SEPARATOR, "")
+    time = item.document.create_element("time", date.text, datetime: date.text)
+    event = item.document.create_element("div", class: "memory-event")
+    date.remove
+    item.children.each { |child| event.add_child(child) }
+    item.add_child(time)
+    item.add_child(event)
+    item.parent["class"] = "memory-timeline"
+  end
+
+  # A trailing "[Source: who via where, date]" or "([source](url))" moves to a muted line.
+  def format_source(item)
+    last = item.children.last
+    source = item.document.create_element("span", class: "memory-source")
+    if last&.text? && last.content.match?(SOURCE_NOTE)
+      source.content = last.content[SOURCE_NOTE, 1].strip
+      last.content = last.content.sub(SOURCE_NOTE, "")
+    elsif last&.text? && last.content.strip == ")" && (link = last.previous)&.name == "a" &&
+        link.previous&.text? && link.previous.content.end_with?("(")
+      link.previous.content = link.previous.content.delete_suffix("(").rstrip
+      last.remove
+      link["target"] = "_blank"
+      link["rel"] = "noopener noreferrer"
+      if link.text.strip.casecmp?("source")
+        link.content = URI(link["href"]).host.to_s.delete_prefix("www.")
+      end
+      source.add_child(link)
+    else
+      return
+    end
+    item.add_child(source)
   end
 end

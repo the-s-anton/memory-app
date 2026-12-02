@@ -204,19 +204,22 @@
     @apply scroll-m-20 font-semibold tracking-tight;
   }
   .memory-content * + :is(h1, h2, h3, h4) {
-    @apply mt-10;
+    @apply mt-8;
   }
   .memory-content h1 {
-    @apply text-3xl;
+    @apply text-2xl;
   }
   .memory-content h2 {
-    @apply border-b pb-2 text-2xl;
+    @apply border-b pb-2 text-lg;
   }
   .memory-content h3 {
-    @apply text-xl;
+    @apply text-base;
   }
   .memory-content h4 {
-    @apply text-lg;
+    @apply text-sm;
+  }
+  .memory-content :is(h1, h2, h3, h4) + * {
+    @apply mt-4;
   }
   .memory-content ul {
     @apply ml-6 list-disc;
@@ -227,6 +230,35 @@
   .memory-content li + li,
   .memory-content li > :is(ul, ol) {
     @apply mt-2;
+  }
+  /* The writer's page conventions (MemoriesHelper#format_page_sections). */
+  .memory-content ul:has(> .memory-fact),
+  .memory-content .memory-timeline {
+    @apply ml-0 list-none;
+  }
+  .memory-content ul:has(> .memory-fact) > li + li {
+    @apply mt-3;
+  }
+  .memory-content .memory-tag {
+    @apply mr-2 inline-flex items-center rounded-md border px-1.5 py-0.5 align-text-bottom text-xs font-medium text-muted-foreground;
+  }
+  .memory-content .memory-source {
+    @apply mt-0.5 block text-xs leading-5 text-muted-foreground;
+  }
+  .memory-content .memory-source a {
+    @apply font-normal text-muted-foreground hover:text-foreground;
+  }
+  .memory-content .memory-timeline {
+    @apply border-l pl-5;
+  }
+  .memory-content .memory-timeline > li {
+    @apply relative flex flex-col gap-0.5 before:absolute before:top-2 before:-left-6 before:size-2 before:rounded-full before:bg-border before:ring-4 before:ring-background sm:flex-row sm:gap-4;
+  }
+  .memory-content .memory-timeline > li + li {
+    @apply mt-4;
+  }
+  .memory-content .memory-timeline time {
+    @apply shrink-0 text-xs leading-7 font-medium text-muted-foreground tabular-nums sm:w-20;
   }
   .memory-content a {
     @apply rounded-sm font-medium text-primary underline underline-offset-4 outline-none hover:text-primary/80 focus-visible:ring-3 focus-visible:ring-ring/50;
