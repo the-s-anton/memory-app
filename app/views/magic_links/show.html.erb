@@ -5,6 +5,10 @@
 
   <%= form_with url: session_path, class: "mt-6" do |form| %>
     <%= form.hidden_field :token, value: @magic_link.token %>
+    <label class="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
+      <%= form.check_box :remember, { checked: true, class: ComponentsHelper::CHECKBOX_CLASSES }, "1", "0" %>
+      Keep me signed in on this device
+    </label>
     <%= form.submit "Sign in", class: "#{ComponentsHelper::PRIMARY_BUTTON_CLASSES} w-full" %>
   <% end %>
 <% end %>

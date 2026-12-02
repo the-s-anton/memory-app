@@ -93,3 +93,5 @@ gem "inertia_rails", "~> 3.24"
 
 gem "sentry-ruby", "~> 7.3"
 gem "sentry-rails", "~> 7.3"
+
+gem "csv", "~> 3.3"

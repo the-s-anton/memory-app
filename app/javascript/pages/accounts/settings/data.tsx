@@ -16,10 +16,10 @@ export default function DataSettings() {
     <SettingsLayout title="Data" description="Take your memory with you whenever you like.">
       <Card id="export">
         <CardHeader>
-          <CardTitle>Download all pages</CardTitle>
+          <CardTitle>Download everything</CardTitle>
           <CardDescription className="col-start-1">
-            Every active page as a Markdown file, in one zip. The files are plain Markdown, so they
-            open in any editor.
+            Every page and skill as a Markdown file, with their earlier versions and a log of every
+            change, in one zip. The files are plain Markdown and CSV, so they open anywhere.
           </CardDescription>
           <CardAction className="col-start-1 row-start-3 mt-2 justify-self-start sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:mt-0 sm:justify-self-end">
             {/* A file download, not an Inertia visit. */}

@@ -1,5 +1,5 @@
 class Account < ApplicationRecord
-  include Deletable, MemoryCounts
+  include Deletable, Exportable, MemoryCounts
 
   PERSONAL_NAME = "Personal"
 
@@ -40,16 +40,5 @@ class Account < ApplicationRecord
   # Broadcasts within a moment of each other are debounced into one.
   def refresh_open_pages
     broadcast_refresh_later_to self, :memory
-  end
-
-  # Every page as its Markdown file, archived ones under archived/, built in memory: pages are
-  # capped at Memory::PAGE_LENGTH_LIMIT, so even thousands of them stay small.
-  def memories_zip
-    Zip::OutputStream.write_buffer do |zip|
-      memories.select(:id, :slug, :status, :body).find_each do |memory|
-        zip.put_next_entry(memory.archived? ? "archived/#{memory.filename}" : memory.filename)
-        zip.write memory.body
-      end
-    end.string
   end
 end

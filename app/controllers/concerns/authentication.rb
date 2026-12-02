@@ -25,8 +25,16 @@ module Authentication
     Current.session ||= find_session_by_cookie
   end
 
+  # An expired session is removed, and the browser asked to sign in again.
   def find_session_by_cookie
-    Session.find_by(id: cookies.signed[:session_id]) if cookies.signed[:session_id]
+    session = Session.find_by(id: cookies.signed[:session_id]) if cookies.signed[:session_id]
+    if session&.expired?
+      session.destroy
+      cookies.delete(:session_id)
+      nil
+    else
+      session&.tap(&:record_activity)
+    end
   end
 
   def request_authentication
@@ -38,13 +46,15 @@ module Authentication
     session.delete(:return_to_after_authenticating) || root_url
   end
 
-  def start_new_session_for(user)
-    user.sessions.create!(user_agent: request.user_agent,
-      ip_address: request.remote_ip
+  # remember: stay signed in on this device (a lasting cookie), or until the browser closes.
+  def start_new_session_for(user, remember: true)
+    user.sessions.create!(user_agent: request.user_agent, ip_address: request.remote_ip,
+      remember:
     ).tap do |session|
       Current.session = session
-      cookies.signed.permanent[:session_id] =
-{ value: session.id, httponly: true, same_site: :lax }
+      cookie = { value: session.id, httponly: true, same_site: :lax }
+      cookie[:expires] = Session::ABSOLUTE_TIMEOUT.from_now if remember
+      cookies.signed[:session_id] = cookie
     end
   end
 

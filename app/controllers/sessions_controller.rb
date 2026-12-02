@@ -6,7 +6,7 @@ class SessionsController < ApplicationController
 
   def create
     if user = MagicLink.consume(params[:token])
-      start_new_session_for user
+      start_new_session_for user, remember: params[:remember] != "0"
       redirect_to after_authentication_url
     else
       redirect_to new_magic_link_path,
