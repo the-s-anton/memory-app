@@ -13,7 +13,7 @@ codename, meeting day or aggregate-question city.
     EVAL_OPENAI_API_BASE=http://127.0.0.1:8765/v1 MEMORY_RERANK_MODEL=gpt-6-luna \
       bin/rails runner test/evals/scale_eval.rb load    # once; about an hour on 4 CPUs
     EVAL_OPENAI_API_BASE=http://127.0.0.1:8765/v1 MEMORY_RERANK_MODEL=gpt-6-luna \
-      bin/rails runner test/evals/scale_eval.rb score
+      RAILS_MAX_THREADS=8 bin/rails runner test/evals/scale_eval.rb score
 
 That is about 40,600 pages and 100k chunks in the development database: 20,600 in the
 eval's account and 5,000 in each of four others, which share the chunk index. `score` prints
