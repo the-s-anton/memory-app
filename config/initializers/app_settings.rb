@@ -32,8 +32,17 @@ Rails.application.config.x.subprocessors = [
     name: "Twilio",
     purpose: "Delivers sign-in links and invitations to your email address",
     url: "https://www.twilio.com/en-us/legal/privacy"
-  }
-].freeze
+  },
+  # Listed only where error reports are switched on (config/initializers/sentry.rb).
+  (if ENV["SENTRY_DSN"].present?
+     {
+       name: "Sentry",
+       purpose: "Receives error reports (what failed and where in our code), without page text, " \
+        "email addresses or IP addresses",
+       url: "https://sentry.io/privacy/"
+     }
+   end)
+].compact.freeze
 
 # Where the server looks up the icon of a site a page cites (SiteIcon); readers never call it.
 Rails.application.config.x.site_icon_service = "https://www.google.com/s2/favicons"

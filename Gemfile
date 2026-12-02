@@ -90,3 +90,6 @@ gem "rubyzip", "~> 3.7"
 gem "pagy", "~> 43.8"
 
 gem "inertia_rails", "~> 3.24"
+
+gem "sentry-ruby", "~> 7.3"
+gem "sentry-rails", "~> 7.3"

@@ -1,0 +1,8 @@
+<% page = ErrorsController::PAGES.fetch(@status) %>
+<% content_for :title, page.fetch(:title) %>
+
+<%= render layout: "auth_card", locals: { title: page.fetch(:title) } do %>
+  <p class="text-sm text-muted-foreground">Error <%= @status %></p>
+  <p class="mt-2 text-muted-foreground"><%= page.fetch(:message) %></p>
+  <%= link_to "Go to #{Rails.configuration.x.product_name}", root_path, class: "#{ComponentsHelper::PRIMARY_BUTTON_CLASSES} mt-6 w-full" %>
+<% end %>

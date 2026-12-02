@@ -1,0 +1,43 @@
+<% content_for :title, "Terms" %>
+<% product = Rails.configuration.x.product_name %>
+
+<article class="w-full max-w-2xl space-y-8 py-12 text-foreground">
+  <header>
+    <h1 class="text-3xl font-semibold tracking-tight text-foreground">Terms</h1>
+    <p class="mt-2">The rules for using <%= product %>, in plain words. By signing in you agree to them. <%= link_to "Privacy", privacy_policy_path, class: ComponentsHelper::LINK_CLASSES %> says what we store and who processes it.</p>
+  </header>
+
+  <section aria-labelledby="service-heading">
+    <h2 id="service-heading" class="text-lg font-semibold text-foreground">The service</h2>
+    <p class="mt-3"><%= product %> keeps Markdown memory for you and the teams you belong to. Assistants you connect, such as Claude or ChatGPT, read it and save to it on your behalf; what they save counts as saved by you. It is an early product: features change, and we may pause or end it. If we end it, we'll tell you first and give you time to download your memory.</p>
+  </section>
+
+  <section aria-labelledby="content-heading">
+    <h2 id="content-heading" class="text-lg font-semibold text-foreground">Your content</h2>
+    <ul class="mt-3 list-disc space-y-2 pl-5">
+      <li>What you and your assistants save stays yours. You let us store, process and show it only to run the service for you and the members of each account.</li>
+      <li>Members of an account see everything in it. Invite only people who should.</li>
+      <li>Any member can download an account's memory from its settings. An owner can delete a team account, which removes its memory for everyone.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="use-heading">
+    <h2 id="use-heading" class="text-lg font-semibold text-foreground">Fair use</h2>
+    <ul class="mt-3 list-disc space-y-2 pl-5">
+      <li>Don't store anything illegal, or data you have no right to keep, such as other people's passwords or payment card numbers.</li>
+      <li>Don't try to reach accounts that aren't yours, overload the service, or get around its limits.</li>
+      <li>Each person's assistants can make up to <%= number_with_delimiter(Account::UsageDay::DAILY_LIMITS.fetch(:searches)) %> searches and <%= number_with_delimiter(Account::UsageDay::DAILY_LIMITS.fetch(:saves)) %> saves a day across all their accounts. Past the search limit, search still works with simpler ranking.</li>
+      <li>We may suspend an account that breaks these rules or puts others at risk.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="warranty-heading">
+    <h2 id="warranty-heading" class="text-lg font-semibold text-foreground">No guarantees</h2>
+    <p class="mt-3"><%= product %> is provided as it is. We work to keep it accurate, available and safe, but memory is written by automated checks and assistants and can be wrong or incomplete. Check what matters before you rely on it. To the extent the law allows, we aren't liable for indirect losses or for losses caused by relying on what memory says.</p>
+  </section>
+
+  <section aria-labelledby="changes-heading">
+    <h2 id="changes-heading" class="text-lg font-semibold text-foreground">Changes</h2>
+    <p class="mt-3">When these terms change in a way that matters, we'll say so in the app or by email before the change takes effect.</p>
+  </section>
+</article>

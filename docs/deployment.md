@@ -48,7 +48,11 @@ Set via Fly secrets or an approved secret manager; do not paste values into logs
   AI_MODEL picks another chat model (with ANTHROPIC_API_KEY for a Claude model); a new
   provider must also be added to `config.x.subprocessors` for the privacy page.
 
-Production boot fails if these are missing or APP_HOST is malformed. Asset builds
+- SENTRY_DSN (optional): turns on error reports from web requests and jobs
+  (config/initializers/sentry.rb) and lists Sentry on the privacy page. No request bodies,
+  cookies, IPs or emails are sent. Without it, nothing is reported anywhere but the logs.
+
+Production boot fails if the required ones are missing or APP_HOST is malformed. Asset builds
 use SECRET_KEY_BASE_DUMMY and do not require runtime secrets. This flag must never
 be set on a deployed service. No RAILS_MASTER_KEY is required by the template.
 
@@ -67,14 +71,47 @@ fly logs -a YOUR_APP
 ```
 
 Request https://YOUR_APP/up, then exercise a real page, database write, queued job
-and email to an authorized test recipient. /up is process liveness, not
-database or worker readiness. Inspect failed jobs in SolidQueue::FailedExecution
-and configure alerts for job failures, queue delay and application exceptions.
+and email to an authorized test recipient. /up is web process liveness only.
 
-Verify managed backups/PITR retention and perform a restore rehearsal into a
-separate disposable database before relying on production. Never restore over the
-live database as a test. Define recovery objectives and repeat the drill regularly.
-App rollback does not reverse schema/data migrations; prefer compatible migrations.
+## Monitoring
+
+- **Uptime:** an external monitor checks `https://APP_HOST/up` (web) and
+  `https://APP_HOST/up/jobs` every minute. `/up/jobs` answers 503 when no Solid Queue
+  worker has sent a heartbeat within its alive threshold (5 minutes), which is the only
+  signal that the worker is down: Fly checks HTTP services only. Its JSON also counts jobs
+  that failed for good (`failed_jobs`).
+- **Errors:** SENTRY_DSN above. Jobs report only their final failure, not each retry.
+- **Logs:** `fly logs -a YOUR_APP`, tagged with the request id. Search words, tokens and
+  memory text are filtered (config/initializers/filter_parameter_logging.rb).
+- **Failed jobs:** `SolidQueue::FailedExecution` holds the error of each job that ran out
+  of retries; retry one with `SolidQueue::FailedExecution.find(id).retry` in a console.
+- **Spend:** each person's assistants have a daily allowance (`Account::UsageDay::DAILY_LIMITS`).
+  Set a monthly budget with a hard limit on the OpenAI project as the backstop.
+
+## Backups and restore
+
+Fly Managed Postgres backs every cluster up automatically (hourly incremental, daily full,
+kept for about ten days, per Fly). Basic and larger plans add point-in-time restore;
+Developer has a daily full backup only, so production uses Basic or larger.
+A restore always creates a **new** cluster and leaves the source unchanged.
+
+Restore drill (before launch, then quarterly; never over the live database):
+
+```sh
+fly mpg backup list CLUSTER_ID --all
+fly mpg restore CLUSTER_ID --pitr-time 2026-12-01T12:00:00Z --name memory-restore-drill
+fly mpg status                       # wait for the new cluster
+# Point a one-off console at the restored cluster and check counts, then destroy it:
+fly console -a YOUR_APP --vm-memory 1024 \
+  -e DATABASE_URL=RESTORED_URL -C "bin/rails runner 'p [Account.count, Memory.count]'"
+fly mpg destroy RESTORED_CLUSTER_ID
+```
+
+Recovering production from a bad write or migration: restore to a time just before it
+into a new cluster, check it as above, then `fly secrets set DATABASE_URL=...` (direct
+host) to point the app at it; Fly restarts the machines. Expect writes since that time
+to be lost. App rollback (`fly deploy --image <previous image>` from `fly releases`)
+does not reverse schema or data migrations; keep migrations backward compatible.
 
 Fly resources, live email acceptance, backups, load capacity and hosted operation
 are deployment acceptance tasks. Local checks cannot prove them.

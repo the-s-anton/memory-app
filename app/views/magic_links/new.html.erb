@@ -12,5 +12,5 @@
     <%= form.submit "Email me a sign-in link", class: "#{ComponentsHelper::PRIMARY_BUTTON_CLASSES} w-full" %>
   <% end %>
 
-  <p class="mt-6 text-center text-sm text-muted-foreground"><%= link_to "Privacy", privacy_policy_path, class: ComponentsHelper::LINK_CLASSES %></p>
+  <p class="mt-6 text-center text-sm text-muted-foreground"><%= link_to "Privacy", privacy_policy_path, class: ComponentsHelper::LINK_CLASSES %> · <%= link_to "Terms", terms_of_service_path, class: ComponentsHelper::LINK_CLASSES %></p>
 <% end %>

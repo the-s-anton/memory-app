@@ -72,6 +72,7 @@ Rails.application.routes.draw do
   end
 
   resource :privacy_policy, path: "privacy", only: :show
+  resource :terms_of_service, path: "terms", only: :show
   # The icon of a site a page cites, fetched and cached by us: readers never ask a third party.
   resources :site_icons, only: :show, param: :name, format: false,
     constraints: { name: /[^\/]+/ }
@@ -83,6 +84,13 @@ Rails.application.routes.draw do
     resource :skills_import, path: "skills.md", only: :show
   end
 
+  # Error pages (config.exceptions_app), rendered without the database.
+  match ":status", to: "errors#show", via: :all, constraints: { status: /400|404|422|500/ }
+
   get "up" => "rails/health#show", as: :rails_health_check
+  # For an external uptime check: 503 when no job worker has a recent heartbeat.
+  scope "up", module: :health, as: :health do
+    resource :jobs, only: :show
+  end
   root "home#index"
 end
