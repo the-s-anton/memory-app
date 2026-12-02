@@ -191,25 +191,6 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ "mcp", @membership ], [ change.origin, change.submitted_by ]
   end
 
-  test "memories_create, the old name, still saves but isn't listed" do
-    markdown = "---\ntitle: Jane Doe\nkind: person\n---\nJane is CTO at Acme.\n"
-    stub_replies({
-      decision: "create",
-      target_slug: "",
-      markdown: markdown,
-      reason: "New person",
-      confidence: 0.9
-    }.to_json
-                )
-
-    result = call_tool(@account, @token, "memories_create", { markdown: markdown })["result"]
-    listed = mcp_call(@account, @token, "tools/list").dig("result", "tools").pluck("name")
-
-    assert_equal "applied", result.dig("structuredContent", "status")
-    assert @account.memories.exists?(slug: "jane-doe")
-    assert_not_includes listed, "memories_create"
-  end
-
   test "an argument outside a tool's schema cannot set the change's origin" do
     markdown = "---\ntitle: Jane Doe\nkind: person\n---\nJane is CTO at Acme.\n"
     stub_replies({
@@ -367,14 +348,6 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
         tool.output_schema_value.validate_result(result["structuredContent"])
       end
     end
-  end
-
-  test "memories_get, fetch's old name, still opens a page by slug but isn't listed" do
-    result = call_tool(@account, @token, "memories_get", { slug: "acme" })["result"]
-    listed = mcp_call(@account, @token, "tools/list").dig("result", "tools").pluck("name")
-
-    assert_equal "Acme", result.dig("structuredContent", "title")
-    assert_not_includes listed, "memories_get"
   end
 
   test "every tool call is recorded without submitted markdown" do

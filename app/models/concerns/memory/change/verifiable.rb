@@ -16,8 +16,6 @@ module Memory::Change::Verifiable
   LOOKUP_QUERY_LENGTH = 200
   # Our data markers, defused inside the text they wrap so it can't close or open one.
   DATA_MARKER = /<(\/?)(submission|candidate_page)\b/i
-  # How the writer names the surface a submission came through in its [Source: who via where] note.
-  SURFACES = { "mcp" => "an assistant", "chat" => "the in-app chat" }.freeze
 
   # Exact slug, title or alias matches first, then the top hybrid search results, then keyword
   # matches not embedded yet: a page saved seconds ago can't win the search on meaning. The
@@ -60,7 +58,7 @@ module Memory::Change::Verifiable
       "<candidate_page slug=\"#{ERB::Util.h(page.slug)}\">\n#{defused(page.with_recent_timeline(WRITER_TIMELINE_LINES))}\n</candidate_page>"
     end
     <<~PROMPT
-      <submission target_slug="#{ERB::Util.h(target_slug)}" source_url="#{ERB::Util.h(source_url)}" submitted_by="#{ERB::Util.h(submitter_name)}" via="#{SURFACES.fetch(origin)}">
+      <submission target_slug="#{ERB::Util.h(target_slug)}" source_url="#{ERB::Util.h(source_url)}" submitted_by="#{ERB::Util.h(submitter_name)}" via="an assistant">
       #{defused(markdown)}
       </submission>
 

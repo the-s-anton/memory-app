@@ -14,9 +14,6 @@ module McpEndpoint
     Skills::GetTool,
     Skills::SaveTool
   ].freeze
-  # Tools under an earlier name: still callable, so existing connectors keep working, but never
-  # listed, so they cost assistants nothing to load.
-  RENAMED_TOOLS = [ Memories::CreateTool, Memories::GetTool ].freeze
 
   included do
     include Doorkeeper::Rails::Helpers
@@ -72,16 +69,13 @@ module McpEndpoint
   end
 
   def server
-    callable = (TOOLS + RENAMED_TOOLS).select do |tool|
-      doorkeeper_token.includes_scope?(tool.required_scope)
-    end
-    listed = callable - RENAMED_TOOLS
+    tools = TOOLS.select { |tool| doorkeeper_token.includes_scope?(tool.required_scope) }
 
     MCP::Server.new(
       name: Rails.configuration.x.product_name.parameterize,
       title: server_title,
       instructions: MemoryAssistantPrompt.text(@memberships),
-      tools: callable,
+      tools: tools,
       prompts: [ MemoryAssistantPrompt ],
       resources: readable? ? [ Memories::IndexResource ] : [],
       server_context: {
@@ -93,10 +87,7 @@ module McpEndpoint
           protocol: request.protocol
         }
       }
-    ).tap do |server|
-      # The SDK asks with a tools/call's params too: only a call by name may reach a renamed tool.
-      server.tools_list_handler { |params| params.to_h[:name] ? callable : listed }
-    end
+    )
   end
 
   def readable?

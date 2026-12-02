@@ -4,7 +4,7 @@ class Accounts::ChangesControllerTest < ActionDispatch::IntegrationTest
   setup do
     sign_in_as users(:ada)
     @account = accounts(:ada_personal)
-    @account.memory_changes.create!(origin: :web, memory: memories(:acme), kind: :edit,
+    @account.memory_changes.create!(origin: :maintenance, memory: memories(:acme), kind: :edit,
       status: :applied, markdown: memories(:acme).body, decision_reason: "Added the founding year",
       source_url: "https://example.com/acme", created_at: 1.hour.ago
     )
@@ -36,7 +36,7 @@ class Accounts::ChangesControllerTest < ActionDispatch::IntegrationTest
       filter[:current]
     }[:value]
 
-    get account_changes_path(@account, origin: "web")
+    get account_changes_path(@account, origin: "maintenance")
     assert_equal [ "Added the founding year" ], reasons
 
     get account_changes_path(@account, origin: "unknown")

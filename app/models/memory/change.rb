@@ -2,9 +2,7 @@
 class Memory::Change < ApplicationRecord
   include Listable, Validatable, Verifiable
 
-  ORIGINS = { mcp: "mcp", chat: "chat", web: "web", maintenance: "maintenance" }.freeze
-  # The in-app chat and web editor are gone; their changes stay in history under their origins.
-  SUBMITTING_ORIGINS = ORIGINS.values_at(:mcp, :maintenance).freeze
+  ORIGINS = { mcp: "mcp", maintenance: "maintenance" }.freeze
   KINDS = {
     create: "create",
     append: "append",
@@ -31,10 +29,6 @@ class Memory::Change < ApplicationRecord
     RubyLLM::OverloadedError,
     RubyLLM::ConnectionError
   ].freeze
-  WEB_REASONS = {
-    "create" => "Created in the web editor",
-    "edit" => "Edited in the web editor"
-  }.freeze
   BudgetExceeded = Class.new(StandardError)
   StalePage = Class.new(StandardError)
 
@@ -95,9 +89,9 @@ class Memory::Change < ApplicationRecord
     update!(status: :rejected, rejection_rule: rule, decision_reason: "#{rule}: #{message}")
   end
 
-  # Web edits and nightly maintenance arrive with their kind, target and page already decided.
+  # Nightly maintenance arrives with its kind, target and page already decided.
   def pre_decided?
-    web? || maintenance?
+    maintenance?
   end
 
   private
@@ -127,11 +121,10 @@ class Memory::Change < ApplicationRecord
     verify(request_timeout: remaining)
   end
 
-  # People in the web editor decide for themselves, and maintenance decided before submitting:
-  # the page submitted is the page saved.
+  # Maintenance decided before submitting: the page submitted is the page saved.
   def submitted_decision
     Decision.new(kind:, target_slug:, markdown:, confidence:, model:, replacements: [],
-      additions: [], reason: decision_reason || WEB_REASONS.fetch(kind)
+      additions: [], reason: decision_reason
     )
   end
 

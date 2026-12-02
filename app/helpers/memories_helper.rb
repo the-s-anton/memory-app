@@ -8,8 +8,6 @@ module MemoriesHelper
 
   CHANGE_ORIGIN_LABELS = {
     "mcp" => "an assistant",
-    "chat" => "the old in-app chat",
-    "web" => "the web editor",
     "maintenance" => "nightly maintenance"
   }.freeze
   # Short names for filters and badges; CHANGE_ORIGIN_LABELS reads inside a sentence.

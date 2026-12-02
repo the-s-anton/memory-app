@@ -194,7 +194,7 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
     history = inertia.props[:history]
     assert_equal older.id, history[:open_version]
     assert_equal [ newest.id, older.id ], history[:versions].map { |version| version[:id] }
-    assert_equal [ "Edit", "the web editor", "Edited in the web editor" ],
+    assert_equal [ "Edit", "nightly maintenance", "Kept apart from acme-ltd" ],
       history[:versions].first.values_at(:kind_label, :origin_label, :reason)
     blocks = history[:versions].first[:blocks]
     assert_equal [ "Acme builds difference engines." ], block_texts(blocks, "removed")
@@ -254,8 +254,9 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
   end
 
   def edit(memory, text)
-    @account.memory_changes.submit(origin: :web, kind: :edit, target_slug: memory.slug,
-      submitted_by: memberships(:ada_personal), markdown: page(memory.title, text)
+    @account.memory_changes.submit(origin: :maintenance, kind: :edit, target_slug: memory.slug,
+      submitted_by: memberships(:ada_personal), markdown: page(memory.title, text),
+      decision_reason: "Kept apart from [[acme-ltd]]"
     )
   end
 

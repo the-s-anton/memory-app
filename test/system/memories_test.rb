@@ -3,7 +3,7 @@ require "application_system_test_case"
 class MemoriesTest < ApplicationSystemTestCase
   test "read a page and see what each change did in its history; nothing to edit" do
     memory = memories(:acme)
-    accounts(:ada_personal).memory_changes.submit(origin: :web, kind: :edit,
+    accounts(:ada_personal).memory_changes.submit(origin: :maintenance, kind: :edit,
       target_slug: memory.slug, submitted_by: memberships(:ada_personal),
       markdown: memory.body.sub("analytical", "difference")
     )
