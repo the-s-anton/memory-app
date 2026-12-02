@@ -60,7 +60,8 @@ class Accounts::OverviewsControllerTest < ActionDispatch::IntegrationTest
       setup[:prompt]
     )
     assert_not setup[:connected]
-    assert_includes setup[:claude_code_command], "claude mcp add --transport http memory #{mcp_url}"
+    assert_includes setup[:claude_code_command],
+      "claude plugin marketplace add #{claude_code_marketplace_url}"
     cursor_query = URI.decode_www_form(URI(setup[:cursor_install_url]).query).to_h
     config = JSON.parse(Base64.decode64(cursor_query.fetch("config")))
     assert_equal({ "url" => mcp_url }, config)

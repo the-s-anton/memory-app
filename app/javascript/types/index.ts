@@ -104,8 +104,11 @@ export interface AssistantSetup {
   assistant_name: string | null;
   mcp_url: string;
   account_mcp_url: string;
+  standing_instructions: string;
   claude_connectors_url: string;
+  claude_settings_url: string;
   chatgpt_plugins_url: string;
+  chatgpt_personalization_url: string;
   cursor_install_url: string;
   claude_code_command: string;
   codex_command: string;

@@ -1,5 +1,7 @@
 <% product = Rails.configuration.x.product_name %>
 <% server = product.parameterize %>
+<% plugin = ClaudeCodePlugin.new(mcp_url: mcp_url, homepage: root_url) %>
+<% rule_command = "printf '%s\\n' '#{MemoryAssistantPrompt.turn_rule}'" %>
 # Connect <%= product %> to an assistant
 
 You are an AI assistant, and the person you're talking with wants you to use <%= product %>: shared Markdown memory for them and their teams. It works through one MCP connector. Follow these steps in order, and do the parts you can do yourself instead of asking the person to.
@@ -35,7 +37,16 @@ Custom MCP servers depend on the ChatGPT plan and, at work, on the workspace adm
 
 ### Claude Code
 
-Run this yourself, then run `/mcp`, pick `<%= server %>` and let the person finish the sign-in in their browser:
+Install the <%= product %> plugin yourself. It adds the connector and a hook that reminds you to use memory with every message:
+
+```sh
+claude plugin marketplace add <%= claude_code_marketplace_url %>
+claude plugin install <%= plugin.name %>@<%= plugin.name %>
+```
+
+Then ask the person to run `/reload-plugins` (or start a new session), run `/mcp`, pick `<%= plugin.name %>` and finish the sign-in in their browser. If they added <%= product %> earlier with `claude mcp add`, remove that copy with `claude mcp remove <%= server %>` so there is one.
+
+If `claude plugin` isn't available (an older Claude Code), update Claude Code, or add the connector and the reminder by hand: run the command below, then add the hook from step 2 to `~/.claude/settings.json`.
 
 ```sh
 claude mcp add --transport http <%= server %> <%= mcp_url %> --scope user
@@ -49,6 +60,8 @@ Run these yourself; the second opens the sign-in in their browser:
 codex mcp add <%= server %> --url <%= mcp_url %>
 codex mcp login <%= server %>
 ```
+
+Then add the reminder hook from step 2.
 
 ### Cursor and other MCP clients
 
@@ -68,11 +81,23 @@ A connector makes the tools available; it doesn't make you use them. Add this bl
 
 Where it goes:
 
-- Claude: Settings, in the personal preferences field ("What personal preferences should Claude consider in responses?"). In a Claude project, the project instructions work too.
+- Claude: Settings, then the instructions field ("What personal preferences should Claude consider in responses?" in older layouts). In a Claude project, the project instructions work too.
 - ChatGPT: Settings, then Personalization, then Custom instructions.
-- Claude Code: `~/.claude/CLAUDE.md`. Codex: `~/.codex/AGENTS.md`. Ask first, then add it yourself between `<!-- <%= server %>:begin -->` and `<!-- <%= server %>:end -->` lines, replacing an earlier copy between those lines instead of adding a second one.
+- Cursor: Cursor Settings, then Rules, then User Rules.
+- Claude Code with the plugin: nothing to add, the plugin does this.
+- Claude Code without the plugin: `~/.claude/CLAUDE.md`. Codex: `~/.codex/AGENTS.md`. Ask first, then add it yourself between `<!-- <%= server %>:begin -->` and `<!-- <%= server %>:end -->` lines, replacing an earlier copy between those lines instead of adding a second one.
 
 In a chat app you can't change settings, so show the block and say exactly where to paste it.
+
+Standing instructions are read once, at the start; a reminder beside each message is what actually gets memory used. Coding agents that run hooks should also get this hook, which prints one line before every message the person sends:
+
+```json
+<%= JSON.pretty_generate(hooks: { UserPromptSubmit: [ { hooks: [ { type: "command", command: rule_command, timeout: 5 } ] } ] }) %>
+```
+
+- Codex: merge it into `~/.codex/hooks.json` (create the file if it's missing), keeping any hooks already there. Codex runs a new hook only once it's trusted, so ask the person to type `/hooks` in Codex and trust it.
+- Claude Code without the plugin: merge the same `UserPromptSubmit` entry into the `hooks` of `~/.claude/settings.json`.
+- Replace an earlier <%= product %> hook (its command prints a line starting "<%= product %>:") instead of adding a second one. Ask before changing either file.
 
 ## 3. Learn how to use it
 

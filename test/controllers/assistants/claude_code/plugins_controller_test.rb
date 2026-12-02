@@ -1,0 +1,55 @@
+require "test_helper"
+
+class Assistants::ClaudeCode::PluginsControllerTest < ActionDispatch::IntegrationTest
+  test "Claude Code installs the plugin from our marketplace, checked against its archive" do
+    get claude_code_marketplace_url
+
+    assert_response :success
+    marketplace = response.parsed_body
+    plugin = marketplace.fetch("plugins").sole
+    assert_equal "memory", marketplace.fetch("name")
+    assert_equal({
+      "source" => "archive",
+      "url" => claude_code_plugin_url,
+      "sha256" => plugin.dig("source", "sha256")
+    }, plugin.fetch("source")
+                )
+
+    get claude_code_plugin_url
+
+    assert_response :success
+    assert_equal "application/zip", response.media_type
+    assert_equal plugin.dig("source", "sha256"), Digest::SHA256.hexdigest(response.body)
+  end
+
+  test "the plugin connects the server and puts the memory rule beside every message" do
+    get claude_code_plugin_url
+
+    files = unzip(response.body)
+    assert_equal "memory", JSON.parse(files.fetch(".claude-plugin/plugin.json")).fetch("name")
+    assert_equal({ "type" => "http", "url" => mcp_url },
+      JSON.parse(files.fetch(".mcp.json")).dig("mcpServers", "memory")
+    )
+
+    hook = JSON.parse(files.fetch("hooks/hooks.json"))
+      .dig("hooks", "UserPromptSubmit").sole.fetch("hooks").sole
+    assert_equal "command", hook.fetch("type")
+    rule_file = hook.fetch("command")[%r{\$\{CLAUDE_PLUGIN_ROOT\}/(\S+?)"?\z}, 1]
+    assert_equal MemoryAssistantPrompt.turn_rule, files.fetch(rule_file).strip
+  end
+
+  test "the archive is the same bytes on every request, so its checksum holds" do
+    get claude_code_plugin_url
+    first = response.body
+    travel 1.day
+    get claude_code_plugin_url
+
+    assert_equal first, response.body
+  end
+
+  private
+  def unzip(bytes)
+    Zip::File.open_buffer(StringIO.new(bytes)).entries.select(&:file?)
+      .to_h { |entry| [ entry.name, entry.get_input_stream.read ] }
+  end
+end

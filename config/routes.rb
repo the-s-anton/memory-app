@@ -83,6 +83,11 @@ Rails.application.routes.draw do
     resource :guide, path: "guide.md", only: :show
     resource :skills_import, path: "skills.md", only: :show
   end
+  # Our Claude Code plugin: the marketplace file Claude Code adds, and the archive it installs.
+  scope "claude-code", module: "assistants/claude_code", as: :claude_code, format: false do
+    resource :marketplace, path: "marketplace.json", only: :show, defaults: { format: :json }
+    resource :plugin, path: "plugin.zip", only: :show
+  end
 
   # Error pages (config.exceptions_app), rendered without the database.
   match ":status", to: "errors#show", via: :all, constraints: { status: /400|404|422|500/ }

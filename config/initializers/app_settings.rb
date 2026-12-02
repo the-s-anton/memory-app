@@ -50,7 +50,9 @@ Rails.application.config.x.site_icon_service = "https://www.google.com/s2/favico
 # Where each assistant adds a connector; the onboarding page and /setup.md link here.
 Rails.application.config.x.assistant_links = {
   claude_connectors: "https://claude.ai/customize/connectors",
+  claude_settings: "https://claude.ai/settings",
   chatgpt_plugins: "https://chatgpt.com/plugins",
+  chatgpt_personalization: "https://chatgpt.com/#settings/Personalization",
   cursor_install: "cursor://anysphere.cursor-deeplink/mcp/install"
 }.freeze
 

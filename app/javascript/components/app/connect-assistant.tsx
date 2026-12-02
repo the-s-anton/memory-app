@@ -105,7 +105,16 @@ export function ConnectAssistant({
           >
             <Instructions choice={choice} setup={setup} accountName={accountName} />
           </Step>
-          <Step number={3} title="Start your memory" last>
+          {choice !== "claude-code" && choice !== "codex" && (
+            <Step number={3} title="Keep it on in every chat">
+              <KeepItOn choice={choice} setup={setup} />
+            </Step>
+          )}
+          <Step
+            number={choice === "claude-code" || choice === "codex" ? 3 : 4}
+            title="Start your memory"
+            last
+          >
             <StarterPrompt prompt={setup.prompt} />
           </Step>
         </ol>
@@ -223,10 +232,14 @@ function Instructions({
       return (
         <>
           <p className="text-sm text-muted-foreground">
-            Run this in your terminal, then type <B>/mcp</B> in Claude Code and sign in.
+            Run this in your terminal. Then, in Claude Code, type <B>/reload-plugins</B>, then{" "}
+            <B>/mcp</B>, and sign in.
           </p>
           <CopyField id="claude-code-command" label="Command" value={setup.claude_code_command} />
-          <Note>Or skip it: the prompt in step 3 has Claude Code run the command for you.</Note>
+          <Note>
+            The plugin also reminds Claude Code to check memory with every message. Or skip it: the
+            prompt in step 3 has Claude Code install it for you.
+          </Note>
         </>
       );
     case "codex":
@@ -236,7 +249,10 @@ function Instructions({
             Run this in your terminal. It opens your browser so you can sign in.
           </p>
           <CopyField id="codex-command" label="Command" value={setup.codex_command} />
-          <Note>Or skip it: the prompt in step 3 has Codex run the command for you.</Note>
+          <Note>
+            Or skip it: the prompt in step 3 has Codex run it for you and add a reminder to check
+            memory with every message. When Codex asks, type <B>/hooks</B> and trust it.
+          </Note>
         </>
       );
     case "cursor":
@@ -276,6 +292,100 @@ function Instructions({
         </>
       );
   }
+}
+
+// Standing instructions: the connector makes the tools available, these make the assistant use
+// them in every new chat. Chat apps can't change their own settings, so the person pastes them.
+function KeepItOn({ choice, setup }: { choice: AssistantId; setup: AssistantSetup }) {
+  const where = (() => {
+    switch (choice) {
+      case "claude":
+        return (
+          <>
+            <OpenButton href={setup.claude_settings_url}>Open Claude settings</OpenButton>
+            <p className="text-sm text-muted-foreground">
+              Paste this into the instructions field, called{" "}
+              <B>What personal preferences should Claude consider in responses?</B> on some layouts,
+              and save.
+            </p>
+          </>
+        );
+      case "chatgpt":
+        return (
+          <>
+            <OpenButton href={setup.chatgpt_personalization_url}>
+              Open ChatGPT personalization
+            </OpenButton>
+            <p className="text-sm text-muted-foreground">
+              Under <B>Custom instructions</B>, paste this into{" "}
+              <B>Anything else ChatGPT should know about you?</B> and save.
+            </p>
+          </>
+        );
+      case "cursor":
+        return (
+          <p className="text-sm text-muted-foreground">
+            Open <B>Cursor Settings</B>, then <B>Rules</B>, and paste this into <B>User Rules</B>.
+          </p>
+        );
+      default:
+        return (
+          <p className="text-sm text-muted-foreground">
+            Paste this into your assistant's custom or system instructions.
+          </p>
+        );
+    }
+  })();
+
+  return (
+    <>
+      {where}
+      <CopyText
+        id="standing-instructions"
+        label="Instructions for your assistant"
+        value={setup.standing_instructions}
+        rows={5}
+      />
+      <Note>Without this, your assistant only uses {setup.product_name} when you ask it to.</Note>
+    </>
+  );
+}
+
+function CopyText({
+  id,
+  label,
+  value,
+  rows,
+  mono = false,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  rows: number;
+  mono?: boolean;
+}) {
+  const [copied, copy] = useCopy();
+
+  return (
+    <InputGroup>
+      <Label htmlFor={id} className="sr-only">
+        {label}
+      </Label>
+      <InputGroupTextarea
+        id={id}
+        readOnly
+        rows={rows}
+        value={value}
+        className={mono ? "font-mono text-xs" : "text-sm"}
+      />
+      <InputGroupAddon align="block-end">
+        <InputGroupButton size="sm" className="ml-auto" onClick={() => copy(value)}>
+          {copied ? <Check /> : <Copy />}
+          {copied ? "Copied" : "Copy"}
+        </InputGroupButton>
+      </InputGroupAddon>
+    </InputGroup>
+  );
 }
 
 function StarterPrompt({ prompt }: { prompt: string }) {
@@ -357,28 +467,7 @@ function Advanced({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function ConfigField({ setup }: { setup: AssistantSetup }) {
-  const [copied, copy] = useCopy();
-
-  return (
-    <InputGroup>
-      <Label htmlFor="json-config" className="sr-only">
-        JSON config
-      </Label>
-      <InputGroupTextarea
-        id="json-config"
-        readOnly
-        rows={7}
-        value={setup.json_config}
-        className="font-mono text-xs"
-      />
-      <InputGroupAddon align="block-end">
-        <InputGroupButton size="sm" className="ml-auto" onClick={() => copy(setup.json_config)}>
-          {copied ? <Check /> : <Copy />}
-          {copied ? "Copied" : "Copy"}
-        </InputGroupButton>
-      </InputGroupAddon>
-    </InputGroup>
-  );
+  return <CopyText id="json-config" label="JSON config" value={setup.json_config} rows={7} mono />;
 }
 
 function CopyField({
