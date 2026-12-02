@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_021528) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_023739) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -404,6 +404,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_021528) do
     t.index ["user_id"], name: "index_sessions_on_user_id"
   end
 
+  create_table "skill_versions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "skill_id", null: false
+    t.string "description", null: false
+    t.string "category", null: false
+    t.text "body", null: false
+    t.uuid "editor_id"
+    t.datetime "created_at", null: false
+    t.index ["editor_id"], name: "index_skill_versions_on_editor_id"
+    t.index ["skill_id"], name: "index_skill_versions_on_skill_id"
+  end
+
   create_table "skills", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "account_id", null: false
     t.string "name", null: false
@@ -644,6 +655,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_021528) do
   add_foreign_key "oauth_access_tokens", "oauth_applications", column: "application_id", on_delete: :cascade
   add_foreign_key "oauth_access_tokens", "users", column: "resource_owner_id", on_delete: :cascade
   add_foreign_key "sessions", "users"
+  add_foreign_key "skill_versions", "memberships", column: "editor_id", on_delete: :nullify
+  add_foreign_key "skill_versions", "skills", on_delete: :cascade
   add_foreign_key "skills", "accounts"
   add_foreign_key "skills", "memberships", column: "creator_id", on_delete: :nullify
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade

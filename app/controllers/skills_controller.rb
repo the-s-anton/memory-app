@@ -19,7 +19,11 @@ class SkillsController < ApplicationController
   def show
     respond_to do |format|
       format.html do
-        render inertia: "skills/show", props: { skill: helpers.skill_page_props(@skill) }
+        history = -> { helpers.skill_history_props(@skill, open_version: params[:version]) }
+        render inertia: "skills/show", props: {
+          skill: helpers.skill_page_props(@skill),
+          history: params[:version] ? history : InertiaRails.optional(&history)
+        }
       end
       format.md do
         send_data @skill.skill_md, type: Mime[:md], filename: "SKILL.md"

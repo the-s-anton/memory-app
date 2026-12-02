@@ -67,4 +67,23 @@ class SkillsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :not_found
   end
+
+  test "a skill's history shows each change, loaded when the dialog asks for it" do
+    skill = @account.skills.save_from_assistant(creator: memberships(:ada_analytical_engine),
+      name: "pr-review", description: "Review", category: "coding", body: "1. Read the diff."
+    )
+    @account.skills.save_from_assistant(creator: memberships(:ada_analytical_engine),
+      name: "pr-review", description: "Review", category: "coding", body: "1. Open Jira."
+    )
+
+    get account_skill_path(@account, skill)
+    assert_no_inertia_prop :history
+
+    version_id = skill.versions.sole.id
+    get account_skill_path(@account, skill, version: version_id)
+    assert_equal version_id, inertia.props[:history][:open_version]
+    version = inertia.props[:history][:versions].sole
+    assert_equal "Edit", version[:kind_label]
+    assert_includes version[:blocks].pluck(:change), "added"
+  end
 end

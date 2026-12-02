@@ -17,8 +17,13 @@ class Skill < ApplicationRecord
   BODY_LIMIT = 20_000
   # Keeps the catalog that every connection's instructions carry short.
   ACCOUNT_LIMIT = 50
+  HISTORY_LIMIT = 30
+  SNAPSHOT_ATTRIBUTES = %w[ description category body ].freeze
 
   enum :category, CATEGORIES, validate: true
+
+  # The member whose save replaces the current text, recorded on the version it leaves behind.
+  attr_accessor :editor
 
   normalizes :name, with: ->(name) { name.parameterize.first(NAME_LIMIT).delete_suffix("-") }
   normalizes :description, with: ->(description) { description.squish }
@@ -27,6 +32,8 @@ class Skill < ApplicationRecord
   belongs_to :account
   belongs_to :creator, class_name: "Membership", optional: true
 
+  has_many :versions, -> { order(id: :desc) }, dependent: :delete_all
+
   validates :name, :description, :body, presence: true
   validates :name, uniqueness: { scope: :account_id }
   validates :description, length: { maximum: DESCRIPTION_LIMIT }
@@ -34,6 +41,8 @@ class Skill < ApplicationRecord
   validate :account_within_limit, on: :create
 
   scope :alphabetically, -> { order(:name) }
+
+  before_update :snapshot_previous_text, if: -> { (changed & SNAPSHOT_ATTRIBUTES).any? }
 
   # One line per skill, labelled with its account, for an assistant's instructions; nil when
   # none of the accounts has a skill.
@@ -47,6 +56,7 @@ class Skill < ApplicationRecord
   # An assistant's save: a new skill, or a new text for the account's skill of that name.
   def self.save_from_assistant(creator:, name:, description:, category:, body:)
     skill = find_or_initialize_by(name: normalize_value_for(:name, name))
+    skill.editor = creator
     skill.update!(description:, category:, body:, creator: skill.creator || creator)
     skill
   end
@@ -68,7 +78,22 @@ class Skill < ApplicationRecord
     name
   end
 
+  # The newest versions, each with the line diff of the save that replaced it.
+  def history(limit: HISTORY_LIMIT)
+    replacement = body
+    versions.includes(editor: :user).limit(limit).map do |version|
+      diff = version.diff(replacement)
+      replacement = version.body
+      [ version, diff ]
+    end
+  end
+
   private
+  def snapshot_previous_text
+    previous = SNAPSHOT_ATTRIBUTES.index_with { |name| attribute_in_database(name) }
+    versions.create!(editor:, **previous)
+  end
+
   def account_within_limit
     if account.skills.count >= ACCOUNT_LIMIT
       errors.add(:base, "An account holds at most #{ACCOUNT_LIMIT} skills; remove one first")

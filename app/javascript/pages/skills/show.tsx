@@ -1,5 +1,6 @@
 import { router, usePage } from "@inertiajs/react";
 import { Download, Trash2 } from "lucide-react";
+import { HistoryDialog, type MemoryHistory } from "@/components/app/history-dialog";
 import { PageBody } from "@/components/app/page";
 import {
   AlertDialog,
@@ -20,6 +21,7 @@ import type { AccountShell, SharedProps, SkillPage } from "@/types";
 
 interface Props extends SharedProps {
   skill: SkillPage;
+  history?: MemoryHistory;
 }
 
 // One skill: its instructions in a single readable column, as assistants receive them.
@@ -34,6 +36,7 @@ export default function SkillShow() {
       breadcrumbs={[{ label: "Skills", path: account.paths.skills }, { label: skill.name }]}
       actions={
         <>
+          <HistoryDialog history={props.history} />
           <Button variant="outline" size="sm" asChild>
             {/* A file download, so a plain link rather than an Inertia visit. */}
             <a href={skill.download_path} download>

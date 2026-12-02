@@ -89,4 +89,41 @@ class SkillTest < ActiveSupport::TestCase
     assert_equal "- pr-review (Analytical Engine): Review a pull request", catalog
     assert_nil Skill.catalog_for([ accounts(:ada_personal) ])
   end
+
+  test "each save keeps the text it replaced and who changed it" do
+    skill = @account.skills.save_from_assistant(creator: @membership, name: "pr-review",
+      description: "Review a pull request", category: "coding", body: "1. Read the diff."
+    )
+    assert_empty skill.versions
+
+    @account.skills.save_from_assistant(creator: memberships(:ada_personal), name: "pr-review",
+      description: "Review a pull request", category: "coding",
+      body: "1. Open the Jira ticket.\n2. Read the diff."
+    )
+
+    version = skill.versions.sole
+    assert_equal "1. Read the diff.", version.body
+    assert_equal memberships(:ada_personal), version.editor
+    _, diff = skill.reload.history.sole
+    assert_equal [
+      [ :removed, "1. Read the diff." ],
+      [ :added, "1. Open the Jira ticket." ],
+      [ :added, "2. Read the diff." ]
+    ], diff
+  end
+
+  test "a save with the same text keeps no version" do
+    attributes = {
+      creator: @membership,
+      name: "notes",
+      description: "Take notes",
+      category: "writing",
+      body: "Write them down."
+    }
+    skill = @account.skills.save_from_assistant(**attributes)
+
+    @account.skills.save_from_assistant(**attributes)
+
+    assert_empty skill.versions
+  end
 end
