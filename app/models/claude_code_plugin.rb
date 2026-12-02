@@ -45,7 +45,7 @@ class ClaudeCodePlugin
   def archive
     @archive ||= Zip::OutputStream.write_buffer(StringIO.new) do |zip|
       files.sort.each do |path, content|
-        zip.put_next_entry(Zip::Entry.new("", path, time: ENTRY_TIME))
+        zip.put_next_entry(Zip::Entry.new("", path, time: ENTRY_TIME, size: content.bytesize))
         zip.write(content)
       end
     end.string

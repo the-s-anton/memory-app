@@ -48,6 +48,19 @@ class Assistants::ClaudeCode::PluginsControllerTest < ActionDispatch::Integratio
     assert_operator files.fetch("README.md").split.size, :>=, 40
   end
 
+  test "each file's local header states its real sizes, or Claude Code refuses it as a zip bomb" do
+    get claude_code_plugin_url
+
+    bytes = response.body
+    offsets = bytes.enum_for(:scan, "PK\x03\x04".b).map { Regexp.last_match.begin(0) }
+    assert_not_empty offsets
+    offsets.each do |offset|
+      compressed, size = bytes.byteslice(offset + 18, 8).unpack("VV")
+      assert_operator compressed, :<, 0xFFFFFFFF
+      assert_operator size.fdiv(compressed), :<, 50
+    end
+  end
+
   test "the archive is the same bytes on every request, so its checksum holds" do
     get claude_code_plugin_url
     first = response.body
