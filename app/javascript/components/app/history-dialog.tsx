@@ -14,7 +14,11 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
-type DiffLine = { change: "added" | "removed" | "unchanged"; line: string };
+// A change's diff as the formatted page, rendered and sanitized on the server.
+type Block =
+  | { change: "added" | "removed" | "unchanged"; html: string }
+  | { change: "folded"; lines: number }
+  | { change: "section"; label: string };
 
 export interface MemoryHistory {
   open_version: string | null;
@@ -26,41 +30,16 @@ export interface MemoryHistory {
     reason: string | null;
     created_at: string;
     created_ago: string;
-    diff: DiffLine[];
+    blocks: Block[];
   }[];
 }
 
-// Unchanged lines kept around each change; longer unchanged runs fold into one line.
-const CONTEXT_LINES = 2;
-
-const LINE_STYLES = {
-  added: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-  removed: "bg-destructive/10 text-destructive",
-  unchanged: "text-muted-foreground",
+const BLOCK_STYLES = {
+  added: "border-emerald-500 bg-emerald-500/5",
+  removed: "border-destructive bg-destructive/5 text-muted-foreground",
+  unchanged: "border-transparent",
 } as const;
-const LINE_MARKS = { added: "+", removed: "-", unchanged: " " } as const;
-
-type Hunk = DiffLine | { folded: number };
-
-// Only what changed, with a little context: a page is mostly unchanged by any one edit.
-function hunks(diff: DiffLine[]): Hunk[] {
-  const near = diff.map((_, index) =>
-    diff
-      .slice(Math.max(0, index - CONTEXT_LINES), index + CONTEXT_LINES + 1)
-      .some((line) => line.change !== "unchanged"),
-  );
-  const result: Hunk[] = [];
-  diff.forEach((line, index) => {
-    if (line.change !== "unchanged" || near[index]) {
-      result.push(line);
-      return;
-    }
-    const last = result[result.length - 1];
-    if (last && "folded" in last) last.folded += 1;
-    else result.push({ folded: 1 });
-  });
-  return result;
-}
+const BLOCK_LABELS = { added: "Added", removed: "Removed", unchanged: null } as const;
 
 // A page's history in a dialog: each change, where it came from and why, and the lines it
 // removed and added. The history loads when the dialog first opens.
@@ -134,7 +113,7 @@ function Changes({ history }: { history: MemoryHistory }) {
               </div>
             </CollapsibleTrigger>
             <CollapsibleContent>
-              <Diff diff={version.diff} />
+              <Diff blocks={version.blocks} />
             </CollapsibleContent>
           </Collapsible>
         </li>
@@ -144,38 +123,46 @@ function Changes({ history }: { history: MemoryHistory }) {
   );
 }
 
-function Diff({ diff }: { diff: DiffLine[] }) {
+function Diff({ blocks }: { blocks: Block[] }) {
   return (
-    <ol className="overflow-x-auto border-t bg-muted/40 py-2 font-mono text-xs leading-5">
-      {hunks(diff).map((hunk, index) =>
-        "folded" in hunk ? (
-          // biome-ignore lint/suspicious/noArrayIndexKey: diff lines repeat; their order is their identity.
-          <li key={index} className="px-4 py-1 text-muted-foreground italic">
-            {hunk.folded} unchanged {hunk.folded === 1 ? "line" : "lines"}
-          </li>
-        ) : (
-          <li
-            // biome-ignore lint/suspicious/noArrayIndexKey: diff lines repeat; their order is their identity.
-            key={index}
+    <div className="flex flex-col gap-2 border-t p-3">
+      {blocks.map((block, index) => {
+        // Blocks repeat; their order is their identity.
+        const key = index;
+        if (block.change === "folded")
+          return (
+            <p key={key} className="text-xs text-muted-foreground">
+              {block.lines} unchanged {block.lines === 1 ? "line" : "lines"}
+            </p>
+          );
+        if (block.change === "section")
+          return (
+            <p key={key} className="text-xs font-medium text-muted-foreground">
+              In {block.label}
+            </p>
+          );
+        const Tag = block.change === "added" ? "ins" : block.change === "removed" ? "del" : "div";
+        const label = BLOCK_LABELS[block.change];
+        return (
+          <Tag
+            key={key}
             className={cn(
-              "flex gap-3 px-4 break-words whitespace-pre-wrap",
-              LINE_STYLES[hunk.change],
+              "block rounded-r-md border-l-2 px-3 py-2 no-underline",
+              BLOCK_STYLES[block.change],
             )}
           >
-            <span aria-hidden="true" className="select-none">
-              {LINE_MARKS[hunk.change]}
-            </span>
-            {hunk.change === "removed" ? (
-              <del className="no-underline">{hunk.line}</del>
-            ) : hunk.change === "added" ? (
-              <ins className="no-underline">{hunk.line}</ins>
-            ) : (
-              <span>{hunk.line}</span>
+            {label && (
+              <span className="mb-1 block text-xs font-medium text-muted-foreground">{label}</span>
             )}
-          </li>
-        ),
-      )}
-    </ol>
+            <div
+              className="memory-content memory-content-compact"
+              // biome-ignore lint/security/noDangerouslySetInnerHtml: rendered by Commonmarker and sanitized on the server.
+              dangerouslySetInnerHTML={{ __html: block.html }}
+            />
+          </Tag>
+        );
+      })}
+    </div>
   );
 }
 

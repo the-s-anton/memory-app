@@ -178,10 +178,10 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ newest.id, older.id ], history[:versions].map { |version| version[:id] }
     assert_equal [ "Edit", "the web editor", "Edited in the web editor" ],
       history[:versions].first.values_at(:kind_label, :origin_label, :reason)
-    diff = history[:versions].first[:diff].map { |line| line.values_at(:change, :line) }
-    assert_includes diff, [ "removed", "Acme builds difference engines." ]
-    assert_includes diff, [ "added", "Acme builds steam engines." ]
-    assert_includes history[:versions].last[:diff].map { |line| line[:line] },
+    blocks = history[:versions].first[:blocks]
+    assert_equal [ "Acme builds difference engines." ], block_texts(blocks, "removed")
+    assert_equal [ "Acme builds steam engines." ], block_texts(blocks, "added")
+    assert_includes block_texts(history[:versions].last[:blocks], "removed"),
       "Acme builds analytical engines."
   end
 
@@ -193,7 +193,36 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "a change shows as the formatted page: tags, sources and timeline, not raw Markdown" do
+    memory = create_memory("Jane Doe", "Jane runs sales.")
+    edit(memory, <<~MARKDOWN)
+      Jane runs sales.
+
+      ## Facts
+      - [role] VP Sales at [[acme]]. [Source: ada via the web editor, 2026-12-01]
+
+      ## Timeline
+      - **2026-12-01** | Became VP Sales. [Source: ada via the web editor, 2026-12-01]
+    MARKDOWN
+
+    get account_memory_path(@account, memory, version: memory.versions.sole.id)
+
+    blocks = inertia.props[:history][:versions].sole[:blocks]
+    added = Nokogiri::HTML.fragment(blocks.find { |block| block[:change] == "added" }[:html])
+    assert_equal "role", added.at_css(".memory-tag").text
+    assert_equal "ada via the web editor, 2026-12-01", added.at_css(".memory-source").text
+    assert_equal "2026-12-01", added.at_css("ul.memory-timeline time")["datetime"]
+    assert_no_match(/\[\[|\[role\]|\*\*|\||title:/, added.text)
+    assert_equal [ "Facts", "Timeline" ], added.css("h2").map(&:text)
+    assert_equal "folded", blocks.first[:change], "the unchanged first line folds away"
+  end
+
   private
+  def block_texts(blocks, change)
+    blocks.select { |block| block[:change] == change }
+      .map { |block| Nokogiri::HTML.fragment(block[:html]).text.strip }
+  end
+
   def titles
     inertia.props[:memories].map { |memory| memory[:title] }
   end

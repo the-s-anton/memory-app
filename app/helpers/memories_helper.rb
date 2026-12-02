@@ -37,10 +37,12 @@ module MemoriesHelper
   # "[category]" becomes a tag, its "[Source: ...]" or "([source](url))" a muted line under it,
   # a Timeline's "**date** | event" a dated event, and a section with no lines disappears. Runs on
   # sanitized HTML and only moves its text into elements with fixed classes.
-  def format_page_sections(html)
+  def format_page_sections(html, hide_empty: true)
     fragment = Nokogiri::HTML5.fragment(html)
     fragment.css("li").each { |item| format_list_item(item) }
     fragment.css("h2").each do |heading|
+      next unless hide_empty
+
       following = heading.next_element
       heading.remove if following.nil? || following.name.match?(/\Ah[1-6]\z/)
     end
@@ -117,10 +119,27 @@ module MemoriesHelper
           reason: change && readable_references(change.decision_reason),
           created_at: version.created_at.iso8601,
           created_ago: time_ago(version.created_at),
-          diff: diff.map { |kind, line| { change: kind, line: line } }
+          blocks: history_blocks(diff)
         }
       end
     }
+  end
+
+  # A change's diff as the formatted page: each run of added, removed or kept lines renders as
+  # Markdown (tags, sources, timeline). Unchanged runs fold away, keeping the name of the section
+  # a change falls in, and frontmatter rows ("title: ...") read one per line.
+  def history_blocks(diff)
+    runs = diff_without_frontmatter_fences(diff).chunk_while { |a, b| a.first == b.first }.to_a
+    runs.each_with_index.flat_map do |run, index|
+      change, lines = run.first.first, run.map(&:last)
+      next [ history_block(change, lines) ] unless change == :unchanged
+
+      heading = lines.reverse.find { |line| line.match?(SECTION_HEADING) } if runs[index + 1]
+      [
+        { change: "folded", lines: lines.size },
+        ({ change: "section", label: heading.sub(SECTION_HEADING, "") } if heading)
+      ].compact
+    end
   end
 
   def search_props(search)
@@ -183,6 +202,25 @@ module MemoriesHelper
   end
 
   private
+  SECTION_HEADING = /\A#+\s+/
+
+  def history_block(change, lines)
+    markdown = readable_references(lines.join("\n"))
+    html = format_page_sections(sanitize(Commonmarker.to_html(markdown)), hide_empty: false)
+    { change: change.to_s, html: html }
+  end
+
+  # The frontmatter's "---" fences drop out and each of its rows becomes its own paragraph.
+  def diff_without_frontmatter_fences(diff)
+    fences = diff.each_index.select { |index| diff[index].last == "---" }.first(2)
+    return diff unless fences.size == 2 && diff[...fences.first].all? { |_, line| line.blank? }
+
+    diff.each_with_index.filter_map do |(change, line), index|
+      next if index <= fences.first || index == fences.last
+      index < fences.last ? [ change, "#{line}\n" ] : [ change, line ]
+    end
+  end
+
   FACT_TAG = /\A\s*\[([^\]\n]{1,40})\]\s+/
   SOURCE_NOTE = /\s*\[Source:\s*([^\]\n]+)\]\s*\z/i
   TIMELINE_SEPARATOR = /\A\s*\|\s*/

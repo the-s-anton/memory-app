@@ -194,6 +194,10 @@
   .memory-content {
     @apply leading-7 text-foreground;
   }
+  /* A change in the History dialog: the same page parts, tighter. */
+  .memory-content.memory-content-compact {
+    @apply text-sm leading-6;
+  }
   .memory-content > * + * {
     @apply mt-6;
   }
@@ -290,5 +294,16 @@
   }
   .memory-content th {
     @apply font-bold;
+  }
+}
+
+@layer components {
+  .memory-content-compact > * + *,
+  .memory-content-compact * + :is(h1, h2, h3, h4),
+  .memory-content-compact :is(h1, h2, h3, h4) + * {
+    @apply mt-2;
+  }
+  .memory-content-compact h2 {
+    @apply border-b-0 pb-0 text-sm;
   }
 }
