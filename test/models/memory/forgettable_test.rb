@@ -84,6 +84,10 @@ class Memory::ForgettableTest < ActiveSupport::TestCase
     )
     duplicate.update!(status: :archived, merged_into: @memory)
     @memory.update!(body: @memory.body.sub("chess", "go"))
+    @account.memory_changes.create!(origin: :mcp, submitted_by: @membership, memory: @memory,
+      kind: :edit, status: :applied, markdown: @memory.body,
+      source_url: "https://example.com/jane"
+    )
     @account.memory_changes.create!(origin: :mcp, submitted_by: @membership, status: :rejected,
       rejection_rule: "secret",
       target_slug: @memory.slug, markdown: "Jane Doe is 40.", decision_reason: "low_confidence: age"
@@ -97,6 +101,8 @@ class Memory::ForgettableTest < ActiveSupport::TestCase
     assert_not_includes @account.memory_changes.pluck(:markdown).join, "Jane"
     assert_equal [ "forget", "applied", nil ], [ change.kind, change.status, change.memory ]
     assert_not_includes change.decision_reason, "Jane"
+    assert_equal @account.memory_changes.count, @account.reload.memory_changes_count
+    assert_equal 0, @account.memory_sources_count
   end
 
   test "a fact counts as on the page whatever its case, but not when it spans lines" do

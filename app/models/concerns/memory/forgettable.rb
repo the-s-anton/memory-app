@@ -50,7 +50,11 @@ module Memory::Forgettable
       merged_duplicates.each(&:destroy!)
       destroy!
       Memory::NameWord.forget_unused(account, pages.flat_map { [ it.title, *it.aliases ] })
-      record_forgetting(by:, origin:, memory: nil, reason: "Forgot a page and its history")
+      record_forgetting(by:, origin:, memory: nil, reason: "Forgot a page and its history").tap do
+        # The pages' changes went with them in one delete, past the counter cache.
+        Account.reset_counters(account.id, :memory_changes)
+        account.recount_memory_sources
+      end
     end
   end
 
