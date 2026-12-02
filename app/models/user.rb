@@ -2,7 +2,8 @@ class User < ApplicationRecord
   normalizes :email_address, with: ->(email_address) { email_address.strip.downcase }
 
   has_many :sessions, dependent: :destroy
-  has_many :memberships, dependent: :destroy
+  has_many :all_memberships, class_name: "Membership", dependent: :destroy
+  has_many :memberships, -> { active }, inverse_of: :user
   has_many :accounts, through: :memberships
 
   # Uniqueness lives in the unique index only: a validation query can see a concurrent

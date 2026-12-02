@@ -25,7 +25,7 @@ class Account::Invitation < ApplicationRecord
   end
 
   def accept(user)
-    account.memberships.find_or_create_by!(user: user).tap do
+    account.all_memberships.find_or_initialize_by(user: user).rejoin.tap do
       update!(accepted_at: Time.current)
     end
   end

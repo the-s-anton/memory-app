@@ -36,9 +36,16 @@ import { errorMessage } from "@/lib/utils";
 import type { SharedProps } from "@/types";
 
 interface Props extends SharedProps {
+  account_name: string;
   personal: boolean;
   owner: boolean;
-  members: { id: string; email_address: string; initials: string; role: string }[];
+  members: {
+    id: string;
+    email_address: string;
+    initials: string;
+    role: string;
+    remove_path: string | null;
+  }[];
   invitations: {
     id: string;
     email_address: string;
@@ -92,13 +99,20 @@ export default function Members() {
                         </AvatarFallback>
                       </Avatar>
                     </ItemMedia>
-                    <ItemContent className="min-w-0">
+                    <ItemContent className="min-w-48">
                       <ItemTitle className="w-full truncate">{member.email_address}</ItemTitle>
                     </ItemContent>
-                    <ItemActions>
+                    <ItemActions className="ml-auto">
                       <Badge variant={member.role === "Owner" ? "default" : "secondary"}>
                         {member.role}
                       </Badge>
+                      {member.remove_path && (
+                        <RemoveButton
+                          email={member.email_address}
+                          path={member.remove_path}
+                          accountName={props.account_name}
+                        />
+                      )}
                     </ItemActions>
                   </Item>
                 </Fragment>
@@ -251,6 +265,44 @@ function ResendButton({ path }: { path: string }) {
       {sending ? <Spinner /> : <Send />}
       Resend
     </Button>
+  );
+}
+
+function RemoveButton({
+  email,
+  path,
+  accountName,
+}: {
+  email: string;
+  path: string;
+  accountName: string;
+}) {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button variant="ghost" size="sm">
+          Remove
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Remove {email}?</AlertDialogTitle>
+          <AlertDialogDescription>
+            They lose access to {accountName} right away, in the web app and through their
+            assistant. Memories they wrote stay. You can invite them again later.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Keep them</AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            onClick={() => router.delete(path, { preserveScroll: true })}
+          >
+            Remove
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 

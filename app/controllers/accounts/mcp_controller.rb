@@ -5,7 +5,7 @@ class Accounts::McpController < ActionController::API
 
   private
   def reachable_memberships
-    Membership.includes(:account).where(user_id: doorkeeper_token.resource_owner_id,
+    Membership.active.includes(:account).where(user_id: doorkeeper_token.resource_owner_id,
       account_id: doorkeeper_token.account_id
     ).where(account_id: params[:account_id])
   end

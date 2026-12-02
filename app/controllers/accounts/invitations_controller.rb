@@ -7,6 +7,7 @@ class Accounts::InvitationsController < ApplicationController
     account = Current.account
     owner = Current.membership.owner?
     render inertia: "accounts/members", props: {
+      account_name: account.name,
       personal: account.personal?,
       owner: owner,
       members: account.memberships.includes(:user).order(:created_at).map do |membership|
@@ -14,7 +15,12 @@ class Accounts::InvitationsController < ApplicationController
           id: membership.id,
           email_address: membership.user.email_address,
           initials: membership.user.email_address.first(2).upcase,
-          role: membership.owner? ? "Owner" : "Member"
+          role: membership.owner? ? "Owner" : "Member",
+          remove_path: (if owner && membership != Current.membership
+                          account_membership_path(account,
+                            membership
+                          )
+                        end)
         }
       end,
       invitations: (owner ? account.invitations.pending.order(:created_at) : []).map do |invitation|

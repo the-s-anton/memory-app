@@ -11,7 +11,8 @@ class Account < ApplicationRecord
   has_many :memory_pair_decisions, class_name: "Memory::PairDecision", dependent: :delete_all
   has_many :tool_invocations, dependent: :delete_all
   has_many :invitations, dependent: :delete_all
-  has_many :memberships, dependent: :destroy
+  has_many :all_memberships, class_name: "Membership", dependent: :destroy
+  has_many :memberships, -> { active }, inverse_of: :account
   has_many :users, through: :memberships
 
   validates :name, presence: true
