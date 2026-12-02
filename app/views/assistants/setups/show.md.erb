@@ -21,7 +21,7 @@ Otherwise work out which app you're running in and give the person only the step
 1. Open <%= Rails.configuration.x.assistant_links.fetch(:claude_connectors) %> in a browser (or Customize, then Connectors).
 2. Choose Add, then "Add custom connector".
 3. Name it "<%= product %>", paste <%= mcp_url %> as the URL, and choose Add.
-4. Choose Connect and sign in with the email they use for <%= product %>. The connector then works in the desktop and mobile apps too.
+4. Choose Connect and sign in with the email they use for <%= product %>. The connector then works in the desktop and mobile apps too. In the desktop app the same menu is Settings, then Connectors.
 5. Start a new chat and say "I connected <%= product %>" so you can carry on from step 2.
 
 The Free plan allows one custom connector. On a Team or Enterprise plan, an owner adds it first under Organization settings, then Connectors.
@@ -35,7 +35,7 @@ The Free plan allows one custom connector. On a Team or Enterprise plan, an owne
 
 Custom MCP servers depend on the ChatGPT plan and, at work, on the workspace admin. If the option is missing, tell them that and suggest Claude instead.
 
-### Claude Code
+### Claude Code (terminal, editor, or the Code tab of the Claude desktop app)
 
 Install the <%= product %> plugin yourself. It adds the connector and a hook that reminds you to use memory with every message:
 

@@ -17,12 +17,16 @@ import { cn } from "@/lib/utils";
 import type { AssistantSetup } from "@/types";
 
 const ASSISTANTS = [
-  { id: "claude", label: "Claude" },
-  { id: "chatgpt", label: "ChatGPT" },
-  { id: "claude-code", label: "Claude Code" },
-  { id: "codex", label: "Codex" },
-  { id: "cursor", label: "Cursor" },
-  { id: "other", label: "Other" },
+  { id: "claude", label: "Claude", covers: "The Claude website, desktop app and phone app." },
+  { id: "chatgpt", label: "ChatGPT", covers: "The ChatGPT website and apps." },
+  {
+    id: "claude-code",
+    label: "Claude Code",
+    covers: "In a terminal, your editor, or the Code tab of the Claude desktop app.",
+  },
+  { id: "codex", label: "Codex", covers: "The Codex app, command line and editor extension." },
+  { id: "cursor", label: "Cursor", covers: "The Cursor editor." },
+  { id: "other", label: "Other", covers: "Any assistant that can add a remote MCP server." },
 ] as const;
 
 type AssistantId = (typeof ASSISTANTS)[number]["id"];
@@ -56,7 +60,8 @@ export function ConnectAssistant({
   accountName: string;
 }) {
   const [choice, setChoice] = useState<AssistantId>(savedChoice);
-  const label = ASSISTANTS.find((assistant) => assistant.id === choice)?.label ?? "";
+  const assistant = ASSISTANTS.find((candidate) => candidate.id === choice);
+  const label = assistant?.label ?? "";
 
   const choose = (value: string) => {
     const next = ASSISTANTS.find((assistant) => assistant.id === value)?.id;
@@ -97,6 +102,7 @@ export function ConnectAssistant({
                 </ToggleGroupItem>
               ))}
             </ToggleGroup>
+            <p className="text-xs text-muted-foreground">{assistant?.covers}</p>
           </Step>
           <Step
             number={2}
@@ -198,9 +204,10 @@ function Instructions({
             </li>
           </Substeps>
           <Note>
-            On your phone? Do this once on the Claude website in a browser and the Claude app picks
-            it up. The free plan allows one custom connector. On a Team or Enterprise plan, an owner
-            adds it first in Organization settings.
+            Add it once and it works everywhere you use Claude: on the website, in the desktop app
+            and on your phone. In the desktop app you can also add it under <B>Settings</B>, then{" "}
+            <B>Connectors</B>. The free plan allows one custom connector. On a Team or Enterprise
+            plan, an owner adds it first in Organization settings.
           </Note>
         </>
       );
@@ -306,7 +313,7 @@ function KeepItOn({ choice, setup }: { choice: AssistantId; setup: AssistantSetu
             <p className="text-sm text-muted-foreground">
               Paste this into the instructions field, called{" "}
               <B>What personal preferences should Claude consider in responses?</B> on some layouts,
-              and save.
+              and save. It applies in the desktop and phone apps too.
             </p>
           </>
         );
