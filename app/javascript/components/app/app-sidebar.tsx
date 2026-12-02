@@ -6,7 +6,6 @@ import {
   ListTree,
   type LucideIcon,
   Search,
-  Settings2,
   Users,
   Wrench,
 } from "lucide-react";
@@ -80,7 +79,6 @@ export function AppSidebar({ shell, ...props }: ComponentProps<typeof Sidebar> &
         ...(account.paths.members
           ? [{ title: "Members", path: account.paths.members, icon: Users }]
           : []),
-        { title: "Settings", path: account.paths.settings, icon: Settings2 },
       ]
     : [];
 
@@ -116,7 +114,8 @@ export function AppSidebar({ shell, ...props }: ComponentProps<typeof Sidebar> &
       </SidebarHeader>
       <SidebarContent>
         {account && <NavGroup label="Memory" items={memoryItems} />}
-        {account && <NavGroup label="Account" items={accountItems} />}
+        {/* Settings lives in the account menu; this group only appears for shared accounts. */}
+        {accountItems.length > 0 && <NavGroup label="Account" items={accountItems} />}
       </SidebarContent>
       <SidebarRail />
     </Sidebar>
