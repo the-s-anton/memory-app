@@ -20,5 +20,7 @@ Rails.application.config.filter_parameters += [
   :code,
   # Memory Markdown (web form body, MCP markdown argument) can hold what the write checks reject.
   :body,
-  :markdown
+  :markdown,
+  # What an assistant asks memory to forget.
+  :fact
 ]

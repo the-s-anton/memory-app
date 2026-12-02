@@ -297,6 +297,9 @@ One endpoint per person, three tools. A person adds `https://<app host>/mcp` as 
 | `Memories::IndexTool` | `memories_index` | read-only | Without a query: the account's page index (`slug · kind · title · summary`). With a query: hybrid search, up to 10 results with snippets, match type and one hop of links |
 | `Memories::GetTool` | `memories_get` | read-only | One page by slug: full Markdown, links, backlinks and last-updated date |
 | `Memories::CreateTool` | `memories_create` | write, not destructive | Submits Markdown about one subject (optionally a target slug and a source URL). Runs the write pipeline and returns `applied` with the slug and what changed, or `rejected` with the reason |
+| `Memories::ForgetTool` | `memories_forget` | write, destructive | Forgets a fact (text as the page shows it) or, without one, the whole page. Added 2026-12-02 to match GBrain's forget; see below |
+
+**Forgetting (2026-12-02).** `memories_forget` is deterministic, with no model in the loop. With `fact`, every list line, heading, table row or frontmatter line holding the text (any case) is removed, and prose loses only the sentences that hold it; the append-only timeline gives way. The same removal runs over the duplicates merged into the page, its earlier versions, its changes and submissions that never reached a page, and chunks holding the text are deleted at once (the next embedding rebuilds them). Without `fact` the page, its merged duplicates and their history are deleted. Either way a contentless `forget` change records who forgot something and when, not what. The reply names other pages that still hold the text, so the assistant can offer to forget it there; text in a title is refused (forget the page). Tool invocations filter the `fact` argument.
 
 The index is also published as an MCP resource (`memory://index`) for clients that load resources into context.
 

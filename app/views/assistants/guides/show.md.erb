@@ -3,7 +3,7 @@
 
 <%= product %> is shared Markdown memory. A person has a personal account, and each team they belong to has its own account. Every account holds pages, one subject per page, of these kinds: <%= Memory.kinds.keys.to_sentence(last_word_connector: " and ") %>. Pages link to each other with `[[slug]]`. Every write is checked before it's applied, and duplicates are merged overnight, so nobody curates it by hand, including you.
 
-If the <%= product %> tools (`memories_index`, `memories_get`, `memories_create`) aren't available, read <%= setup_url %> first.
+If the <%= product %> tools (`memories_index`, `memories_get`, `memories_create`, `memories_forget`) aren't available, read <%= setup_url %> first.
 
 ## The rules
 
@@ -65,6 +65,10 @@ If you're unsure whether something is worth keeping, ask in one short question. 
 - Link related pages with `[[slug]]` when you know their slugs.
 - For a correction, state the new fact and what it replaces ("As of 1 December 2026, the launch moved to January, not December").
 - Report the result every time: applied with the slug, or rejected with the reason. A rejection leaves memory unchanged; fix what the reason names or tell the person.
+
+## Forgetting
+
+When the person asks you to forget something, call `memories_forget` with the page's slug and, in `fact`, the text exactly as the page shows it. Every sentence and list line holding that text is removed, from the page's history too. Leave out `fact` only when they want the whole page gone. Forgetting can't be undone, so forget only what they asked for. The reply names other pages that still mention the fact; offer to forget it there too.
 
 ## Several accounts
 

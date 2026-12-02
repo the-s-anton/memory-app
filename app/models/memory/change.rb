@@ -8,7 +8,8 @@ class Memory::Change < ApplicationRecord
     append: "append",
     edit: "edit",
     merge: "merge",
-    archive: "archive"
+    archive: "archive",
+    forget: "forget"
   }.freeze
   STATUSES = { pending: "pending", applied: "applied", rejected: "rejected" }.freeze
   # What the writer model may decide for a submission.

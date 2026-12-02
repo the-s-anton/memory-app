@@ -151,6 +151,31 @@ class McpControllerTest < ActionDispatch::IntegrationTest
       [ change.account, change.submitted_by, change.origin ]
   end
 
+  test "memories_forget removes a fact, names other pages that still hold it, and logs no text" do
+    page = @work.memories.find_by!(slug: "acme-deal")
+    @work.memories.create!(creator: @work_membership,
+      body: "---\ntitle: Acme renewal\nkind: project\n---\nThe renewal also closes in March.\n"
+    )
+
+    result = call_tool(nil, @token, "memories_forget",
+      { slug: "acme-deal", fact: "closes in March", account: "Analytical Engine" }
+    )["result"]
+
+    assert_not_includes page.reload.body, "March"
+    assert_equal [ "forgotten", [ "acme-renewal" ] ],
+      result["structuredContent"].values_at("status", "still_mentioned_on")
+    assert_not_includes @work.tool_invocations.last.arguments.to_json, "March"
+  end
+
+  test "memories_forget refuses text the page doesn't hold and forgets nothing" do
+    result = call_tool(nil, @token, "memories_forget",
+      { slug: "acme-deal", fact: "closes in May", account: "Analytical Engine" }
+    )["result"]
+
+    assert result["isError"]
+    assert_includes @work.memories.find_by!(slug: "acme-deal").body, "closes in March"
+  end
+
   test "a call across accounts is recorded only in the personal account, so teams never see it" do
     assert_difference -> { @personal.tool_invocations.count } => 1,
       -> { @work.tool_invocations.count } => 2 do

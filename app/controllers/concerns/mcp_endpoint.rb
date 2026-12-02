@@ -4,7 +4,9 @@
 module McpEndpoint
   extend ActiveSupport::Concern
 
-  TOOLS = [ Memories::IndexTool, Memories::GetTool, Memories::CreateTool ].freeze
+  TOOLS = [
+    Memories::IndexTool, Memories::GetTool, Memories::CreateTool, Memories::ForgetTool
+  ].freeze
 
   included do
     include Doorkeeper::Rails::Helpers

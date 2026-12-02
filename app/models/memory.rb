@@ -1,5 +1,6 @@
 class Memory < ApplicationRecord
-  include Embeddable, Identifiable, Linkable, Markdown, Mergeable, Searchable, Versionable
+  include Embeddable, Forgettable, Identifiable, Linkable, Markdown, Mergeable, Searchable,
+    Versionable
 
   KINDS = {
     person: "person",
