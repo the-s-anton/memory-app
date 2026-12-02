@@ -8,7 +8,8 @@ calls = []
 MemoryWriterAgent.prepend(Module.new do
   define_method(:ask) do |*arguments, **options, &block|
     super(*arguments, **options, &block).tap do |response|
-      calls << { input: response.input_tokens.to_i, output: response.output_tokens.to_i }
+      tokens = response.tokens # ruby_llm 2.x: input excludes cached prompt tokens
+      calls << { input: tokens.input.to_i + tokens.cache_read.to_i, output: tokens.output.to_i }
     end
   end
 end
