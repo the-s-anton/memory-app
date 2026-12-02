@@ -9,8 +9,9 @@ class Memories::SearchTool < ApplicationTool
   tool_name "search"
   title "Search memory"
   description <<~TEXT.squish
-    Search memory before answering about people, companies, projects or earlier decisions: hybrid
-    keyword and semantic search across every account this connection reaches, best first, up to
+    Search the user's memory (their notes on people, companies, projects, plans, preferences and
+    earlier decisions) before answering anything that may depend on them, and before the web or
+    files: hybrid keyword and semantic search across every account this connection reaches, best first, up to
     #{Memory::RESULT_LIMIT} pages a call, each with a snippet, how it matched and its linked pages.
     Open a result with fetch and its id. Pass next_cursor back as cursor for the next results.
     To list every page a question asks about ("which customers are in Berlin?"), use
