@@ -65,7 +65,7 @@ class Account::Analytics
   # period, with what their assistants did, busiest first.
   def by_member
     rows = usage_days.group_by(&:membership_id)
-    members = account.memberships.active.or(account.memberships.where(id: rows.keys))
+    members = account.all_memberships.active.or(account.all_memberships.where(id: rows.keys))
     members.includes(:user).map do |membership|
       { membership:, **usage_totals(rows.fetch(membership.id, [])) }
     end.sort_by do |row| [

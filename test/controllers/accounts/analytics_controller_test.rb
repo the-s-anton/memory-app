@@ -59,6 +59,16 @@ class Accounts::AnalyticsControllerTest < ActionDispatch::IntegrationTest
     assert_operator queries.size, :<=, 12
   end
 
+  test "a member removed since still shows with what their assistants did in the period" do
+    Account::UsageDay.record(@grace, assistant: "ChatGPT", searches: 2)
+    @grace.remove
+
+    get account_analytics_path(@account)
+
+    assert_equal [ [ "grace@example.com", 2 ], [ "ada@example.com", 0 ] ],
+      inertia.props[:members].map { it.values_at(:name, :searches) }
+  end
+
   test "an unknown period falls back to the default" do
     get account_analytics_path(@account, days: 5000)
 
