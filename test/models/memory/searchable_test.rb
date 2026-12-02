@@ -115,6 +115,21 @@ class Memory::SearchableTest < ActiveSupport::TestCase
     end
   end
 
+  test "the reranker reads the question's dates also as timelines write them" do
+    create_memory("Heron project", "## Timeline\n\n- **2026-05-14** | Passed the security review")
+    create_memory("Ibis project", "## Timeline\n\n- **2026-07-21** | Passed the security review")
+    stub_embedding_outage
+    stub_rerank { |passages| passages.map { 5 } }
+
+    with_reranking do
+      @account.memories.search("who passed the security review in May 2026").results
+    end
+
+    assert_requested(:post, RERANK_URL) do |sent|
+      sent.body.include?("<query>who passed the security review in May 2026 (2026-05)</query>")
+    end
+  end
+
   test "a paraphrase is found by meaning alone, with the page opening as its snippet" do
     jane = create_memory("Jane Doe", "Jane decides what the platform team spends on servers.",
       embedding: synthetic_vector(1)
@@ -169,6 +184,36 @@ class Memory::SearchableTest < ActiveSupport::TestCase
 
     assert_equal secrets, results.first.memory
     assert_equal "keyword", results.first.match
+  end
+
+  test "a question naming a month finds the page whose timeline holds that event in it" do
+    create_memory("Ibis project", "Its security review passed late.\n\n## Timeline\n\n" \
+      "- **2026-05-03** | Shipped the beta [Source: Ada]\n" \
+      "- **2026-08-10** | Passed the security review [Source: Ada]"
+    )
+    may = create_memory("Heron project", "## Timeline\n\n" \
+      "- **2026-05-14** | Passed the security review [Source: Ada]\n" \
+      "- **2026-08-02** | Shipped the beta [Source: Ada]"
+    )
+    create_memory("Crane project", "## Timeline\n\n- **2025-02-01** | Passed the security review")
+    stub_embedding_outage
+
+    results = @account.memories.search("Which project passed its security review in May 2026?")
+      .results
+
+    assert_equal may, results.first.memory
+  end
+
+  test "dates written out in prose match the same day or month asked for in any form" do
+    create_memory("Osprey deal", "The contract was signed on July 14, 2026 in Porto, " \
+      "and 05 copies may follow."
+    )
+    signed = create_memory("Kestrel deal", "The contract was signed on 14 May 2026 in Lisbon.")
+    stub_embedding_outage
+
+    assert_equal signed, @account.memories.search("contract signed 2026-05-14").results.first.memory
+    assert_equal signed, @account.memories.search("which contract was signed on May 14?").results
+      .first.memory
   end
 
   test "a long question keeps its rarest words, however many common ones it holds" do

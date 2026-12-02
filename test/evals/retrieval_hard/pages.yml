@@ -7435,3 +7435,723 @@
     The discussion ran long because several people joined late and needed the background repeated. The conversation touched on hiring, but no decisions were made on that topic here. People raised the usual concerns about staffing and the holiday schedule. A few action items from the previous session were still open and were carried forward. Someone noted that the documentation is out of date and should be refreshed when time allows. Most of the time went to clarifying ownership, since two teams believed they owned the same piece. There was a short detour about the office move, which is tracked elsewhere.
 
     '
+- title: Tamarin project
+  kind: project
+  content: 'The Tamarin project is one of this year''s internal initiatives. The group reviewed the dashboard numbers, which were broadly in line with last month. The conversation touched on hiring, but no decisions were made on that topic here.
+
+
+    ## Timeline
+
+    - **2026-06-22** | Signed the vendor contract [Source: Ada via Claude, 2026-06-22]
+
+    - **2026-04-03** | Cut cloud spend by a fifth [Source: Ada via Claude, 2026-04-03]
+
+    - **2025-11-10** | Paused for the reorg [Source: Ada via Claude, 2025-11-10]
+
+    - **2025-10-18** | Passed the security review [Source: Ada via Claude, 2025-10-18]
+
+    - **2025-08-05** | Shipped the public beta [Source: Ada via Claude, 2025-08-05]
+
+    - **2025-05-22** | Lost the tech lead to another team [Source: Ada via Claude, 2025-05-22]
+
+    - **2025-02-11** | Got budget approval from finance [Source: Ada via Claude, 2025-02-11]
+
+    - **2025-01-03** | Moved to the new data warehouse [Source: Ada via Claude, 2025-01-03]
+
+    '
+- title: Ocelot project
+  kind: project
+  content: 'The Ocelot project is one of this year''s internal initiatives. Someone noted that the documentation is out of date and should be refreshed when time allows. Most of the time went to clarifying ownership, since two teams believed they owned the same piece.
+
+
+    ## Timeline
+
+    - **2026-10-16** | Moved to the new data warehouse [Source: Ada via Claude, 2026-10-16]
+
+    - **2026-07-26** | Signed the vendor contract [Source: Ada via Claude, 2026-07-26]
+
+    - **2026-06-09** | Paused for the reorg [Source: Ada via Claude, 2026-06-09]
+
+    - **2026-04-07** | Shipped the public beta [Source: Ada via Claude, 2026-04-07]
+
+    - **2026-01-07** | Ran the first customer pilot [Source: Ada via Claude, 2026-01-07]
+
+    - **2025-06-14** | Got budget approval from finance [Source: Ada via Claude, 2025-06-14]
+
+    - **2025-05-16** | Hired a dedicated designer [Source: Ada via Claude, 2025-05-16]
+
+    - **2025-04-12** | Cut cloud spend by a fifth [Source: Ada via Claude, 2025-04-12]
+
+    '
+- title: Narwhal project
+  kind: project
+  content: 'The Narwhal project is one of this year''s internal initiatives. There was a short detour about the office move, which is tracked elsewhere. A few action items from the previous session were still open and were carried forward.
+
+
+    ## Timeline
+
+    - **2026-09-15** | Moved to the new data warehouse [Source: Ada via Claude, 2026-09-15]
+
+    - **2026-08-26** | Signed the vendor contract [Source: Ada via Claude, 2026-08-26]
+
+    - **2026-07-07** | Shipped the public beta [Source: Ada via Claude, 2026-07-07]
+
+    - **2026-03-01** | Passed the security review [Source: Ada via Claude, 2026-03-01]
+
+    - **2026-01-15** | Hired a dedicated designer [Source: Ada via Claude, 2026-01-15]
+
+    - **2025-12-09** | Cut cloud spend by a fifth [Source: Ada via Claude, 2025-12-09]
+
+    - **2025-09-13** | Lost the tech lead to another team [Source: Ada via Claude, 2025-09-13]
+
+    - **2025-05-10** | Ran the first customer pilot [Source: Ada via Claude, 2025-05-10]
+
+    '
+- title: Pangolin project
+  kind: project
+  content: 'The Pangolin project is one of this year''s internal initiatives. Most of the time went to clarifying ownership, since two teams believed they owned the same piece. The discussion ran long because several people joined late and needed the background repeated.
+
+
+    ## Timeline
+
+    - **2026-11-03** | Paused for the reorg [Source: Ada via Claude, 2026-11-03]
+
+    - **2026-10-15** | Lost the tech lead to another team [Source: Ada via Claude, 2026-10-15]
+
+    - **2026-07-14** | Got budget approval from finance [Source: Ada via Claude, 2026-07-14]
+
+    - **2026-06-11** | Shipped the public beta [Source: Ada via Claude, 2026-06-11]
+
+    - **2026-03-05** | Passed the security review [Source: Ada via Claude, 2026-03-05]
+
+    - **2026-01-06** | Cut cloud spend by a fifth [Source: Ada via Claude, 2026-01-06]
+
+    - **2025-08-21** | Moved to the new data warehouse [Source: Ada via Claude, 2025-08-21]
+
+    - **2025-03-26** | Signed the vendor contract [Source: Ada via Claude, 2025-03-26]
+
+    '
+- title: Axolotl project
+  kind: project
+  content: 'The Axolotl project is one of this year''s internal initiatives. The discussion ran long because several people joined late and needed the background repeated. Most of the time went to clarifying ownership, since two teams believed they owned the same piece.
+
+
+    ## Timeline
+
+    - **2026-07-02** | Passed the security review [Source: Ada via Claude, 2026-07-02]
+
+    - **2026-05-24** | Hired a dedicated designer [Source: Ada via Claude, 2026-05-24]
+
+    - **2026-01-07** | Got budget approval from finance [Source: Ada via Claude, 2026-01-07]
+
+    - **2025-10-16** | Lost the tech lead to another team [Source: Ada via Claude, 2025-10-16]
+
+    - **2025-09-15** | Moved to the new data warehouse [Source: Ada via Claude, 2025-09-15]
+
+    - **2025-05-06** | Ran the first customer pilot [Source: Ada via Claude, 2025-05-06]
+
+    - **2025-04-14** | Shipped the public beta [Source: Ada via Claude, 2025-04-14]
+
+    - **2025-03-03** | Paused for the reorg [Source: Ada via Claude, 2025-03-03]
+
+    '
+- title: Capybara project
+  kind: project
+  content: 'The Capybara project is one of this year''s internal initiatives. People raised the usual concerns about staffing and the holiday schedule. The conversation touched on hiring, but no decisions were made on that topic here.
+
+
+    ## Timeline
+
+    - **2026-11-10** | Got budget approval from finance [Source: Ada via Claude, 2026-11-10]
+
+    - **2026-05-27** | Ran the first customer pilot [Source: Ada via Claude, 2026-05-27]
+
+    - **2026-01-20** | Hired a dedicated designer [Source: Ada via Claude, 2026-01-20]
+
+    - **2025-12-21** | Moved to the new data warehouse [Source: Ada via Claude, 2025-12-21]
+
+    - **2025-10-19** | Signed the vendor contract [Source: Ada via Claude, 2025-10-19]
+
+    - **2025-09-02** | Passed the security review [Source: Ada via Claude, 2025-09-02]
+
+    - **2025-07-09** | Shipped the public beta [Source: Ada via Claude, 2025-07-09]
+
+    - **2025-01-01** | Paused for the reorg [Source: Ada via Claude, 2025-01-01]
+
+    '
+- title: Wombat project
+  kind: project
+  content: 'The Wombat project is one of this year''s internal initiatives. There was a short detour about the office move, which is tracked elsewhere. Feedback from customers was mixed, with praise for reliability and complaints about the admin screens.
+
+
+    ## Timeline
+
+    - **2026-11-25** | Paused for the reorg [Source: Ada via Claude, 2026-11-25]
+
+    - **2026-08-02** | Got budget approval from finance [Source: Ada via Claude, 2026-08-02]
+
+    - **2026-06-22** | Passed the security review [Source: Ada via Claude, 2026-06-22]
+
+    - **2026-03-07** | Shipped the public beta [Source: Ada via Claude, 2026-03-07]
+
+    - **2026-02-11** | Cut cloud spend by a fifth [Source: Ada via Claude, 2026-02-11]
+
+    - **2025-11-06** | Lost the tech lead to another team [Source: Ada via Claude, 2025-11-06]
+
+    - **2025-08-04** | Hired a dedicated designer [Source: Ada via Claude, 2025-08-04]
+
+    - **2025-01-06** | Moved to the new data warehouse [Source: Ada via Claude, 2025-01-06]
+
+    '
+- title: Lemur project
+  kind: project
+  content: 'The Lemur project is one of this year''s internal initiatives. Nobody objected to the overall direction, but the details took several rounds to settle. A few action items from the previous session were still open and were carried forward.
+
+
+    ## Timeline
+
+    - **2026-10-11** | Hired a dedicated designer [Source: Ada via Claude, 2026-10-11]
+
+    - **2026-07-11** | Moved to the new data warehouse [Source: Ada via Claude, 2026-07-11]
+
+    - **2026-01-20** | Lost the tech lead to another team [Source: Ada via Claude, 2026-01-20]
+
+    - **2025-10-28** | Passed the security review [Source: Ada via Claude, 2025-10-28]
+
+    - **2025-09-28** | Got budget approval from finance [Source: Ada via Claude, 2025-09-28]
+
+    - **2025-07-26** | Paused for the reorg [Source: Ada via Claude, 2025-07-26]
+
+    - **2025-03-04** | Ran the first customer pilot [Source: Ada via Claude, 2025-03-04]
+
+    - **2025-02-16** | Signed the vendor contract [Source: Ada via Claude, 2025-02-16]
+
+    '
+- title: Marmot project
+  kind: project
+  content: 'The Marmot project is one of this year''s internal initiatives. The group reviewed the dashboard numbers, which were broadly in line with last month. The discussion ran long because several people joined late and needed the background repeated.
+
+
+    ## Timeline
+
+    - **2026-08-18** | Hired a dedicated designer [Source: Ada via Claude, 2026-08-18]
+
+    - **2026-07-28** | Moved to the new data warehouse [Source: Ada via Claude, 2026-07-28]
+
+    - **2026-05-11** | Signed the vendor contract [Source: Ada via Claude, 2026-05-11]
+
+    - **2026-04-27** | Ran the first customer pilot [Source: Ada via Claude, 2026-04-27]
+
+    - **2026-02-17** | Lost the tech lead to another team [Source: Ada via Claude, 2026-02-17]
+
+    - **2025-10-28** | Paused for the reorg [Source: Ada via Claude, 2025-10-28]
+
+    - **2025-02-17** | Cut cloud spend by a fifth [Source: Ada via Claude, 2025-02-17]
+
+    - **2025-01-26** | Got budget approval from finance [Source: Ada via Claude, 2025-01-26]
+
+    '
+- title: Jackal project
+  kind: project
+  content: 'The Jackal project is one of this year''s internal initiatives. The group reviewed the dashboard numbers, which were broadly in line with last month. The conversation touched on hiring, but no decisions were made on that topic here.
+
+
+    ## Timeline
+
+    - **2026-09-20** | Cut cloud spend by a fifth [Source: Ada via Claude, 2026-09-20]
+
+    - **2026-06-04** | Passed the security review [Source: Ada via Claude, 2026-06-04]
+
+    - **2026-04-22** | Lost the tech lead to another team [Source: Ada via Claude, 2026-04-22]
+
+    - **2025-12-28** | Shipped the public beta [Source: Ada via Claude, 2025-12-28]
+
+    - **2025-11-15** | Moved to the new data warehouse [Source: Ada via Claude, 2025-11-15]
+
+    - **2025-10-07** | Signed the vendor contract [Source: Ada via Claude, 2025-10-07]
+
+    - **2025-08-09** | Paused for the reorg [Source: Ada via Claude, 2025-08-09]
+
+    - **2025-07-08** | Hired a dedicated designer [Source: Ada via Claude, 2025-07-08]
+
+    '
+- title: Ibis project
+  kind: project
+  content: 'The Ibis project is one of this year''s internal initiatives. Most of the time went to clarifying ownership, since two teams believed they owned the same piece. Someone noted that the documentation is out of date and should be refreshed when time allows.
+
+
+    ## Timeline
+
+    - **2026-06-14** | Cut cloud spend by a fifth [Source: Ada via Claude, 2026-06-14]
+
+    - **2026-04-09** | Lost the tech lead to another team [Source: Ada via Claude, 2026-04-09]
+
+    - **2026-03-04** | Paused for the reorg [Source: Ada via Claude, 2026-03-04]
+
+    - **2025-12-23** | Passed the security review [Source: Ada via Claude, 2025-12-23]
+
+    - **2025-11-21** | Signed the vendor contract [Source: Ada via Claude, 2025-11-21]
+
+    - **2025-07-17** | Shipped the public beta [Source: Ada via Claude, 2025-07-17]
+
+    - **2025-04-11** | Moved to the new data warehouse [Source: Ada via Claude, 2025-04-11]
+
+    - **2025-02-08** | Ran the first customer pilot [Source: Ada via Claude, 2025-02-08]
+
+    '
+- title: Gecko project
+  kind: project
+  content: 'The Gecko project is one of this year''s internal initiatives. Most of the time went to clarifying ownership, since two teams believed they owned the same piece. A few action items from the previous session were still open and were carried forward.
+
+
+    ## Timeline
+
+    - **2026-07-16** | Paused for the reorg [Source: Ada via Claude, 2026-07-16]
+
+    - **2026-05-13** | Cut cloud spend by a fifth [Source: Ada via Claude, 2026-05-13]
+
+    - **2025-09-04** | Moved to the new data warehouse [Source: Ada via Claude, 2025-09-04]
+
+    - **2025-07-01** | Signed the vendor contract [Source: Ada via Claude, 2025-07-01]
+
+    - **2025-05-27** | Ran the first customer pilot [Source: Ada via Claude, 2025-05-27]
+
+    - **2025-04-05** | Shipped the public beta [Source: Ada via Claude, 2025-04-05]
+
+    - **2025-03-17** | Got budget approval from finance [Source: Ada via Claude, 2025-03-17]
+
+    - **2025-02-10** | Hired a dedicated designer [Source: Ada via Claude, 2025-02-10]
+
+    '
+- title: Okapi project
+  kind: project
+  content: 'The Okapi project is one of this year''s internal initiatives. Nobody objected to the overall direction, but the details took several rounds to settle. Feedback from customers was mixed, with praise for reliability and complaints about the admin screens.
+
+
+    ## Timeline
+
+    - **2026-11-13** | Moved to the new data warehouse [Source: Ada via Claude, 2026-11-13]
+
+    - **2026-10-05** | Cut cloud spend by a fifth [Source: Ada via Claude, 2026-10-05]
+
+    - **2026-09-06** | Paused for the reorg [Source: Ada via Claude, 2026-09-06]
+
+    - **2026-05-14** | Got budget approval from finance [Source: Ada via Claude, 2026-05-14]
+
+    - **2026-03-07** | Passed the security review [Source: Ada via Claude, 2026-03-07]
+
+    - **2025-09-15** | Signed the vendor contract [Source: Ada via Claude, 2025-09-15]
+
+    - **2025-02-20** | Shipped the public beta [Source: Ada via Claude, 2025-02-20]
+
+    - **2025-01-03** | Hired a dedicated designer [Source: Ada via Claude, 2025-01-03]
+
+    '
+- title: Puffin project
+  kind: project
+  content: 'The Puffin project is one of this year''s internal initiatives. People raised the usual concerns about staffing and the holiday schedule. The group reviewed the dashboard numbers, which were broadly in line with last month.
+
+
+    ## Timeline
+
+    - **2026-06-02** | Shipped the public beta [Source: Ada via Claude, 2026-06-02]
+
+    - **2026-05-17** | Hired a dedicated designer [Source: Ada via Claude, 2026-05-17]
+
+    - **2026-03-15** | Moved to the new data warehouse [Source: Ada via Claude, 2026-03-15]
+
+    - **2025-11-09** | Signed the vendor contract [Source: Ada via Claude, 2025-11-09]
+
+    - **2025-07-18** | Cut cloud spend by a fifth [Source: Ada via Claude, 2025-07-18]
+
+    - **2025-06-08** | Passed the security review [Source: Ada via Claude, 2025-06-08]
+
+    - **2025-03-03** | Got budget approval from finance [Source: Ada via Claude, 2025-03-03]
+
+    - **2025-02-20** | Ran the first customer pilot [Source: Ada via Claude, 2025-02-20]
+
+    '
+- title: Serval project
+  kind: project
+  content: 'The Serval project is one of this year''s internal initiatives. A few action items from the previous session were still open and were carried forward. Feedback from customers was mixed, with praise for reliability and complaints about the admin screens.
+
+
+    ## Timeline
+
+    - **2026-11-09** | Ran the first customer pilot [Source: Ada via Claude, 2026-11-09]
+
+    - **2026-09-27** | Lost the tech lead to another team [Source: Ada via Claude, 2026-09-27]
+
+    - **2026-02-20** | Cut cloud spend by a fifth [Source: Ada via Claude, 2026-02-20]
+
+    - **2026-01-08** | Passed the security review [Source: Ada via Claude, 2026-01-08]
+
+    - **2025-12-17** | Signed the vendor contract [Source: Ada via Claude, 2025-12-17]
+
+    - **2025-09-03** | Shipped the public beta [Source: Ada via Claude, 2025-09-03]
+
+    - **2025-02-22** | Got budget approval from finance [Source: Ada via Claude, 2025-02-22]
+
+    - **2025-01-13** | Moved to the new data warehouse [Source: Ada via Claude, 2025-01-13]
+
+    '
+- title: Tapir project
+  kind: project
+  content: 'The Tapir project is one of this year''s internal initiatives. The group reviewed the dashboard numbers, which were broadly in line with last month. The conversation touched on hiring, but no decisions were made on that topic here.
+
+
+    ## Timeline
+
+    - **2026-11-28** | Paused for the reorg [Source: Ada via Claude, 2026-11-28]
+
+    - **2026-07-03** | Got budget approval from finance [Source: Ada via Claude, 2026-07-03]
+
+    - **2026-06-01** | Ran the first customer pilot [Source: Ada via Claude, 2026-06-01]
+
+    - **2026-05-18** | Moved to the new data warehouse [Source: Ada via Claude, 2026-05-18]
+
+    - **2026-02-04** | Shipped the public beta [Source: Ada via Claude, 2026-02-04]
+
+    - **2025-10-22** | Signed the vendor contract [Source: Ada via Claude, 2025-10-22]
+
+    - **2025-07-23** | Hired a dedicated designer [Source: Ada via Claude, 2025-07-23]
+
+    - **2025-02-05** | Cut cloud spend by a fifth [Source: Ada via Claude, 2025-02-05]
+
+    '
+- title: Vicuna project
+  kind: project
+  content: 'The Vicuna project is one of this year''s internal initiatives. People raised the usual concerns about staffing and the holiday schedule. The discussion ran long because several people joined late and needed the background repeated.
+
+
+    ## Timeline
+
+    - **2026-11-11** | Lost the tech lead to another team [Source: Ada via Claude, 2026-11-11]
+
+    - **2026-08-27** | Moved to the new data warehouse [Source: Ada via Claude, 2026-08-27]
+
+    - **2026-06-17** | Shipped the public beta [Source: Ada via Claude, 2026-06-17]
+
+    - **2026-01-04** | Cut cloud spend by a fifth [Source: Ada via Claude, 2026-01-04]
+
+    - **2025-09-14** | Ran the first customer pilot [Source: Ada via Claude, 2025-09-14]
+
+    - **2025-08-18** | Passed the security review [Source: Ada via Claude, 2025-08-18]
+
+    - **2025-04-21** | Paused for the reorg [Source: Ada via Claude, 2025-04-21]
+
+    - **2025-01-22** | Signed the vendor contract [Source: Ada via Claude, 2025-01-22]
+
+    '
+- title: Wallaby project
+  kind: project
+  content: 'The Wallaby project is one of this year''s internal initiatives. The conversation touched on hiring, but no decisions were made on that topic here. A few action items from the previous session were still open and were carried forward.
+
+
+    ## Timeline
+
+    - **2026-07-06** | Cut cloud spend by a fifth [Source: Ada via Claude, 2026-07-06]
+
+    - **2026-02-02** | Ran the first customer pilot [Source: Ada via Claude, 2026-02-02]
+
+    - **2025-12-20** | Got budget approval from finance [Source: Ada via Claude, 2025-12-20]
+
+    - **2025-07-07** | Signed the vendor contract [Source: Ada via Claude, 2025-07-07]
+
+    - **2025-06-09** | Moved to the new data warehouse [Source: Ada via Claude, 2025-06-09]
+
+    - **2025-04-08** | Lost the tech lead to another team [Source: Ada via Claude, 2025-04-08]
+
+    - **2025-03-08** | Passed the security review [Source: Ada via Claude, 2025-03-08]
+
+    - **2025-01-26** | Shipped the public beta [Source: Ada via Claude, 2025-01-26]
+
+    '
+- title: Yak project
+  kind: project
+  content: 'The Yak project is one of this year''s internal initiatives. Someone noted that the documentation is out of date and should be refreshed when time allows. There was a short detour about the office move, which is tracked elsewhere.
+
+
+    ## Timeline
+
+    - **2026-11-18** | Ran the first customer pilot [Source: Ada via Claude, 2026-11-18]
+
+    - **2026-05-04** | Passed the security review [Source: Ada via Claude, 2026-05-04]
+
+    - **2026-01-17** | Moved to the new data warehouse [Source: Ada via Claude, 2026-01-17]
+
+    - **2025-12-14** | Signed the vendor contract [Source: Ada via Claude, 2025-12-14]
+
+    - **2025-11-16** | Lost the tech lead to another team [Source: Ada via Claude, 2025-11-16]
+
+    - **2025-10-15** | Shipped the public beta [Source: Ada via Claude, 2025-10-15]
+
+    - **2025-08-24** | Hired a dedicated designer [Source: Ada via Claude, 2025-08-24]
+
+    - **2025-05-27** | Paused for the reorg [Source: Ada via Claude, 2025-05-27]
+
+    '
+- title: Bison project
+  kind: project
+  content: 'The Bison project is one of this year''s internal initiatives. Nobody objected to the overall direction, but the details took several rounds to settle. The conversation touched on hiring, but no decisions were made on that topic here.
+
+
+    ## Timeline
+
+    - **2026-10-25** | Moved to the new data warehouse [Source: Ada via Claude, 2026-10-25]
+
+    - **2026-09-27** | Hired a dedicated designer [Source: Ada via Claude, 2026-09-27]
+
+    - **2026-08-25** | Paused for the reorg [Source: Ada via Claude, 2026-08-25]
+
+    - **2026-06-28** | Signed the vendor contract [Source: Ada via Claude, 2026-06-28]
+
+    - **2026-04-07** | Ran the first customer pilot [Source: Ada via Claude, 2026-04-07]
+
+    - **2026-01-24** | Lost the tech lead to another team [Source: Ada via Claude, 2026-01-24]
+
+    - **2025-09-08** | Got budget approval from finance [Source: Ada via Claude, 2025-09-08]
+
+    - **2025-02-10** | Passed the security review [Source: Ada via Claude, 2025-02-10]
+
+    '
+- title: Caracal project
+  kind: project
+  content: 'The Caracal project is one of this year''s internal initiatives. Most of the time went to clarifying ownership, since two teams believed they owned the same piece. Nobody objected to the overall direction, but the details took several rounds to settle.
+
+
+    ## Timeline
+
+    - **2026-07-13** | Moved to the new data warehouse [Source: Ada via Claude, 2026-07-13]
+
+    - **2026-06-20** | Got budget approval from finance [Source: Ada via Claude, 2026-06-20]
+
+    - **2026-04-16** | Hired a dedicated designer [Source: Ada via Claude, 2026-04-16]
+
+    - **2026-03-08** | Lost the tech lead to another team [Source: Ada via Claude, 2026-03-08]
+
+    - **2026-02-28** | Signed the vendor contract [Source: Ada via Claude, 2026-02-28]
+
+    - **2025-12-13** | Cut cloud spend by a fifth [Source: Ada via Claude, 2025-12-13]
+
+    - **2025-09-07** | Passed the security review [Source: Ada via Claude, 2025-09-07]
+
+    - **2025-07-01** | Ran the first customer pilot [Source: Ada via Claude, 2025-07-01]
+
+    '
+- title: Dingo project
+  kind: project
+  content: 'The Dingo project is one of this year''s internal initiatives. The group reviewed the dashboard numbers, which were broadly in line with last month. There was a short detour about the office move, which is tracked elsewhere.
+
+
+    ## Timeline
+
+    - **2026-08-21** | Paused for the reorg [Source: Ada via Claude, 2026-08-21]
+
+    - **2026-06-07** | Passed the security review [Source: Ada via Claude, 2026-06-07]
+
+    - **2026-04-01** | Cut cloud spend by a fifth [Source: Ada via Claude, 2026-04-01]
+
+    - **2025-08-15** | Lost the tech lead to another team [Source: Ada via Claude, 2025-08-15]
+
+    - **2025-06-12** | Ran the first customer pilot [Source: Ada via Claude, 2025-06-12]
+
+    - **2025-04-13** | Got budget approval from finance [Source: Ada via Claude, 2025-04-13]
+
+    - **2025-03-13** | Hired a dedicated designer [Source: Ada via Claude, 2025-03-13]
+
+    - **2025-02-21** | Signed the vendor contract [Source: Ada via Claude, 2025-02-21]
+
+    '
+- title: Egret project
+  kind: project
+  content: 'The Egret project is one of this year''s internal initiatives. There was a short detour about the office move, which is tracked elsewhere. A few action items from the previous session were still open and were carried forward.
+
+
+    ## Timeline
+
+    - **2026-09-01** | Passed the security review [Source: Ada via Claude, 2026-09-01]
+
+    - **2026-08-14** | Ran the first customer pilot [Source: Ada via Claude, 2026-08-14]
+
+    - **2026-06-14** | Got budget approval from finance [Source: Ada via Claude, 2026-06-14]
+
+    - **2026-04-25** | Signed the vendor contract [Source: Ada via Claude, 2026-04-25]
+
+    - **2026-03-15** | Lost the tech lead to another team [Source: Ada via Claude, 2026-03-15]
+
+    - **2025-10-27** | Cut cloud spend by a fifth [Source: Ada via Claude, 2025-10-27]
+
+    - **2025-04-12** | Hired a dedicated designer [Source: Ada via Claude, 2025-04-12]
+
+    - **2025-02-18** | Paused for the reorg [Source: Ada via Claude, 2025-02-18]
+
+    '
+- title: Fennec project
+  kind: project
+  content: 'The Fennec project is one of this year''s internal initiatives. The group reviewed the dashboard numbers, which were broadly in line with last month. There was a short detour about the office move, which is tracked elsewhere.
+
+
+    ## Timeline
+
+    - **2026-06-26** | Hired a dedicated designer [Source: Ada via Claude, 2026-06-26]
+
+    - **2025-12-14** | Paused for the reorg [Source: Ada via Claude, 2025-12-14]
+
+    - **2025-11-27** | Cut cloud spend by a fifth [Source: Ada via Claude, 2025-11-27]
+
+    - **2025-10-17** | Shipped the public beta [Source: Ada via Claude, 2025-10-17]
+
+    - **2025-09-10** | Lost the tech lead to another team [Source: Ada via Claude, 2025-09-10]
+
+    - **2025-08-07** | Signed the vendor contract [Source: Ada via Claude, 2025-08-07]
+
+    - **2025-07-01** | Ran the first customer pilot [Source: Ada via Claude, 2025-07-01]
+
+    - **2025-06-28** | Passed the security review [Source: Ada via Claude, 2025-06-28]
+
+    '
+- title: Gibbon project
+  kind: project
+  content: 'The Gibbon project is one of this year''s internal initiatives. There was a short detour about the office move, which is tracked elsewhere. Feedback from customers was mixed, with praise for reliability and complaints about the admin screens.
+
+
+    ## Timeline
+
+    - **2026-11-06** | Cut cloud spend by a fifth [Source: Ada via Claude, 2026-11-06]
+
+    - **2025-12-20** | Passed the security review [Source: Ada via Claude, 2025-12-20]
+
+    - **2025-10-19** | Lost the tech lead to another team [Source: Ada via Claude, 2025-10-19]
+
+    - **2025-09-19** | Ran the first customer pilot [Source: Ada via Claude, 2025-09-19]
+
+    - **2025-08-14** | Got budget approval from finance [Source: Ada via Claude, 2025-08-14]
+
+    - **2025-07-27** | Signed the vendor contract [Source: Ada via Claude, 2025-07-27]
+
+    - **2025-03-27** | Shipped the public beta [Source: Ada via Claude, 2025-03-27]
+
+    - **2025-02-21** | Hired a dedicated designer [Source: Ada via Claude, 2025-02-21]
+
+    '
+- title: Hyrax project
+  kind: project
+  content: 'The Hyrax project is one of this year''s internal initiatives. The group reviewed the dashboard numbers, which were broadly in line with last month. There was a short detour about the office move, which is tracked elsewhere.
+
+
+    ## Timeline
+
+    - **2026-11-03** | Paused for the reorg [Source: Ada via Claude, 2026-11-03]
+
+    - **2026-05-07** | Lost the tech lead to another team [Source: Ada via Claude, 2026-05-07]
+
+    - **2025-12-19** | Signed the vendor contract [Source: Ada via Claude, 2025-12-19]
+
+    - **2025-09-23** | Ran the first customer pilot [Source: Ada via Claude, 2025-09-23]
+
+    - **2025-08-18** | Got budget approval from finance [Source: Ada via Claude, 2025-08-18]
+
+    - **2025-07-10** | Moved to the new data warehouse [Source: Ada via Claude, 2025-07-10]
+
+    - **2025-03-10** | Passed the security review [Source: Ada via Claude, 2025-03-10]
+
+    - **2025-02-02** | Shipped the public beta [Source: Ada via Claude, 2025-02-02]
+
+    '
+- title: Impala project
+  kind: project
+  content: 'The Impala project is one of this year''s internal initiatives. Feedback from customers was mixed, with praise for reliability and complaints about the admin screens. The group reviewed the dashboard numbers, which were broadly in line with last month.
+
+
+    ## Timeline
+
+    - **2026-09-08** | Ran the first customer pilot [Source: Ada via Claude, 2026-09-08]
+
+    - **2026-07-17** | Lost the tech lead to another team [Source: Ada via Claude, 2026-07-17]
+
+    - **2026-02-15** | Passed the security review [Source: Ada via Claude, 2026-02-15]
+
+    - **2025-12-11** | Signed the vendor contract [Source: Ada via Claude, 2025-12-11]
+
+    - **2025-11-07** | Shipped the public beta [Source: Ada via Claude, 2025-11-07]
+
+    - **2025-09-04** | Got budget approval from finance [Source: Ada via Claude, 2025-09-04]
+
+    - **2025-07-27** | Moved to the new data warehouse [Source: Ada via Claude, 2025-07-27]
+
+    - **2025-03-09** | Paused for the reorg [Source: Ada via Claude, 2025-03-09]
+
+    '
+- title: Kinkajou project
+  kind: project
+  content: 'The Kinkajou project is one of this year''s internal initiatives. Nobody objected to the overall direction, but the details took several rounds to settle. Most of the time went to clarifying ownership, since two teams believed they owned the same piece.
+
+
+    ## Timeline
+
+    - **2026-10-11** | Signed the vendor contract [Source: Ada via Claude, 2026-10-11]
+
+    - **2026-08-04** | Hired a dedicated designer [Source: Ada via Claude, 2026-08-04]
+
+    - **2026-05-28** | Lost the tech lead to another team [Source: Ada via Claude, 2026-05-28]
+
+    - **2026-03-06** | Moved to the new data warehouse [Source: Ada via Claude, 2026-03-06]
+
+    - **2026-02-19** | Got budget approval from finance [Source: Ada via Claude, 2026-02-19]
+
+    - **2025-09-19** | Paused for the reorg [Source: Ada via Claude, 2025-09-19]
+
+    - **2025-05-19** | Cut cloud spend by a fifth [Source: Ada via Claude, 2025-05-19]
+
+    - **2025-01-13** | Shipped the public beta [Source: Ada via Claude, 2025-01-13]
+
+    '
+- title: Loris project
+  kind: project
+  content: 'The Loris project is one of this year''s internal initiatives. Feedback from customers was mixed, with praise for reliability and complaints about the admin screens. People raised the usual concerns about staffing and the holiday schedule.
+
+
+    ## Timeline
+
+    - **2026-05-09** | Cut cloud spend by a fifth [Source: Ada via Claude, 2026-05-09]
+
+    - **2026-04-12** | Got budget approval from finance [Source: Ada via Claude, 2026-04-12]
+
+    - **2026-03-04** | Paused for the reorg [Source: Ada via Claude, 2026-03-04]
+
+    - **2025-11-21** | Ran the first customer pilot [Source: Ada via Claude, 2025-11-21]
+
+    - **2025-09-10** | Passed the security review [Source: Ada via Claude, 2025-09-10]
+
+    - **2025-06-22** | Shipped the public beta [Source: Ada via Claude, 2025-06-22]
+
+    - **2025-05-24** | Hired a dedicated designer [Source: Ada via Claude, 2025-05-24]
+
+    - **2025-01-07** | Signed the vendor contract [Source: Ada via Claude, 2025-01-07]
+
+    '
+- title: Mongoose project
+  kind: project
+  content: 'The Mongoose project is one of this year''s internal initiatives. The discussion ran long because several people joined late and needed the background repeated. The group reviewed the dashboard numbers, which were broadly in line with last month.
+
+
+    ## Timeline
+
+    - **2026-08-09** | Ran the first customer pilot [Source: Ada via Claude, 2026-08-09]
+
+    - **2026-07-12** | Cut cloud spend by a fifth [Source: Ada via Claude, 2026-07-12]
+
+    - **2026-06-10** | Shipped the public beta [Source: Ada via Claude, 2026-06-10]
+
+    - **2026-04-14** | Hired a dedicated designer [Source: Ada via Claude, 2026-04-14]
+
+    - **2025-12-26** | Passed the security review [Source: Ada via Claude, 2025-12-26]
+
+    - **2025-11-15** | Got budget approval from finance [Source: Ada via Claude, 2025-11-15]
+
+    - **2025-02-10** | Paused for the reorg [Source: Ada via Claude, 2025-02-10]
+
+    - **2025-01-17** | Moved to the new data warehouse [Source: Ada via Claude, 2025-01-17]
+
+    '

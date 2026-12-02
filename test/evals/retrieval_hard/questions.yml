@@ -801,3 +801,83 @@
   - slate-analytics
   kind: aggregate
   all: true
+- question: Which project lost its tech lead to another team in September 2026?
+  answers:
+  - serval-project
+  kind: timeline
+- question: Which project was paused for the reorg in June 2026?
+  answers:
+  - ocelot-project
+  kind: timeline
+- question: Which project shipped its public beta in September 2025?
+  answers:
+  - serval-project
+  kind: timeline
+- question: Which project hired a dedicated designer in April 2025?
+  answers:
+  - egret-project
+  kind: timeline
+- question: Which project was paused for the reorg in December 2025?
+  answers:
+  - fennec-project
+  kind: timeline
+- question: Which project ran its first customer pilot in June 2025?
+  answers:
+  - dingo-project
+  kind: timeline
+- question: Which project moved to the new data warehouse in August 2026?
+  answers:
+  - vicuna-project
+  kind: timeline
+- question: Which project got budget approval from finance in June 2025?
+  answers:
+  - ocelot-project
+  kind: timeline
+- question: Which project got budget approval from finance in August 2026?
+  answers:
+  - wombat-project
+  kind: timeline
+- question: Which project signed its vendor contract in May 2026?
+  answers:
+  - marmot-project
+  kind: timeline
+- question: Which project hired a dedicated designer in June 2026?
+  answers:
+  - fennec-project
+  kind: timeline
+- question: Which project shipped its public beta in November 2025?
+  answers:
+  - impala-project
+  kind: timeline
+- question: Which project shipped its public beta in April 2026?
+  answers:
+  - ocelot-project
+  kind: timeline
+- question: Which project passed its security review in September 2026?
+  answers:
+  - egret-project
+  kind: timeline
+- question: Which project passed its security review in August 2025?
+  answers:
+  - vicuna-project
+  kind: timeline
+- question: Which project passed its security review in July 2026?
+  answers:
+  - axolotl-project
+  kind: timeline
+- question: Which project hired a dedicated designer in October 2026?
+  answers:
+  - lemur-project
+  kind: timeline
+- question: Which project moved to the new data warehouse in May 2026?
+  answers:
+  - tapir-project
+  kind: timeline
+- question: Which project lost its tech lead to another team in May 2025?
+  answers:
+  - tamarin-project
+  kind: timeline
+- question: Which project got budget approval from finance in December 2025?
+  answers:
+  - wallaby-project
+  kind: timeline

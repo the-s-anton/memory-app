@@ -6,6 +6,8 @@ module Memory::Searchable
   CANDIDATE_LIMIT = 20
   # Query words weighed by rarity; a longer question keeps its first words.
   RARE_TERM_LIMIT = 12
+  # Pages read line by line for a dated question's event (Memory::Search).
+  DATED_PAGE_LIMIT = 100
   # Nearest chunks read per query; a long page can hold several of them.
   CHUNK_CANDIDATE_LIMIT = 100
   # Fused candidates the reranker reorders before the results are cut to RESULT_LIMIT.
@@ -42,7 +44,8 @@ module Memory::Searchable
   SEARCH_DOCUMENT_SQL = <<~SQL.squish
     SELECT setweight(to_tsvector(:dictionary, unaccent(:title)), 'A') ||
       setweight(to_tsvector(:dictionary, unaccent(:aliases)), 'B') ||
-      setweight(to_tsvector(:dictionary, unaccent(:body)), 'C')
+      setweight(to_tsvector(:dictionary, unaccent(:body)), 'C') ||
+      setweight(to_tsvector(:dictionary, :dates), 'C')
   SQL
 
   included do
@@ -97,7 +100,13 @@ module Memory::Searchable
   def index_words
     self.search_document = self.class.connection.select_value(self.class.sanitize_sql_array([
       SEARCH_DOCUMENT_SQL,
-      { dictionary: SEARCH_DICTIONARY, title:, aliases: aliases.join(" "), body: }
+      {
+        dictionary: SEARCH_DICTIONARY,
+        title:,
+        aliases: aliases.join(" "),
+        body:,
+        dates: Memory::DateWords.in_text(body)
+      }
     ]
                                                                                            )
                                                              )
