@@ -37,7 +37,11 @@ Set via Fly secrets or an approved secret manager; do not paste values into logs
 
 - DATABASE_URL: attached PostgreSQL URL.
 - SECRET_KEY_BASE: generate a unique value per app with `bin/rails secret`.
-- APP_HOST: hostname only, such as app-name.fly.dev.
+- APP_HOST: hostname only, such as app-name.fly.dev. Links and emails use it.
+- APP_HOST_ALIASES (optional): comma-separated hostnames that are also served, such as the
+  old host after a domain move, so connectors already set up there keep working. Each
+  host answers with its own URLs (OAuth issuer, MCP resource), so a client stays on the
+  host it started on.
 - MAILER_FROM: sending address verified with your mail provider, such as
   noreply@your-domain. The sender name is always the brand (`config.x.product_name`).
 - TWILIO_API_KEY_SID, TWILIO_API_KEY_SECRET: a Twilio API key (`SK...` and its secret) for

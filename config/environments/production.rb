@@ -43,6 +43,11 @@ Rails.application.configure do
   config.i18n.fallbacks = true
   config.active_record.dump_schema_after_migration = false
   config.active_record.attributes_for_inspect = [ :id ]
-  config.hosts = [ ENV.fetch("APP_HOST", "example.invalid") ]
+  # APP_HOST is the canonical host for links and emails. APP_HOST_ALIASES (comma-separated)
+  # keeps older hosts answering, so connectors set up there keep working after a move.
+  config.hosts = [
+    ENV.fetch("APP_HOST", "example.invalid"),
+    *ENV.fetch("APP_HOST_ALIASES", "").split(",").map(&:strip).compact_blank
+  ]
   config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
 end
