@@ -109,7 +109,7 @@ if phase.in?(%w[ score all ])
       ActiveRecord::Base.connection_pool.with_connection do
         while (text = queue.pop(true) rescue nil)
           t = clock.()
-          account.memories.search(text, rerank: false)
+          account.memories.search(text, rerank: false).results
           latencies << clock.() - t
         end
       end
