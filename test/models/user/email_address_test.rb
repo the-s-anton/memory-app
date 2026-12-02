@@ -1,6 +1,8 @@
 require "test_helper"
 
 class User::EmailAddressTest < ActiveSupport::TestCase
+  include ActionMailer::TestHelper
+
   test "a new user signs in with their first address, which is primary" do
     user = User.create!(email_address: "Linus@Example.com")
 
@@ -33,5 +35,23 @@ class User::EmailAddressTest < ActiveSupport::TestCase
     assert_includes primary.errors[:base], "Make another address primary before removing this one"
     assert work.remove
     assert_equal [ "ada@example.com" ], users(:ada).email_addresses.pluck(:email_address)
+  end
+
+  test "making an address primary tells the address that was" do
+    work = users(:ada).email_addresses.create!(email_address: "ada@engines.example")
+
+    assert_enqueued_email_with User::EmailAddressMailer, :made_primary,
+      args: [ users(:ada), "ada@example.com" ] do
+      work.make_primary
+    end
+  end
+
+  test "removing an address tells it and the primary address" do
+    work = users(:ada).email_addresses.create!(email_address: "ada@engines.example")
+
+    assert_enqueued_email_with User::EmailAddressMailer, :removed,
+      args: [ users(:ada), "ada@engines.example" ] do
+      work.remove
+    end
   end
 end
