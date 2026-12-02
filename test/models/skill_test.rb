@@ -115,7 +115,8 @@ class SkillTest < ActiveSupport::TestCase
     version = skill.versions.sole
     assert_equal "1. Read the diff.", version.body
     assert_equal memberships(:ada_personal), version.editor
-    _, diff = skill.reload.history.sole
+    history_version, diff = skill.reload.history.sole
+    assert_equal "ada@example.com", history_version.editor.user.email_address
     assert_equal [
       [ :removed, "1. Read the diff." ],
       [ :added, "1. Open the Jira ticket." ],

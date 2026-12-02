@@ -56,7 +56,8 @@ test Active Record's counter-cache implementation.
 
 config/initializers/bullet.rb enables N+1, unused eager-loading and counter-cache
 detectors in development/test. It logs findings to Rails and log/bullet.log, and
-raises in tests. Browser alerts, console notifications, footers and HTML injection
+raises in tests: request tests through its middleware, and every other test (models, jobs,
+MCP tools called directly) through `Bullet.start_request` in test/test_helper.rb. Browser alerts, console notifications, footers and HTML injection
 are explicitly disabled. Development findings remain in the logs; test findings
 fail the exercised flow. Exercise the real request with representative collections so the
 detector can see the access pattern.

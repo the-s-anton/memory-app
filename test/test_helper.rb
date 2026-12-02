@@ -16,6 +16,14 @@ module ActiveSupport
 
     # Rate limits start from zero in every test.
     setup { ActionController::Base.cache_store.clear }
+
+    # Bullet's middleware only watches requests; this also fails model and job tests on an N+1.
+    setup { Bullet.start_request }
+    teardown do
+      Bullet.perform_out_of_channel_notifications if Bullet.notification?
+    ensure
+      Bullet.end_request
+    end
   end
 end
 
