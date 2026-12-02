@@ -51,6 +51,17 @@ class Memory::Search
     @keyword_only
   end
 
+  # Pages holding the query's rarest words that have no embedding yet, best first. A page saved
+  # seconds ago can't win the fused ranking until it is embedded, but the next save about its
+  # subject must still find it.
+  def unembedded_matches
+    results
+    return [] if @rare_term_ids.blank?
+
+    pages = @memories.where(id: @rare_term_ids, embedding: nil).index_by(&:id)
+    pages.values_at(*@rare_term_ids).compact
+  end
+
   # True when the reranker ordered the results; false when it is off or failed.
   def reranked?
     results
@@ -60,7 +71,7 @@ class Memory::Search
   private
   def fused_results
     keyword_ids = keyword_candidate_ids
-    term_ids = rare_term_candidate_ids
+    term_ids = @rare_term_ids = rare_term_candidate_ids
     semantic_ids = semantic_candidate_ids
     exact_ids = @memories.exact_match(query).pluck(:id)
     fused_ids = fusion_scores(keyword_ids, term_ids, semantic_ids)

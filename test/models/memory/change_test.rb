@@ -49,6 +49,28 @@ class Memory::ChangeTest < ActiveSupport::TestCase
     assert_equal [ memories(:acme) ], about_engines.candidates
   end
 
+  test "a page saved moments ago, not embedded yet, is a candidate for the next save naming it" do
+    stub_embeddings { synthetic_vector(0) }
+    3.times do |number|
+      page = @account.memories.create!(creator: @membership, body: <<~MARKDOWN)
+        ---
+        title: Sales note #{number}
+        kind: note
+        ---
+        Head of Sales asked for the imported CRM note. [Source: Sam via imported CRM note, 2026-05-02]
+      MARKDOWN
+      embed_synthetically(page, synthetic_vector(0))
+    end
+    rui = @account.memories.create!(creator: @membership,
+      body: "---\ntitle: Rui Costa\nkind: person\n---\nRui Costa is VP Sales at Hooli.\n"
+    )
+    older_report = @account.memory_changes.create!(origin: :mcp, submitted_by: @membership,
+      markdown: "Rui Costa is Head of Sales at Pied Piper. [Source: Sam via CRM, 2026-05-02]"
+    )
+
+    assert_includes older_report.candidates, rui
+  end
+
   test "a new fact about Jane D. lands on Jane Doe's page through the alias" do
     updated = JANE.sub("## Timeline",
       "- [preference] Written updates [Source: Ada via Claude, 2026-11-30]\n\n## Timeline"

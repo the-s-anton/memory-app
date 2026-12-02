@@ -14,15 +14,17 @@ module Memory::Change::Verifiable
   # How the writer names the surface a submission came through in its [Source: who via where] note.
   SURFACES = { "mcp" => "an assistant over MCP", "chat" => "the in-app chat" }.freeze
 
-  # Exact slug, title or alias matches first, then the top hybrid search results. The writer
-  # model reads every candidate, so the search skips its reranker.
+  # Exact slug, title or alias matches first, then the top hybrid search results, then keyword
+  # matches not embedded yet: a page saved seconds ago can't win the search on meaning. The
+  # writer model reads every candidate, so the search skips its reranker.
   def candidates
     @candidates ||= begin
       pages = account.memories.active
       exact = lookup_names.flat_map { |name| pages.exact_match(name).to_a }
       search = pages.search(lookup_query, rerank: false)
       searched = search.results.first(CANDIDATE_SEARCH_LIMIT).map(&:memory)
-      (exact + searched).uniq
+      fresh = search.unembedded_matches.first(CANDIDATE_SEARCH_LIMIT)
+      (exact + searched + fresh).uniq
     end
   end
 
