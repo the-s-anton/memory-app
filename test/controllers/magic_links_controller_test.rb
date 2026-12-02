@@ -12,6 +12,22 @@ class MagicLinksControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "one address gets a few links an hour however many addresses ask for it" do
+    email_address = users(:ada).email_address
+    MagicLinksController::ADDRESS_LIMIT.times do |attempt|
+      assert_enqueued_emails 1 do
+        post magic_links_path, params: { magic_link: { email_address: } },
+          env: { "REMOTE_ADDR" => "203.0.113.#{attempt}" }
+      end
+    end
+
+    assert_no_enqueued_emails do
+      post magic_links_path, params: { magic_link: { email_address: email_address.upcase } },
+        env: { "REMOTE_ADDR" => "198.51.100.7" }
+    end
+    assert_redirected_to new_magic_link_path
+  end
+
   test "an invalid address shows the error" do
     assert_no_enqueued_emails do
       post magic_links_path, params: { magic_link: { email_address: "not an email" } }

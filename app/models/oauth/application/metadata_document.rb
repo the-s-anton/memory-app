@@ -4,6 +4,8 @@
 class OAuth::Application::MetadataDocument
   SIZE_LIMIT = 16.kilobytes
   TIMEOUT = 3.seconds
+  # read_timeout restarts with every chunk; a server trickling bytes still stops here.
+  TOTAL_TIMEOUT = 10.seconds
   # Shared, documentation, benchmarking and other special-use ranges IPAddr has no predicate for.
   BLOCKED_RANGES = %w[
     0.0.0.0/8
@@ -97,8 +99,12 @@ class OAuth::Application::MetadataDocument
 
   def limited_body(response)
     body = +""
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + TOTAL_TIMEOUT
     response.read_body do |chunk|
       body << chunk
+      if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+        raise OAuth::Application::InvalidMetadata, "document took too long to arrive"
+      end
       if body.bytesize > SIZE_LIMIT
         raise OAuth::Application::InvalidMetadata,
           "document is larger than #{SIZE_LIMIT} bytes"

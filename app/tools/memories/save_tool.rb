@@ -70,6 +70,12 @@ class Memories::SaveTool < ApplicationTool
       end
 
       membership = memberships.sole
+      if Account::UsageDay.limit_reached?(membership.user_id, :saves)
+        return refuse("Nothing was saved: this person's assistants reached their daily limit of " \
+          "#{Account::UsageDay::DAILY_LIMITS.fetch(:saves)} saves. Tell the user and save " \
+          "again tomorrow."
+                     )
+      end
       change = membership.account.memory_changes.submit(origin:, submitted_by: membership,
         markdown: markdown, target_slug: target_slug.presence, source_url: source_url.presence
       )

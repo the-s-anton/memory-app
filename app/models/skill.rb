@@ -30,7 +30,6 @@ class Skill < ApplicationRecord
   HISTORY_LIMIT = 30
   SOURCE_URL_LIMIT = 2048
   LICENSE_LIMIT = 100
-  WEB_LINK = /\A#{URI::DEFAULT_PARSER.make_regexp(%w[ http https ])}\z/
   SNAPSHOT_ATTRIBUTES = %w[ description category body ].freeze
 
   enum :category, CATEGORIES, validate: true

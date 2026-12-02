@@ -51,7 +51,7 @@ class Memory::Change < ApplicationRecord
   validates :markdown, presence: true
   validates :kind, presence: true, if: :pre_decided?
   validates :rejection_rule, presence: true, if: :rejected?
-  validates :source_url, format: { with: %r{\Ahttps?://\S+\z} }, allow_nil: true
+  validates :source_url, format: { with: WEB_LINK }, allow_nil: true
 
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
 

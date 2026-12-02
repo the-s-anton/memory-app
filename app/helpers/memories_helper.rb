@@ -93,8 +93,9 @@ module MemoriesHelper
           memory: memory_link_props(link.source)
         }
       end,
-      sources: sources.map do |url|
-        host = URI(url).host.to_s.delete_prefix("www.")
+      # Changes stored before sources were checked strictly may hold one URI can't parse.
+      sources: sources.filter_map do |url|
+        host = link_host(url) or next
         { url:, host:, icon_path: site_icon_path(host) }
       end,
       paths: memory_paths(memory)
@@ -294,7 +295,7 @@ module MemoriesHelper
       last.remove
       link["target"] = "_blank"
       link["rel"] = "noopener noreferrer"
-      host = URI(link["href"]).host.to_s.delete_prefix("www.")
+      host = link_host(link["href"]).to_s
       link.content = host if link.text.strip.casecmp?("source")
       link.prepend_child(site_icon_element(item.document, host)) if host.present?
       source.add_child(link)
@@ -302,5 +303,12 @@ module MemoriesHelper
       return
     end
     item.add_child(source)
+  end
+
+  # The site a link points to, without "www."; nil when the address doesn't parse.
+  def link_host(url)
+    URI(url).host.to_s.delete_prefix("www.").presence
+  rescue URI::InvalidURIError
+    nil
   end
 end

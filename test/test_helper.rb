@@ -14,7 +14,8 @@ module ActiveSupport
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
 
-    # Add more helper methods to be used by all tests here...
+    # Rate limits start from zero in every test.
+    setup { ActionController::Base.cache_store.clear }
   end
 end
 

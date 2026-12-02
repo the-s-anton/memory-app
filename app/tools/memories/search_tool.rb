@@ -69,7 +69,8 @@ class Memories::SearchTool < ApplicationTool
     # call; the pages of one search count as one search.
     def respond(memberships:, url_options:, assistant:, query:, cursor: nil, **)
       accounts = memberships.map(&:account).index_by(&:id)
-      search = Memory.where(account: accounts.values).search(query)
+      rerank = !Account::UsageDay.limit_reached?(memberships.first.user_id, :searches)
+      search = Memory.where(account: accounts.values).search(query, rerank:)
       if cursor.to_s.strip.empty?
         ranking, offset, keyword_only = search.ranking, 0, search.keyword_only?
       else

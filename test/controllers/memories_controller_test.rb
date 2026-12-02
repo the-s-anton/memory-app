@@ -59,6 +59,19 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
     ], inertia.props[:memory][:sources]
   end
 
+  test "a page still opens when an older change stored a source that isn't a valid URL" do
+    change = @account.memory_changes.create!(origin: :mcp, memory: memories(:acme), kind: :edit,
+      status: :applied, markdown: memories(:acme).body, decision_reason: "From the website",
+      source_url: "https://example.com/acme"
+    )
+    change.update_column(:source_url, "https://exa^mple.com")
+
+    get account_memory_path(@account, memories(:acme))
+
+    assert_response :success
+    assert_empty inertia.props[:memory][:sources]
+  end
+
   test "a merged page says which page absorbed it" do
     duplicate = create_memory("Acme Inc", "Acme again.")
     duplicate.merge_into(memories(:acme), origin: :maintenance)

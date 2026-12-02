@@ -19,7 +19,8 @@ class EmailAddressesTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to account_settings_profile_path(accounts(:ada_personal))
     assert_equal "Check ada@engines.example for a link to confirm it.", flash[:notice]
-    verification = @ada.email_verifications.find_by!(email_address: "ada@engines.example")
+    verification =
+      Current.session.email_verifications.find_by!(email_address: "ada@engines.example")
 
     get email_address_verification_path(token: verification.token)
     assert_select "h1", "Add ada@engines.example"
@@ -49,6 +50,20 @@ class EmailAddressesTest < ActionDispatch::IntegrationTest
     assert_empty User.with_email_address("ada@engines.example")
   end
 
+  # A sign-in link someone else sent puts their login in the victim's browser; the victim's
+  # address must not get added (or merged) into it there.
+  test "the same login signed in on another browser can't use the link" do
+    verification = user_email_verifications(:ada_work)
+    sign_in_as @ada
+
+    get email_address_verification_path(token: verification.token)
+    assert_select "h1", "This link can't be used here"
+    post email_address_verification_path, params: { token: verification.token }
+
+    assert_response :not_found
+    assert_empty User.with_email_address("ada@engines.example")
+  end
+
   test "signed out, the link asks to sign in first and adds nothing" do
     verification = user_email_verifications(:ada_work)
 
@@ -61,7 +76,7 @@ class EmailAddressesTest < ActionDispatch::IntegrationTest
   test "an address of another login offers a merge, and merges only when confirmed" do
     other = User.create!(email_address: "ada@engines.example")
     verification = user_email_verifications(:ada_work)
-    sign_in_as @ada
+    sign_in_as @ada, session: sessions(:ada_browser)
 
     get email_address_verification_path(token: verification.token)
     assert_select "h1", "Merge your two logins?"
@@ -79,7 +94,7 @@ class EmailAddressesTest < ActionDispatch::IntegrationTest
   test "logins that share an account are not merged" do
     other = User.create!(email_address: "ada@engines.example")
     accounts(:analytical_engine).memberships.create!(user: other)
-    sign_in_as @ada
+    sign_in_as @ada, session: sessions(:ada_browser)
 
     get email_address_verification_path(token: user_email_verifications(:ada_work).token)
 
@@ -93,8 +108,9 @@ class EmailAddressesTest < ActionDispatch::IntegrationTest
       inviter: memberships(:ada_analytical_engine), email_address: "grace@navy.example"
     )
     grace = users(:grace)
-    verification = grace.email_verifications.create!(email_address: "grace@navy.example")
-    sign_in_as grace
+    session = grace.sessions.create!
+    verification = grace.email_verifications.create!(email_address: "grace@navy.example", session:)
+    sign_in_as grace, session: session
 
     post email_address_verification_path, params: { token: verification.token }
 

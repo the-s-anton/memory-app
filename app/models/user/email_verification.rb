@@ -1,4 +1,5 @@
-# A link that adds an address to a person once they open it, signed in, from their own browser.
+# A link that adds an address to a person once they open it, signed in, in the browser session
+# that asked for it: a sign-in link someone else sent can't put their victim in that session.
 # Opening it proves they control the address. When another login already signs in with it,
 # that proves they control that login too, so the two can be merged, but only when they confirm.
 class User::EmailVerification < ApplicationRecord
@@ -9,6 +10,7 @@ class User::EmailVerification < ApplicationRecord
   normalizes :email_address, with: ->(email_address) { email_address.strip.downcase }
 
   belongs_to :user
+  belongs_to :session
 
   validates :email_address, format: { with: URI::MailTo::EMAIL_REGEXP }
   validate :address_must_be_new_to_user, on: :create

@@ -1,6 +1,6 @@
 <% content_for :title, "This link can't be used here" %>
 
 <%= render layout: "auth_card", locals: { title: "This link can't be used here" } do %>
-  <p class="text-muted-foreground">It has expired, was already used, or was sent to add an address to a different login. Open it in the browser where you're signed in with the login that asked for it, or add the address again from your profile.</p>
+  <p class="text-muted-foreground">It has expired, was already used, or belongs to another browser. Open it in the same browser where you asked to add the address, or add the address again from your profile.</p>
   <%= link_to "Go to your profile", profile_path, class: "#{ComponentsHelper::SECONDARY_BUTTON_CLASSES} mt-6 w-full" %>
 <% end %>

@@ -5,6 +5,10 @@ class MemoriesController < ApplicationController
   SOURCE_LIMIT = 20
 
   before_action :set_memory, only: :show
+  # A full search makes model calls (an embedding and the reranker); people never need more.
+  rate_limit to: 30, within: 1.minute, only: :index, by: -> { Current.user.id },
+    if: -> { params[:q].present? },
+    with: -> { redirect_to account_memories_path(Current.account), alert: "Try again in a minute." }
 
   def index
     if params[:q].present?

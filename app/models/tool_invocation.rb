@@ -3,6 +3,8 @@
 class ToolInvocation < ApplicationRecord
   STATUSES = { succeeded: "succeeded", failed: "failed" }.freeze
   FILTERED_ARGUMENTS = %i[ markdown body ].freeze
+  # Kept out of request logs, but the members' own audit trail keeps what was searched for.
+  KEPT_ARGUMENTS = %i[ query ].freeze
 
   enum :status, STATUSES, validate: true
 
@@ -26,8 +28,10 @@ class ToolInvocation < ApplicationRecord
   end
 
   def self.filter(arguments)
+    arguments = arguments.deep_stringify_keys
     filters = Rails.application.config.filter_parameters + FILTERED_ARGUMENTS
-    ActiveSupport::ParameterFilter.new(filters).filter(arguments.deep_stringify_keys)
+    ActiveSupport::ParameterFilter.new(filters).filter(arguments)
+      .merge(arguments.slice(*KEPT_ARGUMENTS.map(&:to_s)))
   end
   private_class_method :filter
 end

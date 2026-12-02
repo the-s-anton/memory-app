@@ -27,6 +27,15 @@ class Memory::ChangeTest < ActiveSupport::TestCase
     @jane = @account.memories.create!(creator: @membership, body: JANE)
   end
 
+  test "a source must be a well-formed web address" do
+    change = @account.memory_changes.build(origin: :mcp, markdown: "Jane likes tea.",
+      source_url: "https://exa^mple.com"
+    )
+
+    assert_not change.valid?
+    assert change.errors.include?(:source_url)
+  end
+
   test "a recorded change refreshes the account's open pages" do
     assert_turbo_stream_broadcasts [ @account, :memory ], count: 1 do
       perform_enqueued_jobs do

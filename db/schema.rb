@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_033648) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_035645) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -649,7 +649,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_033648) do
     t.datetime "expires_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.uuid "session_id", null: false
     t.index ["expires_at"], name: "index_user_email_verifications_on_expires_at"
+    t.index ["session_id"], name: "index_user_email_verifications_on_session_id"
     t.index ["token"], name: "index_user_email_verifications_on_token", unique: true
     t.index ["user_id"], name: "index_user_email_verifications_on_user_id"
   end
@@ -714,6 +716,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_033648) do
   add_foreign_key "tool_invocations", "accounts"
   add_foreign_key "tool_invocations", "memberships"
   add_foreign_key "user_email_addresses", "users", on_delete: :cascade
+  add_foreign_key "user_email_verifications", "sessions", on_delete: :cascade
   add_foreign_key "user_email_verifications", "users", on_delete: :cascade
   add_foreign_key "users", "user_email_addresses", column: ["id", "email_address"], primary_key: ["user_id", "email_address"], deferrable: :deferred
 end

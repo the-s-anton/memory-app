@@ -2,6 +2,10 @@
 # added up as the calls arrive so analytics read a few rows, never the call log.
 class Account::UsageDay < ApplicationRecord
   COUNTERS = %i[ searches missed_searches reads saves ].freeze
+  # Model-backed calls one person's assistants make a day across all their accounts, so no one
+  # connection (or a stolen token) can run up the model bill. Past the search allowance, search
+  # still answers without the reranker; past the save allowance, saves wait for tomorrow.
+  DAILY_LIMITS = { searches: 1_000, saves: 200 }.freeze
   ADD_COUNTS = Arel.sql(<<~SQL.squish)
     searches = account_usage_days.searches + excluded.searches,
     missed_searches = account_usage_days.missed_searches + excluded.missed_searches,
@@ -12,6 +16,11 @@ class Account::UsageDay < ApplicationRecord
 
   belongs_to :account
   belongs_to :membership
+
+  def self.limit_reached?(user_id, counter)
+    where(membership_id: Membership.where(user_id:).select(:id), date: Date.current)
+      .sum(counter) >= DAILY_LIMITS.fetch(counter)
+  end
 
   def self.record(membership, assistant:, **counts)
     counts.assert_valid_keys(*COUNTERS)

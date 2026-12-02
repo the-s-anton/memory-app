@@ -19,6 +19,23 @@ class MembershipTest < ActiveSupport::TestCase
     assert_equal @member, memory.reload.creator
   end
 
+  test "removing a member revokes connectors made from this account's URL" do
+    application = OAuth::Application.create!(name: "Claude",
+      redirect_uri: "https://claude.ai/api/mcp/auth_callback", confidential: false
+    )
+    bound = Doorkeeper::AccessToken.create!(application:, resource_owner_id: @member.user_id,
+      account_id: @account.id, scopes: "memory:read", use_refresh_token: true
+    )
+    elsewhere = Doorkeeper::AccessToken.create!(application:, resource_owner_id: @member.user_id,
+      account_id: accounts(:grace_personal).id, scopes: "memory:read"
+    )
+
+    assert @member.remove
+
+    assert bound.reload.revoked?
+    assert_not elsewhere.reload.revoked?
+  end
+
   test "the last owner can't be removed" do
     owner = memberships(:ada_analytical_engine)
 

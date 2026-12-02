@@ -87,6 +87,38 @@ class McpControllerTest < ActionDispatch::IntegrationTest
       "2. acme-deal · project · Acme deal · Analytical Engine"
   end
 
+  test "past the person's daily search allowance, search skips the reranker's model call" do
+    use_up_daily_allowance(:searches)
+    @personal.memories.create!(creator: memberships(:ada_personal),
+      body: "---\ntitle: Boston office\nkind: project\n---\nWhere the Acme deal was signed.\n"
+    )
+    reranker = stub_request(:post, "https://api.openai.com/v1/responses").to_return(status: 500)
+    previous = Rails.configuration.x.memory_rerank_model
+    Rails.configuration.x.memory_rerank_model = "gpt-6-luna"
+
+    result = call_tool(nil, @token, "search", { query: "deal" })["result"]
+
+    assert_not result["isError"]
+    assert_equal %w[ acme-deal boston-office ],
+      result.dig("structuredContent", "results").pluck("slug").sort
+    assert_not_requested reranker
+  ensure
+    Rails.configuration.x.memory_rerank_model = previous
+  end
+
+  test "past the person's daily save allowance, saves are refused before any model call" do
+    use_up_daily_allowance(:saves)
+
+    assert_no_difference -> { Memory::Change.count } do
+      result = call_tool(nil, @token, "memories_save",
+        { markdown: "Jane is CTO at Acme.", account: "Personal" }
+      )["result"]
+
+      assert result["isError"]
+      assert_match(/daily limit/i, result.dig("content", 0, "text"))
+    end
+  end
+
   test "search searches only the named account" do
     result = call_tool(nil, @token, "search",
       { query: "Acme", account: "analytical engine" }
@@ -260,5 +292,12 @@ class McpControllerTest < ActionDispatch::IntegrationTest
   private
   def usage(account)
     account.usage_days.pluck(:assistant, :searches, :missed_searches, :reads, :saves)
+  end
+
+  # Spread across the person's accounts: the allowance is the person's, not one account's.
+  def use_up_daily_allowance(counter)
+    limit = Account::UsageDay::DAILY_LIMITS.fetch(counter)
+    Account::UsageDay.record(memberships(:ada_personal), assistant: "Claude", counter => limit - 1)
+    Account::UsageDay.record(@work_membership, assistant: "ChatGPT", counter => 1)
   end
 end

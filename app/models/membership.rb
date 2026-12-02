@@ -29,6 +29,7 @@ class Membership < ApplicationRecord
         false
       else
         update!(removed_at: Time.current)
+        revoke_account_connectors
       end
     end
   end
@@ -37,5 +38,15 @@ class Membership < ApplicationRecord
   def rejoin
     update!(role: :member, removed_at: nil) if new_record? || removed?
     self
+  end
+
+  private
+  # Connectors made from this account's own URL; rejoining later needs a new one. Person-wide
+  # connectors keep the person's own account choice and stop reaching this account by membership.
+  def revoke_account_connectors
+    [ Doorkeeper::AccessToken, Doorkeeper::AccessGrant ].each do |grants|
+      grants.where(resource_owner_id: user_id, account_id: account_id, revoked_at: nil)
+        .update_all(revoked_at: Time.current)
+    end
   end
 end

@@ -22,5 +22,8 @@ Rails.application.config.filter_parameters += [
   :body,
   :markdown,
   # What an assistant asks memory to forget.
-  :fact
+  :fact,
+  # Search words (web `q`, MCP `query`) can be private questions about what memory holds.
+  /\Aq\z/,
+  :query
 ]

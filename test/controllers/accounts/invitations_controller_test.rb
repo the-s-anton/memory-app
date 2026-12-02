@@ -35,6 +35,21 @@ class Accounts::InvitationsControllerTest < ActionDispatch::IntegrationTest
     )
   end
 
+  test "one person sends a limited number of invitations an hour, across all their accounts" do
+    sign_in_as users(:ada)
+    Accounts::InvitationsController::HOURLY_LIMIT.times do |number|
+      post account_invitations_path(@account),
+        params: { account_invitation: { email_address: "invitee#{number}@example.com" } }
+    end
+
+    assert_no_enqueued_emails do
+      post account_invitations_path(@account),
+        params: { account_invitation: { email_address: "one-more@example.com" } }
+    end
+    assert_redirected_to account_settings_members_path(@account)
+    assert_not @account.invitations.exists?(email_address: "one-more@example.com")
+  end
+
   test "an invalid invitation is shown with its error" do
     sign_in_as users(:ada)
 

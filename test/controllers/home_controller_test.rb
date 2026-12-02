@@ -8,4 +8,13 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select "#assistant-prompt", text: /#{Regexp.escape(setup_url)}/
     assert_select "button[data-action='clipboard#copy']", "Copy prompt"
   end
+
+  test "pages only run our own scripts and can't be framed" do
+    get root_path
+
+    policy = response.headers["Content-Security-Policy"]
+    assert_match(/script-src 'self' 'nonce-/, policy)
+    assert_includes policy, "object-src 'none'"
+    assert_includes policy, "frame-ancestors 'none'"
+  end
 end

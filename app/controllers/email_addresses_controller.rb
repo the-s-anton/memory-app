@@ -7,7 +7,9 @@ class EmailAddressesController < ApplicationController
   }
 
   def create
-    verification = Current.user.email_verifications.build(email_address_params)
+    verification = Current.user.email_verifications.build(session: Current.session,
+      **email_address_params
+    )
 
     if verification.save
       redirect_back_to_profile \

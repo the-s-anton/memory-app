@@ -5,7 +5,9 @@ class User::EmailVerificationTest < ActiveSupport::TestCase
 
   test "adding an address emails a link to that address" do
     assert_enqueued_emails 1 do
-      verification = users(:ada).email_verifications.create!(email_address: " Ada@Work.example ")
+      verification = users(:ada).email_verifications.create!(email_address: " Ada@Work.example ",
+        session: sessions(:ada_browser)
+      )
       assert_equal "ada@work.example", verification.email_address
     end
   end
@@ -19,7 +21,9 @@ class User::EmailVerificationTest < ActiveSupport::TestCase
 
   test "confirming a free address adds it to the person, once" do
     verification = user_email_verifications(:ada_work)
-    resent = users(:ada).email_verifications.create!(email_address: "ada@engines.example")
+    resent = users(:ada).email_verifications.create!(email_address: "ada@engines.example",
+      session: sessions(:ada_browser)
+    )
 
     verification.confirm
 

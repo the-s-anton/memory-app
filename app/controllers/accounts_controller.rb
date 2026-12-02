@@ -1,4 +1,8 @@
 class AccountsController < ApplicationController
+  # Every account adds nightly upkeep with model calls; nobody needs dozens a day.
+  rate_limit to: 10, within: 1.day, only: :create, by: -> { Current.user.id },
+    with: -> { redirect_to new_account_path, alert: "That's enough new accounts for today." }
+
   def new
     render inertia: "accounts/new", props: { create_path: accounts_path }
   end
