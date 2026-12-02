@@ -71,3 +71,4 @@ Lasting product and architecture decisions, current state only, grouped by area.
 
 - 2026-12-02: Nothing hard-coded: the brand is `config.x.product_name`, the host is `APP_HOST`, and a guard test refuses literal hosts or the brand word in `app/`. (Anton)
 - 2026-12-02: The product domain is jolts.xyz, with the web app and MCP server at `app.jolts.xyz`. Until production exists it points at the test app, and `APP_HOST_ALIASES` keeps `memory-app-test.fly.dev` served. Email goes through the Twilio Email API from `noreply@jolts.xyz`, with SPF and DMARC `p=quarantine`. (Anton)
+- 2026-12-02: Logo is "C3": an outlined base with two shorter lines above it, one stroke weight with square caps (Perplexity-like line style, not their mark), white on an off-black tile. `app/javascript/images/icon.svg` is the single source for the favicon set, app icons, plugin icon and in-page logo; the wordmark is the brand name set in Geist. (Anton)
