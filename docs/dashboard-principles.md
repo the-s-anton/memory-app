@@ -12,7 +12,8 @@ Stripe's own [Dashboard basics](https://docs.stripe.com/dashboard/basics) and
 
 1. **Useful, then usable, then beautiful.** Each page answers one question first. Craft is
    required, but it never replaces the answer.
-2. **One purpose per page.** Home: what changed lately. Memories: every page. A memory page:
+2. **One purpose per page.** Home: this week at a glance (four key numbers with a daily trend,
+   recent changes, recently updated pages), each linking once to its full page. Memories: every page. A memory page:
    what it says. Activity: every save and why. Analytics: growth, use and accuracy.
    Settings: the account, people, assistants and data. Nothing appears on two pages.
 3. **Plain words that match what happens.** "Saved" and "Turned away", not "applied" and
@@ -27,6 +28,18 @@ Stripe's own [Dashboard basics](https://docs.stripe.com/dashboard/basics) and
    the header row, and a card links to its full list once.
 7. **The same patterns everywhere.** Lists, filters, badges, empty and loading states use the
    design system's components and tokens; no one-off spacing or colours.
-8. **Products erode as they grow.** After every change, walk the main journeys (open Home,
+8. **Colour carries meaning, never decoration.** Neutral surfaces; the blue primary marks what
+   you can act on or where you are (links, primary buttons, focus rings, the current sidebar
+   item, chart lines). Status colours only for status: amber for a turned-away save, red for
+   destructive actions and errors, green for success. No tinted cards, per-kind colours or
+   decorative gradients.
+9. **Explain on demand.** A number, chart or measure shows its label and value; the sentence
+   that explains it sits behind a small info icon beside the label (`InfoTip`: hover with a
+   mouse, tap or keyboard elsewhere). Keep inline text for data, such as "+5 this week".
+10. **One page width.** Dashboards and lists (Home, Memories, Activity, Analytics, Skills) use
+   the full content width; reading (a memory or skill page) and forms (Settings, a new account)
+   use a narrower measure. Rows stay one line where possible and truncate with the full text a
+   click away.
+11. **Products erode as they grow.** After every change, walk the main journeys (open Home,
    find a page, read it, check its history, check what was turned away) on phone, tablet and
    desktop, light and dark.

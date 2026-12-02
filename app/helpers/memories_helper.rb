@@ -93,7 +93,10 @@ module MemoriesHelper
           memory: memory_link_props(link.source)
         }
       end,
-      sources: sources,
+      sources: sources.map do |url|
+        host = URI(url).host.to_s.delete_prefix("www.")
+        { url:, host:, icon_path: site_icon_path(host) }
+      end,
       paths: memory_paths(memory)
     )
   end
@@ -255,6 +258,12 @@ module MemoriesHelper
     end
   end
 
+  def site_icon_element(document, host)
+    document.create_element("img", src: site_icon_path(host), alt: "", width: 16, height: 16,
+      loading: "lazy", class: "memory-favicon"
+    )
+  end
+
   def timeline_date?(node)
     node&.name == "strong" && node.text.match?(/\A\d{4}-\d{2}-\d{2}\z/) &&
       node.next&.text? && node.next.content.match?(TIMELINE_SEPARATOR)
@@ -285,9 +294,9 @@ module MemoriesHelper
       last.remove
       link["target"] = "_blank"
       link["rel"] = "noopener noreferrer"
-      if link.text.strip.casecmp?("source")
-        link.content = URI(link["href"]).host.to_s.delete_prefix("www.")
-      end
+      host = URI(link["href"]).host.to_s.delete_prefix("www.")
+      link.content = host if link.text.strip.casecmp?("source")
+      link.prepend_child(site_icon_element(item.document, host)) if host.present?
       source.add_child(link)
     else
       return

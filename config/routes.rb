@@ -65,6 +65,9 @@ Rails.application.routes.draw do
   end
 
   resource :privacy_policy, path: "privacy", only: :show
+  # The icon of a site a page cites, fetched and cached by us: readers never ask a third party.
+  resources :site_icons, only: :show, param: :name, format: false,
+    constraints: { name: /[^\/]+/ }
 
   # Public Markdown that teaches an assistant to connect and use memory; the Copy prompt links here.
   scope module: :assistants, defaults: { format: :md }, format: false do

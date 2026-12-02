@@ -83,6 +83,13 @@ class Account::Analytics
     OUTCOMES.index_with { |outcome| memory_days.sum(&outcome) }
   end
 
+  def outcomes_by_day
+    by_date = memory_days.index_by(&:date)
+    dates.map do |date|
+      { date:, **OUTCOMES.index_with { |outcome| by_date[date]&.public_send(outcome).to_i } }
+    end
+  end
+
   # The share of saves memory kept, or nil before any save settled.
   def kept_rate
     settled = outcomes[:saved] + outcomes[:rejected]

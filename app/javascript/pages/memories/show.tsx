@@ -27,7 +27,7 @@ interface MemoryPage extends MemoryItem {
   links: { relation: string; memory: MemoryLinkProps }[];
   unresolved_links: { relation: string; slug: string }[];
   backlinks: { relation: string; memory: MemoryLinkProps }[];
-  sources: string[];
+  sources: { url: string; host: string; icon_path: string }[];
   paths: { show: string };
 }
 
@@ -118,16 +118,28 @@ export default function MemoryShow() {
             )}
             {memory.sources.length > 0 && (
               <Section id="sources" title="Sources" count={memory.sources.length}>
-                {memory.sources.map((url) => (
-                  <Item key={url} size="sm" className="px-0">
+                {memory.sources.map((source) => (
+                  <Item key={source.url} size="sm" className="px-0">
                     <ItemContent className="min-w-0">
                       <a
-                        href={url}
+                        href={source.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex min-w-0 items-center gap-1.5 text-sm underline-offset-4 hover:underline"
+                        title={source.url}
+                        className="flex min-w-0 items-center gap-2 text-sm underline-offset-4 hover:underline"
                       >
-                        <span className="truncate">{url}</span>
+                        <img
+                          src={source.icon_path}
+                          alt=""
+                          width={16}
+                          height={16}
+                          loading="lazy"
+                          className="size-4 shrink-0 rounded-sm"
+                        />
+                        <span className="shrink-0 font-medium">{source.host}</span>
+                        <span className="truncate text-muted-foreground">
+                          {new URL(source.url).pathname.replace(/^\/$/, "")}
+                        </span>
                         <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" />
                       </a>
                     </ItemContent>

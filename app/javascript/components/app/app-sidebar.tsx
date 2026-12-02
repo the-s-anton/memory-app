@@ -36,7 +36,12 @@ function NavGroup({ items }: { items: NavItem[] }) {
       <SidebarMenu>
         {items.map((item) => (
           <SidebarMenuItem key={item.title}>
-            <SidebarMenuButton asChild tooltip={item.title} isActive={isCurrent(url, item)}>
+            <SidebarMenuButton
+              asChild
+              tooltip={item.title}
+              isActive={isCurrent(url, item)}
+              className="data-[active=true]:text-primary"
+            >
               <Link href={item.path}>
                 <item.icon />
                 <span>{item.title}</span>

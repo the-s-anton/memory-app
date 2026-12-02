@@ -50,7 +50,13 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
 
     get account_memory_path(@account, memories(:acme))
 
-    assert_equal [ "https://example.com/acme" ], inertia.props[:memory][:sources]
+    assert_equal [
+      {
+        "url" => "https://example.com/acme",
+        "host" => "example.com",
+        "icon_path" => site_icon_path("example.com")
+      }
+    ], inertia.props[:memory][:sources]
   end
 
   test "a merged page says which page absorbed it" do

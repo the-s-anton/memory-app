@@ -35,6 +35,9 @@ Rails.application.config.x.subprocessors = [
   }
 ].freeze
 
+# Where the server looks up the icon of a site a page cites (SiteIcon); readers never call it.
+Rails.application.config.x.site_icon_service = "https://www.google.com/s2/favicons"
+
 # Where each assistant adds a connector; the onboarding page and /setup.md link here.
 Rails.application.config.x.assistant_links = {
   claude_connectors: "https://claude.ai/customize/connectors",

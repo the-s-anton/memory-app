@@ -1,17 +1,61 @@
 # Props for the account's pages: the overview, and the assistant setup (onboarding, settings).
 module AccountsHelper
-  RECENT_CHANGES = 5
+  RECENT_CHANGES = 6
+  RECENT_PAGES = 6
+  # Home's numbers cover the last week; Analytics has the longer periods.
+  HOME_DAYS = 7
 
-  # The homepage: what changed lately. Pages live on Memories; growth and accuracy on Analytics.
+  # The homepage, a dashboard: this week's key numbers with a daily trend, what changed lately
+  # and the pages touched last. Each links on to its full list once.
   def overview_props(account)
     changes = account.memory_changes.newest_first.includes(:memory, :version).limit(RECENT_CHANGES)
+    pages = account.memories.active.recently_updated.limit(RECENT_PAGES)
     {
       stats: {
         pages: account.memories_count,
         maintained_ago: (time_ago(account.memories_maintained_at) if account.memories_maintained_at)
       },
-      recent_changes: changes.map { |change| change_props(change) }
+      tiles: home_tiles(account, Account::Analytics.new(account, days: HOME_DAYS)),
+      recent_changes: changes.map { |change| change_props(change) },
+      recent_pages: pages.map { |memory| memory_item_props(memory) }
     }
+  end
+
+  def home_tiles(account, week)
+    outcomes = week.outcomes_by_day
+    searches = week.usage_by_day.pluck(:searches)
+    [
+      {
+        key: "pages",
+        label: "Pages",
+        value: account.memories_count,
+        note: "#{week.pages_added.positive? ? "+" : ""}#{week.pages_added} this week",
+        tip: "Every page in memory now, and how many were added in the last 7 days.",
+        series: week.growth.map { |day| day[:pages].to_i }
+      },
+      {
+        key: "saves",
+        label: "Saves",
+        value: outcomes.sum { |day| day[:saved] },
+        tip: "What your assistants saved to memory in the last 7 days.",
+        series: outcomes.pluck(:saved)
+      },
+      {
+        key: "searches",
+        label: "Searches",
+        value: searches.sum,
+        tip: "How often your assistants looked something up in memory in the last 7 days.",
+        series: searches
+      },
+      {
+        key: "turned_away",
+        label: "Turned away",
+        value: outcomes.sum { |day| day[:rejected] },
+        tip: "Saves memory refused in the last 7 days because they broke a rule, such as a " \
+          "password or a passing remark. Refusing them keeps memory right.",
+        series: outcomes.pluck(:rejected)
+      }
+    ]
   end
 
   def settings_sections(account)

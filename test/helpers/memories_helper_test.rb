@@ -27,6 +27,9 @@ class MemoriesHelperTest < ActionView::TestCase
     assert_no_match(/\[role\]|\[Source/, fact.text)
     assert_equal "https://example.com/news",
       html.css("li.memory-fact .memory-source a").sole["href"]
+    assert_equal site_icon_path("example.com"),
+      html.css("li.memory-fact .memory-source a img.memory-favicon").sole["src"],
+      "a source link shows its site's icon, served by us"
 
     assert_equal [ "Facts", "Timeline" ], html.css("h2").map(&:text),
       "an empty Relations section is hidden"

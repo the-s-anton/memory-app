@@ -30,6 +30,11 @@ class Accounts::OverviewsControllerTest < ActionDispatch::IntegrationTest
     assert_inertia_component "accounts/overview"
     assert_equal "Personal", inertia.props[:shell][:account][:name]
     assert_equal({ "pages" => 2, "maintained_ago" => "about 2 hours ago" }, inertia.props[:stats])
+    tiles = inertia.props[:tiles]
+    assert_equal %w[ pages saves searches turned_away ], tiles.pluck(:key)
+    assert_equal [ 2, 1 ], tiles.values_at(0, 3).pluck(:value)
+    assert tiles.all? { |tile| tile[:series].size == 7 }, "each number has a week of daily values"
+    assert_equal [ "Jane Doe", "Acme" ], inertia.props[:recent_pages].pluck(:title)
     changes = inertia.props[:recent_changes]
     assert_equal 3, changes.size
     assert_equal "Merged into acme", changes.first[:reason],

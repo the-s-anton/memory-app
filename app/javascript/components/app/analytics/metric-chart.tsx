@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { InfoTip } from "@/components/app/info-tip";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   type ChartConfig,
   ChartContainer,
@@ -48,8 +49,10 @@ export function MetricChart<Key extends string>({
     <Card id={id} className="gap-0 py-0">
       <CardHeader className="flex flex-col items-stretch gap-0 border-b p-0! @3xl/main:flex-row">
         <div className="flex flex-1 flex-col justify-center gap-1 px-4 pt-4 pb-3 sm:px-6 sm:py-5">
-          <CardTitle>{title}</CardTitle>
-          <CardDescription>{description}</CardDescription>
+          <CardTitle className="flex items-center gap-1">
+            {title}
+            <InfoTip label={title}>{description}</InfoTip>
+          </CardTitle>
         </div>
         <div className="flex">
           {metrics.map((metric) => (

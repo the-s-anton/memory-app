@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { MetricChart } from "@/components/app/analytics/metric-chart";
 import { FilterTabs } from "@/components/app/filter-tabs";
+import { InfoTip } from "@/components/app/info-tip";
 import { PageBody, PageHeader } from "@/components/app/page";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -117,7 +118,7 @@ export default function Analytics() {
           actions={<FilterTabs label="Period" filters={props.periods} />}
         />
 
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs @5xl/main:grid-cols-4 dark:*:data-[slot=card]:bg-card">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 @5xl/main:grid-cols-4">
           <StatCard
             id="stat-pages"
             label="Pages"
@@ -128,19 +129,19 @@ export default function Analytics() {
             id="stat-facts"
             label="Facts"
             value={number.format(stats.facts)}
-            note="Current facts across all pages"
+            tip="Facts on every page right now, not counting the ones a newer fact replaced."
           />
           <StatCard
             id="stat-lookups"
             label="Assistant lookups"
             value={number.format(stats.lookups)}
-            note={`Searches and page reads in ${period}`}
+            tip={`How many times your assistants searched memory or opened a page in ${period}.`}
           />
           <StatCard
             id="stat-hit-rate"
             label="Searches answered"
             value={stats.hit_rate === null ? "No searches" : `${stats.hit_rate}%`}
-            note="Searches that found at least one page"
+            tip="The share of searches that found at least one page. A search that finds nothing often means memory doesn't know it yet."
           />
         </div>
 
@@ -175,9 +176,6 @@ export default function Analytics() {
           <Card id="usage-chart">
             <CardHeader>
               <CardTitle>Assistant activity</CardTitle>
-              <CardDescription>
-                How often your assistants searched memory, opened a page or saved something new.
-              </CardDescription>
             </CardHeader>
             <CardContent>
               <Empty className="border">
@@ -215,8 +213,12 @@ export default function Analytics() {
         {props.top_pages.length > 0 && (
           <Card id="top-pages">
             <CardHeader>
-              <CardTitle>Most read pages</CardTitle>
-              <CardDescription>The pages your assistants open most often.</CardDescription>
+              <CardTitle className="flex items-center gap-1">
+                Most read pages
+                <InfoTip label="Most read pages">
+                  The pages your assistants open most often.
+                </InfoTip>
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <ItemGroup>
@@ -249,10 +251,12 @@ export default function Analytics() {
 
         <Card id="accuracy">
           <CardHeader>
-            <CardTitle>Accuracy</CardTitle>
-            <CardDescription>
-              Every save is checked before it is kept. These are the signs memory stays correct.
-            </CardDescription>
+            <CardTitle className="flex items-center gap-1">
+              Accuracy
+              <InfoTip label="Accuracy">
+                Every save is checked before it is kept. These are the signs memory stays correct.
+              </InfoTip>
+            </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-6">
             <Measure
@@ -308,10 +312,12 @@ export default function Analytics() {
 
         <Card id="upkeep">
           <CardHeader>
-            <CardTitle>Upkeep</CardTitle>
-            <CardDescription>
-              What memory tidied up on its own in {period}, with nobody curating.
-            </CardDescription>
+            <CardTitle className="flex items-center gap-1">
+              Upkeep
+              <InfoTip label="Upkeep">
+                What memory tidied up on its own in {period}, with nobody curating.
+              </InfoTip>
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <dl className="grid grid-cols-3 items-end gap-4">
@@ -326,7 +332,7 @@ export default function Analytics() {
                 ? `Last nightly check ${upkeep.maintained_ago}.`
                 : "The nightly check hasn't run yet."}
             </span>
-            <Button variant="ghost" size="sm" className="-mr-2" asChild>
+            <Button variant="ghost" size="sm" className="-mx-2" asChild>
               <Link href={upkeep.changes_path}>
                 See what changed
                 <ArrowRight />
@@ -344,16 +350,26 @@ function StatCard({
   label,
   value,
   note,
+  tip,
 }: {
   id: string;
   label: string;
   value: string;
-  note: string;
+  note?: string;
+  tip?: string;
 }) {
   return (
     <Card id={id} className="@container/card gap-2 py-4 sm:gap-4 sm:py-6">
       <CardHeader className="px-4 sm:px-6">
-        <CardDescription>{label}</CardDescription>
+        <CardDescription>
+          {label}
+          {tip && (
+            <>
+              {" "}
+              <InfoTip label={label}>{tip}</InfoTip>
+            </>
+          )}
+        </CardDescription>
         <CardTitle
           className={cn(
             "font-semibold tabular-nums",
@@ -363,9 +379,11 @@ function StatCard({
           {value}
         </CardTitle>
       </CardHeader>
-      <CardFooter className="px-4 text-xs text-muted-foreground sm:px-6 sm:text-sm">
-        {note}
-      </CardFooter>
+      {note && (
+        <CardFooter className="px-4 text-xs text-muted-foreground sm:px-6 sm:text-sm">
+          {note}
+        </CardFooter>
+      )}
     </Card>
   );
 }
@@ -386,8 +404,10 @@ function UsageTable({
   return (
     <Card id={id}>
       <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
+        <CardTitle className="flex items-center gap-1">
+          {title}
+          <InfoTip label={title}>{description}</InfoTip>
+        </CardTitle>
       </CardHeader>
       <CardContent className="px-3 sm:px-6">
         <Table>
@@ -438,14 +458,16 @@ function Measure({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between gap-4">
-        <span className="text-sm font-medium">{label}</span>
+      <div className="flex items-center justify-between gap-4">
+        <span className="flex items-center gap-1 text-sm font-medium">
+          {label}
+          <InfoTip label={label}>{explanation}</InfoTip>
+        </span>
         <span className="text-xl font-semibold tabular-nums">{value}</span>
       </div>
       {progress !== undefined && progress !== null && (
         <Progress value={progress} aria-label={label} />
       )}
-      <p className="text-sm text-muted-foreground text-pretty">{explanation}</p>
       {children}
     </div>
   );
