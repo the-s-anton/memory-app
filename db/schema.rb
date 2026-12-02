@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_041755) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_154159) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -23,10 +23,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_041755) do
     t.uuid "inviter_id", null: false
     t.string "email_address", null: false
     t.string "token", null: false
+    t.datetime "sent_at", null: false
     t.datetime "accepted_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.datetime "sent_at", null: false
     t.index ["account_id"], name: "index_account_invitations_on_account_id"
     t.index ["inviter_id"], name: "index_account_invitations_on_inviter_id"
     t.index ["token"], name: "index_account_invitations_on_token", unique: true
@@ -69,16 +69,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_041755) do
   create_table "accounts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "name", null: false
     t.boolean "personal", default: false, null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.datetime "memories_maintained_at"
-    t.datetime "onboarded_at"
     t.jsonb "memory_kind_counts", default: {}, null: false
     t.integer "merged_memories_count", default: 0, null: false
     t.integer "memory_sources_count", default: 0, null: false
     t.integer "memory_changes_count", default: 0, null: false
-    t.datetime "deleted_at"
     t.integer "skills_count", default: 0, null: false
+    t.datetime "onboarded_at"
+    t.datetime "memories_maintained_at"
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
   end
 
   create_table "active_storage_attachments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -123,9 +123,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_041755) do
     t.uuid "account_id", null: false
     t.uuid "user_id", null: false
     t.string "role", default: "member", null: false
+    t.datetime "removed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.datetime "removed_at"
     t.index ["account_id", "user_id"], name: "index_memberships_on_account_id_and_user_id", unique: true
     t.index ["user_id"], name: "index_memberships_on_user_id"
   end
@@ -141,17 +141,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_041755) do
     t.string "aliases", default: [], null: false, array: true
     t.string "status", default: "active", null: false
     t.uuid "merged_into_id"
+    t.string "content_digest", null: false
+    t.tsvector "search_document", null: false
     t.halfvec "embedding", limit: 1536
     t.string "embedding_model"
-    t.string "content_digest", null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.tsvector "search_document", null: false
     t.integer "facts_count", default: 0, null: false
     t.integer "linked_facts_count", default: 0, null: false
     t.integer "superseded_facts_count", default: 0, null: false
     t.integer "reads_count", default: 0, null: false
     t.datetime "last_read_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
     t.index ["account_id", "reads_count"], name: "index_memories_on_account_id_and_reads_count"
     t.index ["account_id", "slug"], name: "index_memories_on_account_id_and_slug", unique: true
     t.index ["account_id", "updated_at"], name: "index_memories_on_account_id_and_updated_at"
@@ -173,11 +173,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_041755) do
     t.string "source_url"
     t.string "status", default: "pending", null: false
     t.text "decision_reason"
+    t.string "rejection_rule"
     t.float "confidence"
     t.string "model"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.string "rejection_rule"
     t.index ["account_id", "created_at"], name: "index_memory_changes_on_account_id_and_created_at"
     t.index ["account_id", "status"], name: "index_memory_changes_on_account_id_and_status"
     t.index ["memory_id"], name: "index_memory_changes_on_memory_id"
@@ -185,6 +185,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_041755) do
   end
 
   create_table "memory_chunks", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "account_id", null: false
     t.uuid "memory_id", null: false
     t.integer "position", null: false
     t.text "content", null: false
@@ -193,7 +194,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_041755) do
     t.string "embedding_model", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.uuid "account_id", null: false
     t.index ["account_id"], name: "index_memory_chunks_on_account_id"
     t.index ["embedding"], name: "index_memory_chunks_on_embedding", opclass: :halfvec_cosine_ops, using: :hnsw
     t.index ["memory_id", "position"], name: "index_memory_chunks_on_memory_id_and_position", unique: true
@@ -210,7 +210,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_041755) do
     t.datetime "updated_at", null: false
     t.index ["account_id", "target_slug"], name: "index_memory_links_on_account_id_and_target_slug"
     t.index ["source_id", "target_slug", "relation"], name: "index_memory_links_on_source_id_and_target_slug_and_relation", unique: true
-    t.index ["source_id"], name: "index_memory_links_on_source_id"
     t.index ["target_id"], name: "index_memory_links_on_target_id"
   end
 
@@ -251,15 +250,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_041755) do
   create_table "oauth_access_grants", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "resource_owner_id", null: false
     t.uuid "application_id", null: false
+    t.uuid "account_id"
     t.string "token", null: false
     t.integer "expires_in", null: false
     t.text "redirect_uri", null: false
     t.string "scopes", default: "", null: false
-    t.datetime "created_at", null: false
-    t.datetime "revoked_at"
     t.string "code_challenge"
     t.string "code_challenge_method"
-    t.uuid "account_id"
+    t.datetime "created_at", null: false
+    t.datetime "revoked_at"
     t.index ["account_id"], name: "index_oauth_access_grants_on_account_id"
     t.index ["application_id"], name: "index_oauth_access_grants_on_application_id"
     t.index ["resource_owner_id"], name: "index_oauth_access_grants_on_resource_owner_id"
@@ -269,14 +268,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_041755) do
   create_table "oauth_access_tokens", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "resource_owner_id", null: false
     t.uuid "application_id", null: false
+    t.uuid "account_id"
     t.string "token", null: false
     t.string "refresh_token"
+    t.string "previous_refresh_token", default: "", null: false
     t.integer "expires_in"
     t.string "scopes"
     t.datetime "created_at", null: false
     t.datetime "revoked_at"
-    t.string "previous_refresh_token", default: "", null: false
-    t.uuid "account_id"
     t.datetime "last_used_at"
     t.index ["account_id"], name: "index_oauth_access_tokens_on_account_id"
     t.index ["application_id"], name: "index_oauth_access_tokens_on_application_id"
@@ -418,20 +417,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_041755) do
     t.uuid "user_id", null: false
     t.string "ip_address"
     t.string "user_agent"
+    t.boolean "remember", default: true, null: false
+    t.datetime "last_active_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.datetime "last_active_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
-    t.boolean "remember", default: true, null: false
     t.index ["last_active_at"], name: "index_sessions_on_last_active_at"
     t.index ["user_id"], name: "index_sessions_on_user_id"
   end
 
   create_table "skill_versions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "skill_id", null: false
+    t.uuid "editor_id"
     t.string "description", null: false
     t.string "category", null: false
     t.text "body", null: false
-    t.uuid "editor_id"
     t.datetime "created_at", null: false
     t.index ["editor_id"], name: "index_skill_versions_on_editor_id"
     t.index ["skill_id"], name: "index_skill_versions_on_skill_id"
@@ -439,17 +438,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_041755) do
 
   create_table "skills", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "account_id", null: false
+    t.uuid "creator_id"
     t.string "name", null: false
     t.string "description", null: false
     t.string "category", null: false
     t.text "body", null: false
-    t.uuid "creator_id"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
     t.string "source_url"
     t.string "license"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
     t.index ["account_id", "name"], name: "index_skills_on_account_id_and_name", unique: true
-    t.index ["account_id"], name: "index_skills_on_account_id"
     t.index ["creator_id"], name: "index_skills_on_creator_id"
   end
 
@@ -647,12 +645,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_041755) do
 
   create_table "user_email_verifications", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "user_id", null: false
+    t.uuid "session_id", null: false
     t.string "email_address", null: false
     t.string "token", null: false
     t.datetime "expires_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.uuid "session_id", null: false
     t.index ["expires_at"], name: "index_user_email_verifications_on_expires_at"
     t.index ["session_id"], name: "index_user_email_verifications_on_session_id"
     t.index ["token"], name: "index_user_email_verifications_on_token", unique: true
@@ -661,10 +659,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_041755) do
 
   create_table "users", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "email_address", null: false
+    t.string "assistant_name"
+    t.datetime "assistant_connected_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.datetime "assistant_connected_at"
-    t.string "assistant_name"
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
   end
 
