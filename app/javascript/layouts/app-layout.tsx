@@ -50,10 +50,12 @@ export function AppLayout({
     <ThemeProvider initial={shell.theme}>
       <TooltipProvider delayDuration={0}>
         <Head title={[title, shell.product_name].join(" · ")} />
-        <SidebarProvider defaultOpen={shell.sidebar_open}>
+        {/* From tablets up the shell fills the window and only the panel's content scrolls, so the
+            panel keeps its rounded frame and header in place; phones scroll the page. */}
+        <SidebarProvider defaultOpen={shell.sidebar_open} className="md:h-svh md:overflow-hidden">
           <AppSidebar shell={shell} />
           {/* The content panel floats beside the sidebar, so it gets the card surface's border. */}
-          <SidebarInset className="md:border">
+          <SidebarInset className="md:overflow-hidden md:border">
             <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/80 md:rounded-t-xl">
               <div className="flex w-full min-w-0 items-center gap-1 px-4 lg:gap-2 lg:px-6">
                 <SidebarTrigger className="-ml-1" aria-label="Toggle sidebar" />
@@ -90,7 +92,13 @@ export function AppLayout({
                 )}
               </div>
             </header>
-            <div className="@container/main flex flex-1 flex-col">{children}</div>
+            {/* scroll-region: Inertia remembers and resets this element's scroll between visits. */}
+            <div
+              scroll-region=""
+              className="@container/main flex flex-1 flex-col md:min-h-0 md:overflow-y-auto"
+            >
+              {children}
+            </div>
           </SidebarInset>
         </SidebarProvider>
         <Toaster position="top-center" />
