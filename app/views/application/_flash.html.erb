@@ -1,6 +1,9 @@
 <% if flash[:alert] %>
-  <p role="alert" class="mb-6 rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"><%= flash[:alert] %></p>
+  <p role="alert" class="mb-6 flex gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+    <%= render "icon", name: :circle_alert, class: "mt-0.5 size-4 shrink-0" %>
+    <span><%= flash[:alert] %></span>
+  </p>
 <% end %>
 <% if flash[:notice] %>
-  <p role="status" class="mb-6 rounded-md border bg-card px-4 py-3 text-sm text-card-foreground"><%= flash[:notice] %></p>
+  <p role="status" class="mb-6 rounded-lg border bg-muted px-4 py-3 text-sm text-foreground"><%= flash[:notice] %></p>
 <% end %>

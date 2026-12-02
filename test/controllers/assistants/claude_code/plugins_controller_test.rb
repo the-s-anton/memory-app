@@ -46,6 +46,8 @@ class Assistants::ClaudeCode::PluginsControllerTest < ActionDispatch::Integratio
     assert_equal privacy_policy_url, manifest.fetch("privacyPolicyUrl")
     assert manifest.fetch("license").present?
     assert_operator files.fetch("README.md").split.size, :>=, 40
+    icon = files.fetch(manifest.fetch("icon").delete_prefix("./"))
+    assert icon.start_with?("\x89PNG".b), "the directory lists the plugin with a PNG icon"
   end
 
   test "each file's local header states its real sizes, or Claude Code refuses it as a zip bomb" do

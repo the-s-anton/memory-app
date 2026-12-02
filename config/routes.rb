@@ -71,6 +71,9 @@ Rails.application.routes.draw do
       to: "accounts/mcp/protected_resources#show", as: :account_mcp_protected_resource
   end
 
+  # The web app manifest (app/views/pwa/manifest.json.erb): name and icons for home screens.
+  get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
+
   resource :privacy_policy, path: "privacy", only: :show
   resource :terms_of_service, path: "terms", only: :show
   # The icon of a site a page cites, fetched and cached by us: readers never ask a third party.

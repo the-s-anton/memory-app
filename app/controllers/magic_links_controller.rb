@@ -22,8 +22,7 @@ class MagicLinksController < ApplicationController
 
     if @magic_link.save
       MagicLinkMailer.sign_in(@magic_link).deliver_later
-      redirect_to new_magic_link_path,
-        notice: "Check your email for a sign-in link sent to #{@magic_link.email_address}."
+      redirect_to new_magic_link_path, flash: { sent_to: @magic_link.email_address }
     else
       render :new, status: :unprocessable_entity
     end

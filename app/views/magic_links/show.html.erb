@@ -1,11 +1,11 @@
 <% content_for :title, "Sign in" %>
 
 <%= render layout: "auth_card", locals: { title: "Sign in to #{Rails.configuration.x.product_name}" } do %>
-  <p class="text-muted-foreground">Continue as <span class="font-medium text-foreground"><%= @magic_link.email_address %></span>.</p>
+  <p class="text-sm text-muted-foreground">Continue as <span class="font-medium wrap-break-word text-foreground"><%= @magic_link.email_address %></span>.</p>
 
-  <%= form_with url: session_path, class: "mt-6" do |form| %>
+  <%= form_with url: session_path, class: "mt-6 flex flex-col gap-6" do |form| %>
     <%= form.hidden_field :token, value: @magic_link.token %>
-    <label class="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
+    <label class="flex items-center gap-2 text-sm text-foreground">
       <%= form.check_box :remember, { checked: true, class: ComponentsHelper::CHECKBOX_CLASSES }, "1", "0" %>
       Keep me signed in on this device
     </label>

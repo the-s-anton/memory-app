@@ -6,7 +6,7 @@
 <%= render layout: "auth_card", locals: { title: "Connect #{@pre_auth.client.name} to #{connector_account ? connector_account.name : "your memory"}" } do %>
   <p class="text-sm text-muted-foreground">
     <strong class="font-medium text-foreground"><%= @pre_auth.client.name %></strong>
-    (returning to <code><%= returning_to %></code>) is asking to use
+    (returning to <code class="rounded bg-muted px-1 py-0.5 font-mono text-xs wrap-break-word"><%= returning_to %></code>) is asking to use
     <% if connector_account %>
       your <strong class="font-medium text-foreground"><%= connector_account.name %></strong> memory. It will not reach your other accounts.
     <% else %>
@@ -16,7 +16,7 @@
 
   <% unless connector_account %>
     <% ticked = params.key?(:account_ids) ? Array(params[:account_ids]) : accounts.map(&:id) %>
-    <fieldset class="mt-6 rounded-lg border">
+    <fieldset class="mt-6 overflow-hidden rounded-lg border">
       <legend class="sr-only">Accounts <%= @pre_auth.client.name %> can reach</legend>
       <%= hidden_field_tag "account_ids[]", "", id: nil, form: "consent" %>
       <% accounts.each_with_index do |account, index| %>
@@ -33,20 +33,24 @@
     <% end %>
   <% end %>
 
-  <ul class="mt-6 space-y-2 text-sm text-foreground">
+  <ul class="mt-6 flex flex-col gap-2 text-sm text-foreground">
     <% @pre_auth.scopes.each do |scope| %>
-      <li class="flex gap-2"><span aria-hidden="true">•</span><%= t scope, scope: %i[ doorkeeper scopes ] %></li>
+      <li class="flex gap-2">
+        <%= render "icon", name: :check, class: "mt-0.5 size-4 shrink-0 text-primary" %>
+        <span><%= t scope, scope: %i[ doorkeeper scopes ] %></span>
+      </li>
     <% end %>
   </ul>
 
-  <div class="mt-8 flex gap-2">
-    <%= form_tag oauth_authorization_path, method: :post, id: "consent" do %>
+  <%# Allow comes first in the markup and the tab order; on wider screens it sits on the right. %>
+  <div class="mt-8 grid gap-2 sm:grid-cols-2">
+    <%= form_tag oauth_authorization_path, method: :post, id: "consent", class: "sm:order-2" do %>
       <%= render "hidden_fields", pre_auth: @pre_auth %>
-      <%= submit_tag "Allow", class: ComponentsHelper::PRIMARY_BUTTON_CLASSES %>
+      <%= submit_tag "Allow", class: "#{ComponentsHelper::PRIMARY_BUTTON_CLASSES} w-full" %>
     <% end %>
-    <%= form_tag oauth_authorization_path, method: :delete do %>
+    <%= form_tag oauth_authorization_path, method: :delete, class: "sm:order-1" do %>
       <%= render "hidden_fields", pre_auth: @pre_auth %>
-      <%= submit_tag "Deny", class: ComponentsHelper::SECONDARY_BUTTON_CLASSES %>
+      <%= submit_tag "Deny", class: "#{ComponentsHelper::SECONDARY_BUTTON_CLASSES} w-full" %>
     <% end %>
   </div>
 <% end %>

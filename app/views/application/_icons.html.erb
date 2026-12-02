@@ -1,3 +1,6 @@
-<link rel="icon" href="<%= vite_asset_path "images/icon.png" %>" type="image/png">
+<%# The brand mark at every size. Browsers without SVG icons ask for public/favicon.ico. %>
 <link rel="icon" href="<%= vite_asset_path "images/icon.svg" %>" type="image/svg+xml">
-<link rel="apple-touch-icon" href="<%= vite_asset_path "images/icon.png" %>">
+<link rel="apple-touch-icon" href="<%= vite_asset_path "images/apple-touch-icon.png" %>">
+<link rel="manifest" href="<%= pwa_manifest_path %>">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">

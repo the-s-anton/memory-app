@@ -8,8 +8,20 @@ class MagicLinksControllerTest < ActionDispatch::IntegrationTest
       end
       assert_redirected_to new_magic_link_path
       follow_redirect!
-      assert_select "[role=status]", /Check your email/
+      assert_select "[role=status]", /We sent a sign-in link/
     end
+  end
+
+  test "after a link is sent the page waits on the inbox instead of asking for an address again" do
+    post magic_links_path, params: { magic_link: { email_address: " Ada@Example.com " } }
+    follow_redirect!
+
+    assert_select "[role=status]", /ada@example\.com/
+    assert_select "input[type=email]", count: 0
+    assert_select "a[href=?]", new_magic_link_path, text: "use a different email"
+
+    get new_magic_link_path
+    assert_select "input[type=email]"
   end
 
   test "one address gets a few links an hour however many addresses ask for it" do

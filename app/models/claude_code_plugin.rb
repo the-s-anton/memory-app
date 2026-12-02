@@ -5,8 +5,11 @@
 # built byte for byte the same from the same inputs.
 class ClaudeCodePlugin
   # Claude Code updates an installed plugin when this changes: bump it with the plugin's files.
-  VERSION = "1.0.1"
+  VERSION = "1.0.2"
   RULE_FILE = "hooks/memory-rule.md"
+  # The brand mark Anthropic's plugin directory lists the plugin with; Claude Code ignores it.
+  ICON_FILE = "icon.png"
+  ICON_SOURCE = Rails.root.join("app/javascript/images/icon.png")
   # The plugin's own files are configuration anyone may reuse; the service has its own terms.
   LICENSE = "MIT"
   # Fixed entry times keep the archive, and so its checksum, stable between requests.
@@ -60,9 +63,11 @@ class ClaudeCodePlugin
     {
       ".claude-plugin/plugin.json" => json(name: name, version: VERSION, description: description,
         author: owner, homepage: homepage, license: LICENSE, privacyPolicyUrl: privacy_policy_url,
+        icon: "./#{ICON_FILE}",
         network: { hosts: [ URI(mcp_url).host ] }
       ),
       "README.md" => readme,
+      ICON_FILE => ICON_SOURCE.binread,
       ".mcp.json" => json(mcpServers: { name => { type: "http", url: mcp_url } }),
       "hooks/hooks.json" => json(hooks: { UserPromptSubmit: [ { hooks: [ rule_hook ] } ] }),
       RULE_FILE => "#{MemoryAssistantPrompt.turn_rule}\n"

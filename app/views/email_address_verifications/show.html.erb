@@ -2,7 +2,7 @@
 <% if @holder.nil? %>
   <% content_for :title, "Add #{address}" %>
   <%= render layout: "auth_card", locals: { title: "Add #{address}" } do %>
-    <p class="text-muted-foreground">You'll be able to sign in as <span class="font-medium text-foreground"><%= Current.user.email_address %></span> with this address too, and invitations sent to it will reach you.</p>
+    <p class="text-sm text-muted-foreground">You'll be able to sign in as <span class="font-medium text-foreground"><%= Current.user.email_address %></span> with this address too, and invitations sent to it will reach you.</p>
 
     <%= form_with url: email_address_verification_path, class: "mt-6" do |form| %>
       <%= form.hidden_field :token, value: @verification.token %>
@@ -12,14 +12,14 @@
 <% elsif @merge_blockers.any? %>
   <% content_for :title, "These logins can't be merged yet" %>
   <%= render layout: "auth_card", locals: { title: "These logins can't be merged yet" } do %>
-    <p class="text-muted-foreground"><span class="font-medium text-foreground"><%= address %></span> already signs in to another login. Both logins belong to <span class="font-medium text-foreground"><%= @merge_blockers.map(&:name).to_sentence %></span>, and merging them would give you two places there.</p>
-    <p class="mt-4 text-muted-foreground">Ask an owner to remove one of the two from <%= @merge_blockers.one? ? "that account" : "those accounts" %>, then add the address again.</p>
+    <p class="text-sm text-muted-foreground"><span class="font-medium text-foreground"><%= address %></span> already signs in to another login. Both logins belong to <span class="font-medium text-foreground"><%= @merge_blockers.map(&:name).to_sentence %></span>, and merging them would give you two places there.</p>
+    <p class="mt-4 text-sm text-muted-foreground">Ask an owner to remove one of the two from <%= @merge_blockers.one? ? "that account" : "those accounts" %>, then add the address again.</p>
     <%= link_to "Back to your profile", profile_path, class: "#{ComponentsHelper::SECONDARY_BUTTON_CLASSES} mt-6 w-full" %>
   <% end %>
 <% else %>
   <% content_for :title, "Merge your two logins?" %>
   <%= render layout: "auth_card", locals: { title: "Merge your two logins?" } do %>
-    <p class="text-muted-foreground"><span class="font-medium text-foreground"><%= address %></span> already signs in to another login. Merging moves everything it has into this one, <span class="font-medium text-foreground"><%= Current.user.email_address %></span>:</p>
+    <p class="text-sm text-muted-foreground"><span class="font-medium text-foreground"><%= address %></span> already signs in to another login. Merging moves everything it has into this one, <span class="font-medium text-foreground"><%= Current.user.email_address %></span>:</p>
 
     <ul class="mt-4 space-y-2 text-sm text-foreground">
       <% @holder.memberships.alphabetically.each do |membership| %>

@@ -1,7 +1,26 @@
-<section class="mx-auto w-full max-w-sm py-16">
-  <h1 class="text-2xl font-semibold tracking-tight text-foreground"><%= title %></h1>
-  <div class="mt-8">
-    <%= render "flash" %>
-    <%= yield %>
+<%# The sign-in family of pages (sign-in, invitations, connecting an assistant, errors): the
+    brand above one card, with the legal links below it. %>
+<section class="flex min-h-svh w-full flex-col items-center justify-center gap-6 py-10">
+  <%= link_to root_path, class: "flex items-center gap-2 rounded-md text-base font-semibold tracking-tight text-foreground #{ComponentsHelper::FOCUS_RING_CLASSES}" do %>
+    <%= render "logo_mark", class: "size-7" %>
+    <%= Rails.configuration.x.product_name %>
+  <% end %>
+
+  <div class="<%= ComponentsHelper::CARD_CLASSES %> w-full max-w-sm">
+    <header class="<%= ComponentsHelper::CARD_HEADER_CLASSES %>">
+      <h1 class="text-xl font-semibold tracking-tight text-balance"><%= title %></h1>
+      <% if local_assigns[:description] %>
+        <p class="<%= ComponentsHelper::CARD_DESCRIPTION_CLASSES %> text-pretty"><%= description %></p>
+      <% end %>
+    </header>
+    <div class="<%= ComponentsHelper::CARD_CONTENT_CLASSES %>">
+      <%= render "flash" %>
+      <%= yield %>
+    </div>
   </div>
+
+  <nav aria-label="Legal" class="flex gap-4">
+    <%= link_to "Privacy", privacy_policy_path, class: ComponentsHelper::QUIET_LINK_CLASSES %>
+    <%= link_to "Terms", terms_of_service_path, class: ComponentsHelper::QUIET_LINK_CLASSES %>
+  </nav>
 </section>

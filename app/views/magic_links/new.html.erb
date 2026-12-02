@@ -1,16 +1,36 @@
 <% content_for :title, "Sign in" %>
 
-<%= render layout: "auth_card", locals: { title: "Sign in to #{Rails.configuration.x.product_name}" } do %>
-  <%= render "form_errors", record: @magic_link %>
-
-  <%= form_with model: @magic_link, class: "space-y-5" do |form| %>
-    <div>
-      <%= form.label :email_address, class: ComponentsHelper::LABEL_CLASSES %>
-      <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "email", aria: { describedby: "email-help" }, class: ComponentsHelper::FIELD_CLASSES %>
-      <p id="email-help" class="mt-1 text-sm text-muted-foreground">We'll email you a link that signs you in. New here? The same link creates your account.</p>
+<% if flash[:sent_to] %>
+  <%= render layout: "auth_card", locals: { title: "Check your email" } do %>
+    <div role="status" class="flex flex-col gap-6">
+      <div class="flex gap-3">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-foreground">
+          <%= render "icon", name: :mail, class: "size-4" %>
+        </span>
+        <p class="text-sm text-muted-foreground text-pretty">
+          We sent a sign-in link to <span class="font-medium wrap-break-word text-foreground"><%= flash[:sent_to] %></span>.
+          It works once and expires in <%= MagicLink::EXPIRES_IN.inspect %>.
+        </p>
+      </div>
+      <p class="text-sm text-muted-foreground">Not there? Check spam, or <%= link_to "use a different email", new_magic_link_path, class: ComponentsHelper::LINK_CLASSES %>.</p>
     </div>
-    <%= form.submit "Email me a sign-in link", class: "#{ComponentsHelper::PRIMARY_BUTTON_CLASSES} w-full" %>
   <% end %>
-
-  <p class="mt-6 text-center text-sm text-muted-foreground"><%= link_to "Privacy", privacy_policy_path, class: ComponentsHelper::LINK_CLASSES %> · <%= link_to "Terms", terms_of_service_path, class: ComponentsHelper::LINK_CLASSES %></p>
+<% else %>
+  <%= render layout: "auth_card", locals: {
+    title: "Sign in to #{Rails.configuration.x.product_name}",
+    description: "We'll email you a link that signs you in. New here? The same link creates your account."
+  } do %>
+    <% error = @magic_link.errors.full_messages_for(:email_address).first %>
+    <%= form_with model: @magic_link, class: "flex flex-col gap-6" do |form| %>
+      <div>
+        <%= form.label :email_address, class: ComponentsHelper::LABEL_CLASSES %>
+        <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "email",
+          aria: { invalid: error.present?, describedby: ("email-error" if error) }, class: ComponentsHelper::FIELD_CLASSES %>
+        <% if error %>
+          <p id="email-error" role="alert" class="mt-2 text-sm text-destructive"><%= error %></p>
+        <% end %>
+      </div>
+      <%= form.submit "Email me a sign-in link", class: "#{ComponentsHelper::PRIMARY_BUTTON_CLASSES} w-full" %>
+    <% end %>
+  <% end %>
 <% end %>

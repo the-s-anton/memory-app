@@ -1,0 +1,7 @@
+<%# Lucide icons (the set the React app uses) for the server-rendered pages. %>
+<% paths = {
+  circle_alert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
+  mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>'
+} %>
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="<%= local_assigns[:class] %>"><%= paths.fetch(name).html_safe %></svg>
