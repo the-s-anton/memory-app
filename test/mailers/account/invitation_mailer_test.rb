@@ -7,7 +7,7 @@ class Account::InvitationMailerTest < ActionMailer::TestCase
     mail = Account::InvitationMailer.invite(invitation)
 
     assert_equal [ "grace@example.com" ], mail.to
-    assert_equal "Join Analytical Engine on Memory", mail.subject
+    assert_equal "Join Analytical Engine on #{Rails.configuration.x.product_name}", mail.subject
     link = Rails.application.routes.url_helpers.invitation_acceptance_path(token: invitation.token)
     assert_includes mail.text_part.body.to_s, link
     assert_includes mail.html_part.body.to_s, link

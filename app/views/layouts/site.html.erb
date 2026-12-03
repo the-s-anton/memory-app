@@ -8,6 +8,8 @@
     <meta property="og:title" content="<%= Rails.configuration.x.product_name %>">
     <meta property="og:description" content="<%= content_for(:description) %>">
     <meta property="og:type" content="website">
+    <meta property="og:image" content="<%= vite_asset_url "images/og-image.png" %>">
+    <meta name="twitter:card" content="summary_large_image">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
 

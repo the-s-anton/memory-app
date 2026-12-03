@@ -1,41 +1,85 @@
-// The home page's pixel critter: a small elephant (it never forgets) drawn from string sprites.
-// B is its body, D the shaded ear, K the eye; dots are empty. It faces right; draw mirrors it.
+// The home page's pixel critter: a round spark with a lightning-bolt tuft that hops about and
+// zaps loose notes into pages. Drawn from string sprites: B body, S its shaded underside,
+// W a highlight (paper), K ink (eyes and feet), Y the bolt. It faces right; draw mirrors it.
 
-export type CritterPose = "stand" | "walk-a" | "walk-b" | "sniff";
+export type CritterPose = "stand" | "squash" | "air" | "zap";
 
-export type CritterColors = { body: string; shade: string; eye: string };
-
-// biome-ignore format: one row per line keeps the pixel art readable
-const HEAD = [
-  ".........BBBBB..",
-  "....BBBBBBBBBBB.",
-  "..BBBBBBBDDDBBBB",
-  ".BBBBBBBBDDDBBKB",
-];
-
-const TRUNK_DOWN = ["BBBBBBBBBDDDBBBB", ".BBBBBBBBBDDBBBB", ".BBBBBBBBBBBB.BB"];
-const TRUNK_UP = ["BBBBBBBBBDDDBBB.", ".BBBBBBBBBDDBBB.", ".BBBBBBBBBBBB..."];
-
-const LEGS: Record<CritterPose, string[]> = {
-  stand: [".BB.BB..BB.BB.BB", ".BB.BB..BB.BB.BB", ".BB.BB..BB.BB..B"],
-  "walk-a": [".BB.BB..BB.BB.BB", ".BB.BB..BB.BB.BB", ".BB.....BB.....B"],
-  "walk-b": [".BB.BB..BB.BB.BB", ".BB.BB..BB.BB.BB", "....BB.....BB..B"],
-  sniff: [".BB.BB..BB.BB...", ".BB.BB..BB.BB...", ".BB.BB..BB.BB..."],
+export type CritterColors = {
+  body: string;
+  shade: string;
+  bolt: string;
+  ink: string;
+  paper: string;
 };
 
-export const CRITTER_WIDTH = 16;
-export const CRITTER_HEIGHT = 10;
-// Where the trunk tip sits while sniffing, in sprite pixels from the top-left (facing right).
-export const TRUNK_TIP = { x: 15, y: 0 };
+// biome-ignore format: one row per line keeps the pixel art readable
+const SPRITES: Record<CritterPose, string[]> = {
+  stand: [
+    "......YY....",
+    ".....YY.....",
+    "....YYYY....",
+    ".....YY.....",
+    "....YY......",
+    "...BBBBBB...",
+    "..BWWBBBBB..",
+    ".BBWBBBBBBB.",
+    ".BBBBBKBBKB.",
+    ".BBBBBKBBKB.",
+    ".SBBBBBBBBS.",
+    "..SSSSSSSS..",
+    "...KK..KK...",
+  ],
+  squash: [
+    "............",
+    "......YY....",
+    ".....YY.....",
+    "....YYYY....",
+    ".....YY.....",
+    "....YY......",
+    "..BBBBBBBB..",
+    ".BWWBBBBBBB.",
+    "BBWBBBKBBKBB",
+    "BBBBBBKBBKBB",
+    ".SBBBBBBBBS.",
+    "..SSSSSSSS..",
+    "..KKK..KKK..",
+  ],
+  air: [
+    "......YY....",
+    ".....YY.....",
+    "....YYYY....",
+    ".....YY.....",
+    "....YY......",
+    "...BBBBBB...",
+    "..BWWBBBBB..",
+    ".BBWBBKBBKB.",
+    ".BBBBBKBBKB.",
+    ".BBBBBBBBBB.",
+    ".SBBBBBBBBS.",
+    "..SSSSSSSS..",
+    "....K..K....",
+  ],
+  zap: [
+    "..Y...YY..Y.",
+    ".....YY.....",
+    ".Y..YYYY..Y.",
+    ".....YY.....",
+    "....YY......",
+    "...BBBBBB...",
+    "..BWWBBBBB..",
+    ".BBWBBBBBBB.",
+    ".BBBBBBBBBB.",
+    ".BBBBBKBBKB.",
+    ".SBBBBBBBBS.",
+    "..SSSSSSSS..",
+    "...KK..KK...",
+  ],
+};
 
-function sprite(pose: CritterPose, blinking: boolean): string[] {
-  const head = HEAD.map((row) => (blinking ? row.replace("K", "B") : row));
-  if (pose === "sniff") {
-    const raised = head.map((row, index) => (index < 2 ? `${row.slice(0, 15)}B` : row));
-    return [...raised, ...TRUNK_UP, ...LEGS.sniff];
-  }
-  return [...head, ...TRUNK_DOWN, ...LEGS[pose]];
-}
+export const CRITTER_WIDTH = 12;
+export const CRITTER_HEIGHT = 13;
+// Where notes fly to while it zaps: the tip of its bolt, in sprite pixels (facing right).
+const BOLT_TIP = { x: 6.5, y: 0 };
 
 // Draws the critter with its feet on `bottom`, centred on `centerX`.
 export function drawCritter(
@@ -51,31 +95,39 @@ export function drawCritter(
   },
 ): void {
   const { centerX, bottom, pixel, pose, facing, blinking, colors } = options;
-  const rows = sprite(pose, blinking);
+  const fills: Record<string, string> = {
+    B: colors.body,
+    S: colors.shade,
+    W: colors.paper,
+    K: colors.ink,
+    Y: colors.bolt,
+  };
   const left = Math.round(centerX - (CRITTER_WIDTH * pixel) / 2);
   const top = Math.round(bottom - CRITTER_HEIGHT * pixel);
-  rows.forEach((row, y) => {
+  SPRITES[pose].forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
-      const cell = row[x];
-      if (cell === "." || cell === undefined) continue;
-      context.fillStyle = cell === "K" ? colors.eye : cell === "D" ? colors.shade : colors.body;
+      let cell = row[x] ?? ".";
+      // A blink keeps only the lower half of each eye.
+      if (blinking && cell === "K" && SPRITES[pose][y + 1]?.[x] === "K") {
+        cell = "B";
+      }
+      const fill = fills[cell];
+      if (!fill) continue;
+      context.fillStyle = fill;
       const column = facing === 1 ? x : CRITTER_WIDTH - 1 - x;
       context.fillRect(left + column * pixel, top + y * pixel, pixel, pixel);
     }
   });
 }
 
-// The trunk tip's position on the canvas for a sniffing critter.
-export function trunkTip(
+// The bolt tip's position on the canvas, where zapped letters fly.
+export function boltTip(
   centerX: number,
   bottom: number,
   pixel: number,
   facing: 1 | -1,
 ): { x: number; y: number } {
   const left = centerX - (CRITTER_WIDTH * pixel) / 2;
-  const column = facing === 1 ? TRUNK_TIP.x : CRITTER_WIDTH - 1 - TRUNK_TIP.x;
-  return {
-    x: left + column * pixel + pixel / 2,
-    y: bottom - CRITTER_HEIGHT * pixel + TRUNK_TIP.y * pixel,
-  };
+  const column = facing === 1 ? BOLT_TIP.x : CRITTER_WIDTH - BOLT_TIP.x;
+  return { x: left + column * pixel, y: bottom - CRITTER_HEIGHT * pixel + BOLT_TIP.y * pixel };
 }

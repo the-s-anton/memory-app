@@ -7,7 +7,7 @@ class Assistants::ClaudeCode::PluginsControllerTest < ActionDispatch::Integratio
     assert_response :success
     marketplace = response.parsed_body
     plugin = marketplace.fetch("plugins").sole
-    assert_equal "memory", marketplace.fetch("name")
+    assert_equal slug, marketplace.fetch("name")
     assert_equal({
       "source" => "archive",
       "url" => claude_code_plugin_url,
@@ -26,9 +26,9 @@ class Assistants::ClaudeCode::PluginsControllerTest < ActionDispatch::Integratio
     get claude_code_plugin_url
 
     files = unzip(response.body)
-    assert_equal "memory", JSON.parse(files.fetch(".claude-plugin/plugin.json")).fetch("name")
+    assert_equal slug, JSON.parse(files.fetch(".claude-plugin/plugin.json")).fetch("name")
     assert_equal({ "type" => "http", "url" => mcp_url },
-      JSON.parse(files.fetch(".mcp.json")).dig("mcpServers", "memory")
+      JSON.parse(files.fetch(".mcp.json")).dig("mcpServers", slug)
     )
 
     hook = JSON.parse(files.fetch("hooks/hooks.json"))
@@ -73,6 +73,8 @@ class Assistants::ClaudeCode::PluginsControllerTest < ActionDispatch::Integratio
   end
 
   private
+  def slug = Rails.configuration.x.product_name.parameterize
+
   def unzip(bytes)
     Zip::File.open_buffer(StringIO.new(bytes)).entries.select(&:file?)
       .to_h { |entry| [ entry.name, entry.get_input_stream.read ] }

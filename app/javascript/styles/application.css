@@ -69,6 +69,7 @@
   --ink-muted: oklch(0.43 0.01 80);
   --critter: oklch(0.6 0.13 252);
   --critter-shade: oklch(0.47 0.13 256);
+  --spark: oklch(0.78 0.16 75);
 }
 
 :root[data-theme="dark"] {
@@ -107,6 +108,7 @@
   --ink-muted: oklch(0.72 0.01 88);
   --critter: oklch(0.7 0.13 250);
   --critter-shade: oklch(0.56 0.13 254);
+  --spark: oklch(0.82 0.15 80);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -146,6 +148,7 @@
     --ink-muted: oklch(0.72 0.01 88);
     --critter: oklch(0.7 0.13 250);
     --critter-shade: oklch(0.56 0.13 254);
+    --spark: oklch(0.82 0.15 80);
   }
 }
 
@@ -232,6 +235,7 @@
   --color-ink-muted: var(--ink-muted);
   --color-critter: var(--critter);
   --color-critter-shade: var(--critter-shade);
+  --color-spark: var(--spark);
 }
 
 @layer base {

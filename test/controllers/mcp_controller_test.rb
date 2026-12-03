@@ -59,7 +59,7 @@ class McpControllerTest < ActionDispatch::IntegrationTest
       { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } }
     )
 
-    assert_equal "Memory", body.dig("result", "serverInfo", "title")
+    assert_equal Rails.configuration.x.product_name, body.dig("result", "serverInfo", "title")
     instructions = body.dig("result", "instructions")
     assert_includes instructions, "- Personal (personal: only this person)\n"
     assert_includes instructions, "- Analytical Engine (shared with its members)\n"

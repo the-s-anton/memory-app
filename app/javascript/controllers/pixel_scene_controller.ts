@@ -1,13 +1,32 @@
 import { Controller } from "@hotwired/stimulus";
-import { type CritterPose, drawCritter, trunkTip } from "@/lib/critter";
+import { boltTip, type CritterPose, drawCritter } from "@/lib/critter";
 
-// The home page's hero: a landscape of text glyphs where loose notes drift down and a pixel
-// critter carries each one to a growing stack of pages. Taps drop new notes. The landscape is
-// drawn once into a buffer; each frame only repaints what moves. With reduced motion it draws a
-// single still frame.
+// The home page's hero: a landscape drawn in text glyphs (a low sun behind two ranges of hills,
+// trees, grass and a dark strip of ground) where loose notes drift down and a pixel critter hops
+// over to zap each one into a growing stack of pages. Taps drop new notes. The landscape is drawn
+// once into a buffer; each frame repaints only what moves. With reduced motion it draws one still
+// frame.
 
-type Zone = 0 | 1 | 2 | 3 | 4 | 5; // empty, hatch, block, sparse, ground, under the ground
-type Dust = { x: number; y: number; vx: number; vy: number; glyph: string; alpha: number };
+const Zone = {
+  empty: 0,
+  near: 1,
+  canopy: 2,
+  far: 3,
+  ground: 4,
+  under: 5,
+  sun: 6,
+  trunk: 7,
+  grass: 8,
+  farEdge: 9,
+  nearEdge: 10,
+  hatch: 11,
+  block: 12,
+  sparse: 13,
+} as const;
+type Zone = (typeof Zone)[keyof typeof Zone];
+
+type Mote = { x: number; y: number; vx: number; vy: number; glyph: string; alpha: number };
+type Bird = { x: number; y: number; speed: number; phase: number };
 type Note = { x: number; y: number; vy: number; word: string; state: "falling" | "resting" };
 type Spark = { x: number; y: number; glyph: string; t: number; fromX: number; fromY: number };
 type Colors = {
@@ -16,14 +35,40 @@ type Colors = {
   muted: string;
   critter: string;
   shade: string;
+  spark: string;
 };
 
-const HATCH = ["\\", "\\", "/", "\\", "=", "\\"];
-const BLOCK = ["#", "X", "■", "◆", "o", "#", "■", "x", "•"];
-const SPARSE = ["/", "|", "-", "=", ".", "/", "'"];
-const GROUND = ["█", "█", "▓", "#", "■", "█", "=", "▓"];
-const UNDER = ["\\", "/", "|", "=", "'"];
-const DUST = ["·", ".", "'", "`", ",", ":", "·", "-"];
+const GLYPHS: Record<Zone, readonly string[]> = {
+  [Zone.empty]: ["·", "."],
+  [Zone.near]: ["\\", "\\", "/", "=", "\\", "~", "-", "\\"],
+  [Zone.canopy]: ["&", "%", "@", "#", "*", "8", "&", "@"],
+  [Zone.far]: [".", ":", "·", "'", ".", "-", ":"],
+  [Zone.ground]: ["█", "█", "▓", "#", "■", "█", "=", "▓"],
+  [Zone.under]: ["\\", "/", "|", "=", "'"],
+  [Zone.sun]: ["#", "@", "■"],
+  [Zone.trunk]: ["|", "║", "|"],
+  [Zone.grass]: [",", "'", '"', "`", ";", ","],
+  [Zone.farEdge]: ["^", "-", "_"],
+  [Zone.nearEdge]: ["/", "\\", "_"],
+  [Zone.hatch]: ["\\", "\\", "/", "\\", "=", "\\"],
+  [Zone.block]: ["#", "X", "■", "◆", "o", "#", "■", "x", "•"],
+  [Zone.sparse]: ["/", "|", "-", "=", ".", "/", "'"],
+};
+const SUN_RINGS = [
+  ["#", "@", "■", "#"],
+  ["*", "+", "=", "*"],
+  [":", "·", "-", "'"],
+] as const;
+const ALPHA: Partial<Record<Zone, number>> = {
+  [Zone.far]: 0.42,
+  [Zone.farEdge]: 0.6,
+  [Zone.near]: 0.82,
+  [Zone.under]: 0.55,
+  [Zone.grass]: 0.75,
+  [Zone.empty]: 0.4,
+  [Zone.sparse]: 0.7,
+};
+const MOTES = ["·", ".", "'", "`", "·", "*"];
 const NOTE_WORDS = [
   "Dana → Northwind",
   "ships Friday",
@@ -38,15 +83,8 @@ const NOTE_WORDS = [
   "pilot: 12 seats",
   "launch moved",
 ];
-const GLYPHS_BY_ZONE: Record<Zone, string[]> = {
-  0: DUST,
-  1: HATCH,
-  2: BLOCK,
-  3: SPARSE,
-  4: GROUND,
-  5: UNDER,
-};
 const MAX_VISIBLE_PAGES = 7;
+const HOP_SECONDS = 0.38;
 
 function mulberry32(seed: number): () => number {
   let state = seed;
@@ -92,30 +130,31 @@ export default class extends Controller<HTMLElement> {
   private buffer = document.createElement("canvas");
   private bufferContext: CanvasRenderingContext2D | null = null;
   private random = mulberry32(7);
-  private colors: Colors = { paper: "", ink: "", muted: "", critter: "", shade: "" };
+  private colors: Colors = { paper: "", ink: "", muted: "", critter: "", shade: "", spark: "" };
   private width = 0;
   private height = 0;
-  private ratio = 1;
   private cellWidth = 7;
   private cellHeight = 12;
-  private fontSize = 11;
   private columns = 0;
   private rows = 0;
   private zones = new Uint8Array(0);
   private groundRow = 0;
   private pixel = 4;
-  private dust: Dust[] = [];
+  private clearings: DOMRect[] = [];
+  private motes: Mote[] = [];
+  private birds: Bird[] = [];
   private notes: Note[] = [];
   private sparks: Spark[] = [];
   private pages = 0;
   private critter = {
     x: 0,
     facing: 1 as 1 | -1,
-    state: "wander" as "wander" | "seek" | "sniff" | "carry" | "drop",
+    state: "wander" as "wander" | "seek" | "zap" | "carry" | "drop",
     target: 0,
     timer: 0,
-    step: 0,
     blink: 0,
+    hop: null as { from: number; to: number; t: number } | null,
+    landed: 0,
   };
   private pointer: { x: number; y: number } | null = null;
   private frame = 0;
@@ -174,20 +213,20 @@ export default class extends Controller<HTMLElement> {
   }
 
   private rebuild = (): void => {
-    const context = this.screen;
+    const screen = this.screen;
     const bufferContext = this.bufferContext;
-    if (!context || !bufferContext) return;
+    if (!screen || !bufferContext) return;
 
     const bounds = this.element.getBoundingClientRect();
     this.width = Math.round(bounds.width);
     this.height = Math.round(bounds.height);
-    this.ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
     for (const canvas of [this.canvasTarget, this.buffer]) {
-      canvas.width = this.width * this.ratio;
-      canvas.height = this.height * this.ratio;
+      canvas.width = this.width * ratio;
+      canvas.height = this.height * ratio;
     }
-    context.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
-    bufferContext.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
+    screen.setTransform(ratio, 0, 0, ratio, 0, 0);
+    bufferContext.setTransform(ratio, 0, 0, ratio, 0, 0);
 
     const style = getComputedStyle(this.element);
     this.colors = {
@@ -196,22 +235,24 @@ export default class extends Controller<HTMLElement> {
       muted: style.getPropertyValue("--ink-muted").trim(),
       critter: style.getPropertyValue("--critter").trim(),
       shade: style.getPropertyValue("--critter-shade").trim(),
+      spark: style.getPropertyValue("--spark").trim(),
     };
     const fontFamily = style.getPropertyValue("--font-mono").trim() || "monospace";
 
-    this.fontSize = this.width < 640 ? 10 : this.width < 1024 ? 11 : 12;
+    const fontSize = this.width < 640 ? 10 : this.width < 1024 ? 11 : 12;
     this.pixel = this.width < 640 ? 4 : this.width < 1024 ? 5 : 6;
-    this.cellWidth = Math.round(this.fontSize * 0.62 * 10) / 10;
-    this.cellHeight = Math.round(this.fontSize * 1.2);
+    this.cellWidth = Math.round(fontSize * 0.62 * 10) / 10;
+    this.cellHeight = Math.round(fontSize * 1.2);
     this.columns = Math.ceil(this.width / this.cellWidth);
     this.rows = Math.ceil(this.height / this.cellHeight);
-    this.groundRow = Math.round(this.rows * (this.width < 640 ? 0.86 : 0.8));
-    for (const target of [context, bufferContext]) {
-      target.font = `${this.fontSize}px ${fontFamily}`;
+    this.groundRow = Math.round(this.rows * (this.width < 640 ? 0.84 : 0.8));
+    for (const target of [screen, bufferContext]) {
+      target.font = `${fontSize}px ${fontFamily}`;
       target.textBaseline = "top";
     }
 
     this.random = mulberry32(7);
+    this.clearings = this.clearingRects();
     this.paintLandscape();
     this.seedScene();
     this.render();
@@ -222,14 +263,18 @@ export default class extends Controller<HTMLElement> {
     return this.groundRow * this.cellHeight;
   }
 
-  // Notes start falling below the hero text, so they never cross it.
-  private get noteStartY(): number {
-    const textBottom = Math.max(0, ...this.clearingRects().map((rect) => rect.bottom));
-    return Math.min(textBottom + this.cellHeight * 2, this.groundY - this.cellHeight * 4);
+  private get narrow(): boolean {
+    return this.width < 640;
   }
 
   private get stackX(): number {
-    return this.width * (this.width < 640 ? 0.78 : 0.64);
+    return this.width * (this.narrow ? 0.8 : 0.66);
+  }
+
+  // Notes start falling below the hero text, so they never cross it.
+  private get noteStartY(): number {
+    const textBottom = Math.max(0, ...this.clearings.map((rect) => rect.bottom));
+    return Math.min(textBottom + this.cellHeight * 2, this.groundY - this.cellHeight * 4);
   }
 
   private paintLandscape(): void {
@@ -238,62 +283,132 @@ export default class extends Controller<HTMLElement> {
     context.fillStyle = this.colors.paper;
     context.fillRect(0, 0, this.width, this.height);
 
-    const clearings = this.clearingRects();
     this.zones = new Uint8Array(this.columns * this.rows);
     for (let row = 0; row < this.rows; row++) {
       for (let column = 0; column < this.columns; column++) {
-        const zone = this.zoneAt(column, row, clearings);
+        const zone = this.zoneAt(column, row);
         this.zones[row * this.columns + column] = zone;
-        if (zone !== 0) this.paintCell(column, row, zone);
+        if (zone !== Zone.empty) this.paintCell(column, row, zone);
       }
     }
   }
 
-  private zoneAt(column: number, row: number, clearings: DOMRect[]): Zone {
-    const u = column / this.columns;
-    const ground = this.groundRow;
-    const random = this.random();
+  // How far a cell sits from the hero text, from 0 (under it) to 1 (clear of it).
+  private openness(column: number, row: number): number {
     const x = column * this.cellWidth;
     const y = row * this.cellHeight;
     let keep = 1;
-    for (const rect of clearings) {
+    for (const rect of this.clearings) {
       const dx = Math.max(rect.left - x, 0, x - rect.right);
       const dy = Math.max(rect.top - y, 0, y - rect.bottom);
-      const distance = Math.hypot(dx, dy) / (this.cellHeight * 3);
-      keep = Math.min(keep, Math.min(distance, 1));
+      keep = Math.min(keep, Math.hypot(dx, dy) / (this.cellHeight * 3));
     }
+    return Math.min(keep, 1);
+  }
 
-    // The ground: a dark band with ragged ends, edged with small peaks.
+  // Rows of open sky between the hero text and the ground, which the hills and sun share.
+  private get skyRows(): number {
+    const textBottom = Math.max(0, ...this.clearings.map((rect) => rect.bottom));
+    return Math.max(this.groundRow - textBottom / this.cellHeight - 2, 8);
+  }
+
+  private farRidge(column: number): number {
+    const u = column / this.columns;
+    const shape = noise(u * 2.6, 3) * 0.65 + noise(u * 7, 7) * 0.35;
+    return this.groundRow - this.skyRows * (0.22 + 0.7 * shape ** 1.8);
+  }
+
+  private nearRidge(column: number): number {
+    const u = column / this.columns;
+    const shape = noise(u * 2.2 + 11, 5) * 0.75 + noise(u * 9, 2) * 0.25;
+    return this.groundRow - this.skyRows * (0.08 + 0.3 * shape);
+  }
+
+  // Trees: [centre column, canopy half-width in columns, canopy half-height in rows].
+  private get trees(): [number, number, number][] {
+    const scale = this.narrow ? 0.7 : 1;
+    return [
+      [Math.round(this.columns * (this.narrow ? 0.12 : 0.18)), 7 * scale, 4 * scale],
+      [Math.round(this.columns * (this.narrow ? 0.94 : 0.86)), 5 * scale, 3 * scale],
+    ];
+  }
+
+  private zoneAt(column: number, row: number): Zone {
+    const random = this.random();
+    const ground = this.groundRow;
+    const u = column / this.columns;
+    const open = this.openness(column, row);
+
+    // The ground: a dark band with ragged ends; a hatched reflection below it.
     const edgeNoise = noise(row * 0.7, 3) * 0.05;
-    const groundLeft = 0.05 + edgeNoise;
-    const groundRight = 0.95 - edgeNoise;
-    if (row >= ground && row < ground + 4 && u > groundLeft && u < groundRight) {
-      return random < 0.94 ? 4 : 0;
+    if (row >= ground && row < ground + 4) {
+      return u > 0.04 + edgeNoise && u < 0.96 - edgeNoise && random < 0.94
+        ? Zone.ground
+        : Zone.empty;
     }
-    if (row === ground - 1 && u > groundLeft + 0.02 && u < groundRight - 0.02) {
-      return random < 0.08 ? 4 : 0;
-    }
-    // Below the ground: a hatched reflection that narrows and fades.
     if (row >= ground + 4) {
       const depth = (row - ground - 4) / Math.max(this.rows - ground - 4, 1);
-      const half = 0.3 - depth * 0.12 + noise(row * 0.3, 9) * 0.04;
-      const inside = Math.abs(u - 0.5) < half;
-      return inside && random < (0.42 - depth * 0.35) * keep ? 5 : 0;
+      const half = 0.32 - depth * 0.12 + noise(row * 0.3, 9) * 0.04;
+      return Math.abs(u - 0.5) < half && random < (0.4 - depth * 0.34) * open
+        ? Zone.under
+        : Zone.empty;
     }
 
-    // Cliffs on both sides of a bright clearing, with banded textures.
-    const distance = Math.abs(u - 0.5);
-    const edge = 0.15 + noise(row * 0.06, column > this.columns / 2 ? 1 : 5) * 0.1;
-    if (distance < edge) {
-      return random < 0.012 * keep ? 3 : 0;
+    // Trees stand on the ground in front of the hills.
+    for (const [center, halfWidth, halfHeight] of this.trees) {
+      const trunkTop = ground - Math.round(halfHeight * 1.2);
+      if (row >= trunkTop && row < ground && column === center) return Zone.trunk;
+      const canopyY = trunkTop - halfHeight * 0.6;
+      const dx = (column - center) / halfWidth;
+      const dy = (row - canopyY) / halfHeight;
+      const reach = dx * dx + dy * dy + (noise(column * 0.5, row * 0.5) - 0.5) * 0.5;
+      if (reach < 1) return random < (reach > 0.7 ? 0.6 : 0.92) * open ? Zone.canopy : Zone.empty;
     }
-    const depthIn = Math.min((distance - edge) / 0.05, 1);
-    const band = noise(column * 0.03 + (column > this.columns / 2 ? 40 : 0), row * 0.022);
-    const zone: Zone = band < 0.45 ? 1 : band < 0.68 ? 2 : 3;
-    const density = zone === 2 ? 0.92 : zone === 1 ? 0.86 : 0.42;
-    const top = row / ground;
-    const fade = Math.min(1, 0.55 + top * 0.8);
-    return random < density * depthIn * fade * keep ? zone : 0;
+    if (row === ground - 1) return random < 0.35 * open ? Zone.grass : Zone.empty;
+
+    // Glyph cliffs frame both sides of a valley; the hills and the sun show through it.
+    const valley = (this.narrow ? 0.34 : 0.2) + noise(row * 0.06, u > 0.5 ? 1 : 5) * 0.08;
+    const outside = Math.abs(u - 0.5) - valley;
+    if (outside > 0) {
+      const depthIn = Math.min(outside / 0.05, 1);
+      const band = noise(column * 0.03 + (u > 0.5 ? 40 : 0), row * 0.022);
+      const zone = band < 0.45 ? Zone.hatch : band < 0.68 ? Zone.block : Zone.sparse;
+      const density = zone === Zone.block ? 0.92 : zone === Zone.hatch ? 0.86 : 0.42;
+      const fade = Math.min(1, 0.55 + (row / ground) * 0.8);
+      return random < density * depthIn * fade * open ? zone : Zone.empty;
+    }
+
+    // Near hills, then the far range, then the low sun behind them.
+    const near = this.nearRidge(column);
+    if (row >= Math.round(near)) {
+      if (row === Math.round(near)) return random < 0.9 * open ? Zone.nearEdge : Zone.empty;
+      const depth = Math.min((row - near) / 6, 1);
+      return random < (0.45 + depth * 0.4) * open ? Zone.near : Zone.empty;
+    }
+    const far = this.farRidge(column);
+    if (row >= Math.round(far)) {
+      if (row === Math.round(far)) return random < 0.9 * open ? Zone.farEdge : Zone.empty;
+      const fill = 0.12 + 0.5 * Math.exp(-(row - far) / 4);
+      return random < fill * open ? Zone.far : Zone.empty;
+    }
+    const ring = this.sunRing(column, row);
+    if (ring !== null) {
+      return random < [0.95, 0.85, 0.55][ring]! * open ? Zone.sun : Zone.empty;
+    }
+    return random < 0.004 * open ? Zone.far : Zone.empty;
+  }
+
+  // Which ring of the sun a cell falls in (0 is the core), or null outside it.
+  private sunRing(column: number, row: number): 0 | 1 | 2 | null {
+    const sky = this.skyRows * this.cellHeight;
+    const centerX = this.width * (this.narrow ? 0.66 : 0.6);
+    const centerY = this.groundY - sky * 0.66;
+    const radius = Math.min(sky * 0.3, this.width * (this.narrow ? 0.15 : 0.07));
+    const x = (column + 0.5) * this.cellWidth;
+    const y = (row + 0.5) * this.cellHeight;
+    const distance = Math.hypot(x - centerX, y - centerY) / radius;
+    if (distance >= 1) return null;
+    return distance < 0.55 ? 0 : distance < 0.8 ? 1 : 2;
   }
 
   private paintCell(column: number, row: number, zone: Zone, glyph?: string): void {
@@ -303,10 +418,10 @@ export default class extends Controller<HTMLElement> {
     const y = row * this.cellHeight;
     context.fillStyle = this.colors.paper;
     context.fillRect(x, y, this.cellWidth, this.cellHeight);
-    if (zone === 0) return;
+    if (zone === Zone.empty) return;
     const character = glyph ?? this.glyphFor(zone, column, row);
-    context.globalAlpha = zone === 3 || zone === 5 ? 0.7 : 1;
-    context.fillStyle = this.colors.ink;
+    context.globalAlpha = ALPHA[zone] ?? 1;
+    context.fillStyle = zone === Zone.sun ? this.colors.spark : this.colors.ink;
     if (character === "█") {
       context.fillRect(x, y, this.cellWidth + 0.5, this.cellHeight + 0.5);
     } else {
@@ -316,8 +431,16 @@ export default class extends Controller<HTMLElement> {
   }
 
   private glyphFor(zone: Zone, column: number, row: number): string {
-    if (zone === 1) return (column + row) % 4 === 0 ? "/" : pick(HATCH, this.random);
-    return pick(GLYPHS_BY_ZONE[zone], this.random);
+    if (zone === Zone.sun) return pick(SUN_RINGS[this.sunRing(column, row) ?? 2], this.random);
+    if (zone === Zone.hatch && (column + row) % 4 === 0) return "/";
+    if (zone === Zone.farEdge || zone === Zone.nearEdge) {
+      const ridge = zone === Zone.farEdge ? this.farRidge.bind(this) : this.nearRidge.bind(this);
+      const slope = ridge(column + 1) - ridge(column - 1);
+      if (slope < -0.35) return "/";
+      if (slope > 0.35) return "\\";
+      return pick(zone === Zone.farEdge ? ["-", "^", "-", "~"] : ["-", "~", "-", "="], this.random);
+    }
+    return pick(GLYPHS[zone], this.random);
   }
 
   private clearingRects(): DOMRect[] {
@@ -329,28 +452,34 @@ export default class extends Controller<HTMLElement> {
   }
 
   private seedScene(): void {
-    const clearingLeft = this.width * 0.34;
-    const clearingWidth = this.width * 0.32;
-    this.dust = Array.from({ length: this.width < 640 ? 34 : 70 }, () => ({
-      x: clearingLeft + this.random() * clearingWidth,
-      y: this.random() * this.groundY,
-      vx: (this.random() - 0.5) * 6,
-      vy: -4 - this.random() * 10,
-      glyph: pick(DUST, this.random),
-      alpha: 0.35 + this.random() * 0.5,
+    const meadowTop = this.groundY - this.height * 0.22;
+    this.motes = Array.from({ length: this.narrow ? 22 : 44 }, () => ({
+      x: this.random() * this.width,
+      y: meadowTop + this.random() * (this.groundY - meadowTop),
+      vx: (this.random() - 0.5) * 8,
+      vy: -3 - this.random() * 6,
+      glyph: pick(MOTES, this.random),
+      alpha: 0.3 + this.random() * 0.5,
+    }));
+    this.birds = Array.from({ length: this.narrow ? 2 : 3 }, (_, index) => ({
+      x: this.random() * this.width,
+      y: this.height * (0.12 + index * 0.06 + this.random() * 0.04),
+      speed: 14 + this.random() * 10,
+      phase: this.random() * Math.PI * 2,
     }));
     this.notes = [];
     this.sparks = [];
     this.pages = this.reducedMotion.matches ? 3 : 0;
-    this.critter.x = this.width * 0.46;
+    this.critter.x = this.width * 0.45;
     this.critter.facing = 1;
     this.critter.state = "wander";
-    this.critter.target = this.width * 0.55;
+    this.critter.target = this.width * 0.52;
+    this.critter.hop = null;
     this.sinceNote = 2.5;
     if (this.reducedMotion.matches) {
-      this.critter.x = this.stackX - this.pixel * 18;
+      this.critter.x = this.stackX - this.pixel * 16;
       this.notes.push({
-        x: this.width * 0.36,
+        x: this.width * (this.narrow ? 0.3 : 0.4),
         y: this.groundY,
         vy: 0,
         word: "ships Friday",
@@ -389,12 +518,17 @@ export default class extends Controller<HTMLElement> {
 
   private update(delta: number): void {
     this.flicker();
-    this.updateDust(delta);
+    this.updateMotes(delta);
+    for (const bird of this.birds) {
+      bird.x += bird.speed * delta;
+      bird.phase += delta * 6;
+      if (bird.x > this.width + 20) bird.x = -20;
+    }
 
     this.sinceNote += delta;
     if (this.sinceNote > 4.5 && this.notes.length < 2) {
       this.sinceNote = 0;
-      const span = this.width < 640 ? 0.7 : 0.4;
+      const span = this.narrow ? 0.6 : 0.4;
       this.addNote(this.width * (0.5 - span / 2 + Math.random() * span), this.noteStartY);
     }
     for (const note of this.notes) {
@@ -415,19 +549,20 @@ export default class extends Controller<HTMLElement> {
     });
   }
 
-  // The landscape shimmers: a few glyphs change each frame.
+  // The landscape shimmers: grass sways and a few glyphs change each frame.
   private flicker(): void {
-    const swaps = Math.ceil((this.columns * this.rows) / 900);
+    const swaps = Math.ceil((this.columns * this.rows) / 1000);
     for (let i = 0; i < swaps; i++) {
       const index = Math.floor(Math.random() * this.zones.length);
       const zone = this.zones[index] as Zone;
-      if (zone === 0 || zone === 4) continue;
+      if (zone === Zone.empty || zone === Zone.ground || zone === Zone.trunk) continue;
+      if (zone === Zone.farEdge || zone === Zone.nearEdge) continue;
       this.paintCell(index % this.columns, Math.floor(index / this.columns), zone);
     }
   }
 
-  private updateDust(delta: number): void {
-    for (const mote of this.dust) {
+  private updateMotes(delta: number): void {
+    for (const mote of this.motes) {
       if (this.pointer) {
         const dx = mote.x - this.pointer.x;
         const dy = mote.y - this.pointer.y;
@@ -438,54 +573,65 @@ export default class extends Controller<HTMLElement> {
           mote.y += (dy / distance) * push;
         }
       }
-      mote.x += (mote.vx + Math.sin(mote.y * 0.02) * 4) * delta;
+      mote.x += (mote.vx + Math.sin(mote.y * 0.03) * 5) * delta;
       mote.y += mote.vy * delta;
-      if (mote.y < -10) {
-        mote.y = this.groundY - Math.random() * 20;
-        mote.x = this.width * (0.34 + Math.random() * 0.32);
+      if (mote.y < this.groundY - this.height * 0.3 || mote.x < -10 || mote.x > this.width + 10) {
+        mote.y = this.groundY - Math.random() * 12;
+        mote.x = Math.random() * this.width;
       }
     }
   }
 
   private updateCritter(delta: number): void {
     const critter = this.critter;
-    const speed = (this.width < 640 ? 34 : 48) * (critter.state === "wander" ? 0.6 : 1);
     critter.blink = critter.blink > 0 ? critter.blink - delta : Math.random() < 0.004 ? 0.15 : 0;
+    critter.landed = Math.max(0, critter.landed - delta);
+
+    // Mid-hop: finish the arc before anything else.
+    if (critter.hop) {
+      critter.hop.t += delta / HOP_SECONDS;
+      const t = Math.min(critter.hop.t, 1);
+      critter.x = critter.hop.from + (critter.hop.to - critter.hop.from) * t;
+      if (t >= 1) {
+        critter.hop = null;
+        critter.landed = 0.12;
+      }
+      return;
+    }
 
     const resting = this.notes.find((note) => note.state === "resting");
-    if (critter.state === "wander" && resting) {
-      critter.state = "seek";
-    }
+    if (critter.state === "wander" && resting) critter.state = "seek";
     if (critter.state === "seek") {
-      if (!resting) {
-        critter.state = "wander";
-      } else {
-        const side = resting.x > critter.x ? -1 : 1;
-        critter.target = resting.x + side * this.pixel * 9;
-      }
+      if (!resting) critter.state = "wander";
+      else critter.target = resting.x + (resting.x > critter.x ? -1 : 1) * this.pixel * 9;
     }
 
     const distance = critter.target - critter.x;
     const moving =
       critter.state === "wander" || critter.state === "seek" || critter.state === "carry";
     if (moving && Math.abs(distance) > 2) {
+      if (critter.landed > 0) return;
       critter.facing = distance > 0 ? 1 : -1;
-      critter.x += Math.sign(distance) * Math.min(Math.abs(distance), speed * delta);
-      critter.step += delta * (speed / 9);
+      const reach = this.pixel * (critter.state === "wander" ? 6 : 10);
+      critter.hop = {
+        from: critter.x,
+        to: critter.x + Math.sign(distance) * Math.min(Math.abs(distance), reach),
+        t: 0,
+      };
       return;
     }
 
     critter.timer += delta;
     if (critter.state === "wander") {
-      if (critter.timer > 1.6) {
+      if (critter.timer > 1.8) {
         critter.timer = 0;
         critter.target = this.width * (0.3 + Math.random() * 0.4);
       }
     } else if (critter.state === "seek" && resting) {
       critter.facing = resting.x > critter.x ? 1 : -1;
-      critter.state = "sniff";
+      critter.state = "zap";
       critter.timer = 0;
-      const tip = trunkTip(critter.x, this.groundY, this.pixel, critter.facing);
+      const tip = boltTip(critter.x, this.groundY, this.pixel, critter.facing);
       const left = resting.x - (resting.word.length * this.cellWidth) / 2;
       [...resting.word].forEach((glyph, index) => {
         if (glyph === " ") return;
@@ -499,15 +645,15 @@ export default class extends Controller<HTMLElement> {
         });
       });
       this.notes = this.notes.filter((note) => note !== resting);
-    } else if (critter.state === "sniff" && critter.timer > 0.9) {
+    } else if (critter.state === "zap" && critter.timer > 0.9) {
       critter.state = "carry";
       critter.timer = 0;
-      critter.target = this.stackX - this.pixel * 14 * (critter.x < this.stackX ? 1 : -1);
+      critter.target = this.stackX - this.pixel * 12 * (critter.x < this.stackX ? 1 : -1);
     } else if (critter.state === "carry") {
       critter.facing = this.stackX > critter.x ? 1 : -1;
       critter.state = "drop";
       critter.timer = 0;
-    } else if (critter.state === "drop" && critter.timer > 0.35) {
+    } else if (critter.state === "drop" && critter.timer > 0.3) {
       this.pages += 1;
       this.updateCount();
       critter.state = "wander";
@@ -526,7 +672,8 @@ export default class extends Controller<HTMLElement> {
     if (!context) return;
     context.drawImage(this.buffer, 0, 0, this.width, this.height);
     this.renderPointerHole(context);
-    this.renderDust(context);
+    this.renderBirds(context);
+    this.renderMotes(context);
     this.renderNotes(context);
     this.renderStack(context);
     this.renderCritter(context);
@@ -536,21 +683,40 @@ export default class extends Controller<HTMLElement> {
   // Glyphs part around the pointer, like stepping into tall grass.
   private renderPointerHole(context: CanvasRenderingContext2D): void {
     if (!this.pointer || this.reducedMotion.matches) return;
-    const radius = 46;
     context.save();
     context.beginPath();
-    context.arc(this.pointer.x, this.pointer.y, radius, 0, Math.PI * 2);
+    context.arc(this.pointer.x, this.pointer.y, 46, 0, Math.PI * 2);
     context.fillStyle = this.colors.paper;
     context.globalAlpha = 0.85;
     context.fill();
     context.restore();
   }
 
-  private renderDust(context: CanvasRenderingContext2D): void {
+  private renderBirds(context: CanvasRenderingContext2D): void {
     context.fillStyle = this.colors.ink;
-    for (const mote of this.dust) {
-      const fade = Math.min(1, mote.y / (this.groundY * 0.5));
-      context.globalAlpha = mote.alpha * fade;
+    context.globalAlpha = 0.7;
+    for (const bird of this.birds) {
+      const inText = this.clearings.some(
+        (rect) =>
+          bird.x > rect.left - 12 &&
+          bird.x < rect.right + 12 &&
+          bird.y > rect.top &&
+          bird.y < rect.bottom,
+      );
+      if (inText) continue;
+      context.fillText(
+        Math.sin(bird.phase) > 0 ? "v" : "-",
+        bird.x,
+        bird.y + Math.sin(bird.phase * 0.3) * 4,
+      );
+    }
+    context.globalAlpha = 1;
+  }
+
+  private renderMotes(context: CanvasRenderingContext2D): void {
+    for (const mote of this.motes) {
+      context.fillStyle = mote.glyph === "*" ? this.colors.spark : this.colors.ink;
+      context.globalAlpha = mote.alpha;
       context.fillText(mote.glyph, mote.x, mote.y);
     }
     context.globalAlpha = 1;
@@ -604,27 +770,37 @@ export default class extends Controller<HTMLElement> {
 
   private renderCritter(context: CanvasRenderingContext2D): void {
     const critter = this.critter;
-    const walking =
-      critter.state === "wander" || critter.state === "seek" || critter.state === "carry";
-    const moving = walking && Math.abs(critter.target - critter.x) > 2;
     let pose: CritterPose = "stand";
-    if (critter.state === "sniff") pose = "sniff";
-    else if (moving) pose = Math.floor(critter.step) % 2 === 0 ? "walk-a" : "walk-b";
-    const bob = moving && Math.floor(critter.step) % 2 === 0 ? -1 : 0;
+    let lift = 0;
+    if (critter.hop) {
+      const t = Math.min(critter.hop.t, 1);
+      lift = Math.sin(t * Math.PI) * this.pixel * (critter.state === "wander" ? 3 : 5);
+      pose = t < 0.12 || t > 0.9 ? "squash" : "air";
+    } else if (critter.landed > 0) {
+      pose = "squash";
+    } else if (critter.state === "zap") {
+      pose = Math.floor(critter.timer * 10) % 2 === 0 ? "zap" : "stand";
+    }
     drawCritter(context, {
       centerX: critter.x,
-      bottom: this.groundY + bob,
+      bottom: this.groundY - Math.round(lift),
       pixel: this.pixel,
       pose,
       facing: critter.facing,
       blinking: critter.blink > 0,
-      colors: { body: this.colors.critter, shade: this.colors.shade, eye: this.colors.ink },
+      colors: {
+        body: this.colors.critter,
+        shade: this.colors.shade,
+        bolt: this.colors.spark,
+        ink: this.colors.ink,
+        paper: this.colors.paper,
+      },
     });
   }
 
   private renderSparks(context: CanvasRenderingContext2D): void {
-    context.fillStyle = this.colors.ink;
     for (const spark of this.sparks) {
+      context.fillStyle = this.colors.ink;
       if (spark.t < 0) {
         context.fillText(spark.glyph, spark.fromX, spark.fromY);
         continue;
@@ -632,6 +808,7 @@ export default class extends Controller<HTMLElement> {
       const ease = spark.t * spark.t;
       const x = spark.fromX + (spark.x - spark.fromX) * ease;
       const y = spark.fromY + (spark.y - spark.fromY) * ease - Math.sin(spark.t * Math.PI) * 14;
+      context.fillStyle = spark.t > 0.6 ? this.colors.spark : this.colors.ink;
       context.globalAlpha = 1 - spark.t * 0.6;
       context.fillText(spark.glyph, x, y);
     }

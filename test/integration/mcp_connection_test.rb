@@ -54,7 +54,7 @@ class McpConnectionTest < ActionDispatch::IntegrationTest
 
     token = exchange(client_id, resource: mcp_url).fetch("access_token")
 
-    assert_equal "Memory", mcp_call(nil, token, "initialize",
+    assert_equal Rails.configuration.x.product_name, mcp_call(nil, token, "initialize",
       { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } }
     ).dig("result", "serverInfo", "title")
     mcp_call(@account, token, "tools/list")
@@ -202,8 +202,9 @@ class McpConnectionTest < ActionDispatch::IntegrationTest
     OAuth::Application::MetadataDocument.resolver = Struct.new(:addresses) do
       def getaddresses(_host) = addresses
     end.new([ "160.79.104.10" ])
+    agent = Rails.configuration.x.product_name
     stub_request(:get, client_id)
-      .with(headers: { "User-Agent" => %r{\AMemory \(\+http://localhost:3000/\)\z} })
+      .with(headers: { "User-Agent" => %r{\A#{agent} \(\+http://localhost:3000/\)\z} })
       .to_return(headers: { "Content-Type" => "application/json" },
         body: {
           client_id: client_id,

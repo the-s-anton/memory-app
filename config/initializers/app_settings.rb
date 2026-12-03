@@ -1,5 +1,5 @@
 # The brand: change it here and every page, email, guide and MCP server name follows.
-Rails.application.config.x.product_name = "Memory"
+Rails.application.config.x.product_name = "Jolts"
 
 # MAILER_FROM names the sending address; the brand is always the sender's name.
 Mail::Address.new(ENV.fetch("MAILER_FROM", "noreply@example.com")).tap do |sender|

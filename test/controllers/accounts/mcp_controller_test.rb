@@ -58,7 +58,8 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
       { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } }
     )
 
-    assert_equal "Memory: Personal", body.dig("result", "serverInfo", "title")
+    assert_equal "#{Rails.configuration.x.product_name}: Personal",
+      body.dig("result", "serverInfo", "title")
     assert body.dig("result", "instructions").start_with?(
       "#{MemoryAssistantPrompt::TEXT}This connection reaches:\n" \
         "- Personal (personal: only this person)\n"

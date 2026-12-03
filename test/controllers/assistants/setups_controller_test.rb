@@ -7,7 +7,7 @@ class Assistants::SetupsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "text/markdown", response.media_type
     assert_includes response.body, mcp_url
-    assert_includes response.body, "claude mcp add --transport http memory #{mcp_url}",
+    assert_includes response.body, "claude mcp add --transport http #{slug} #{mcp_url}",
       "older Claude Code without plugins"
     assert_includes response.body, guide_url
   end
@@ -35,7 +35,7 @@ class Assistants::SetupsControllerTest < ActionDispatch::IntegrationTest
     get setup_url
 
     assert_includes response.body, "claude plugin marketplace add #{claude_code_marketplace_url}"
-    assert_includes response.body, "claude plugin install memory@memory"
+    assert_includes response.body, "claude plugin install #{slug}@#{slug}"
   end
 
   test "Codex gets the memory rule beside every message through a hook it trusts" do
@@ -54,6 +54,10 @@ class Assistants::SetupsControllerTest < ActionDispatch::IntegrationTest
     links = Rails.configuration.x.assistant_links
     assert_includes response.body, links.fetch(:claude_settings)
     assert_includes response.body, links.fetch(:chatgpt_personalization)
-    assert_includes response.body, "I keep my memory in Memory."
+    assert_includes response.body, "I keep my memory in #{brand}."
   end
+
+  private
+  def brand = Rails.configuration.x.product_name
+  def slug = brand.parameterize
 end

@@ -64,27 +64,21 @@
     <%= link_to "Sign in", new_session_url, class: "#{ComponentsHelper::SITE_SECONDARY_BUTTON_CLASSES} h-9 px-4" %>
   </header>
 
-  <div class="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pt-10 sm:px-6 sm:pt-16 lg:pt-20">
+  <div class="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pt-12 sm:px-6 sm:pt-20 lg:pt-24">
     <div data-pixel-scene-target="clearing" class="mx-auto max-w-2xl text-center">
-      <p class="<%= ComponentsHelper::SITE_EYEBROW_CLASSES %>">Shared memory for AI assistants</p>
-      <h1 id="hero-title" class="mt-5 text-4xl font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">Tell it once. Every assistant remembers.</h1>
-      <p class="mx-auto mt-5 max-w-xl text-base text-pretty text-ink-muted sm:text-lg">
-        <%= product %> is shared memory for you and your team. Claude, ChatGPT and your other
-        assistants read and write the same notes about your people, projects and decisions, through
-        one connection. It keeps itself accurate, so nobody has to tidy it.
-      </p>
-      <div class="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+      <h1 id="hero-title" class="text-4xl font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">Tell it once. Every assistant remembers.</h1>
+      <p class="mx-auto mt-4 max-w-md text-base text-balance text-ink-muted sm:text-lg">Shared memory for Claude, ChatGPT and your team. It keeps itself accurate.</p>
+      <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
         <%= link_to new_session_url, class: ComponentsHelper::SITE_PRIMARY_BUTTON_CLASSES do %>
           Get started <span aria-hidden="true">→</span>
         <% end %>
         <a href="#how" class="<%= ComponentsHelper::SITE_SECONDARY_BUTTON_CLASSES %>">How it works</a>
       </div>
-      <p class="mt-6 font-mono text-xs text-ink-muted">Works with <%= assistants.join(" · ") %></p>
     </div>
   </div>
 
   <div aria-hidden="true" class="pointer-events-none mx-auto flex w-full max-w-6xl justify-between gap-4 px-4 pb-4 font-mono text-xs text-ink-muted sm:px-6">
-    <span class="bg-paper px-1 motion-reduce:invisible">Tap anywhere to drop a note</span>
+    <span class="bg-paper px-1 motion-reduce:invisible"><span class="md:hidden">Tap</span><span class="hidden md:inline">Click</span> anywhere to drop a note</span>
     <span class="bg-paper px-1" data-pixel-scene-target="count">00 pages filed</span>
   </div>
 </section>
@@ -170,10 +164,10 @@
         <h3 class="text-xl font-semibold tracking-tight text-balance sm:text-2xl">Finds the right page, even at 20,000 pages.</h3>
         <dl class="mt-6 space-y-4 font-mono text-sm">
           <% benchmark.each do |name, percent| %>
-            <div class="grid gap-1 sm:grid-cols-4 sm:items-center sm:gap-4" data-controller="ascii-meter" data-ascii-meter-percent-value="<%= percent %>">
-              <dt class="<%= name == product ? "font-semibold" : "text-ink-muted" %>"><%= name %></dt>
-              <dd class="flex items-center gap-3 sm:col-span-3">
-                <span aria-hidden="true" data-ascii-meter-target="bar" class="<%= name == product ? "text-critter" : "text-ink-muted" %> tracking-tighter"><%= "█" * (percent / 5) + "░" * (20 - percent / 5) %></span>
+            <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-6" data-controller="ascii-meter" data-ascii-meter-percent-value="<%= percent %>" data-ascii-meter-cells-value="30">
+              <dt class="<%= name == product ? "font-semibold" : "text-ink-muted" %> sm:w-20 sm:shrink-0"><%= name %></dt>
+              <dd class="flex items-center gap-3">
+                <span aria-hidden="true" data-ascii-meter-target="bar" class="<%= name == product ? "text-critter" : "text-ink-muted" %> tracking-tighter"><%= "█" * (percent * 30 / 100) + "░" * (30 - percent * 30 / 100) %></span>
                 <span class="<%= name == product ? "font-semibold" : "text-ink-muted" %>"><%= percent %>%</span>
               </dd>
             </div>
