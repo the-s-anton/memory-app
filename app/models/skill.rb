@@ -30,8 +30,12 @@ class Skill < ApplicationRecord
   BODY_STORAGE_LIMIT = 1_000_000
   # Characters of SKILL.md that skills_get returns a call, about 10,000 tokens.
   PART_LENGTH = 40_000
-  # Keeps the catalog that every connection's instructions carry short.
-  ACCOUNT_LIMIT = 50
+  # Not a product limit: an account keeps as many skills as it uses. This only stops abuse,
+  # such as a script saving skills in a loop.
+  ACCOUNT_STORAGE_LIMIT = 1_000
+  # Catalog lines in every connection's instructions, so they stay short however many skills
+  # there are; search finds the rest.
+  CATALOG_LIMIT = 50
   HISTORY_LIMIT = 30
   SOURCE_URL_LIMIT = 2048
   LICENSE_LIMIT = 100
@@ -72,14 +76,22 @@ class Skill < ApplicationRecord
 
   before_update :snapshot_previous_text, if: -> { (changed & SNAPSHOT_ATTRIBUTES).any? }
 
-  # One line per skill, labelled with its account, for an assistant's instructions; nil when
+  # One line per skill, labelled with its account, for an assistant's instructions: the
+  # CATALOG_LIMIT most recently saved, then a line pointing to search for the rest; nil when
   # none of the accounts has a skill.
   def self.catalog_for(accounts)
     names = accounts.to_h { |account| [ account.id, account.name ] }
-    lines = where(account_id: names.keys).alphabetically.pluck(:account_id, :name, :description)
+    skills = where(account_id: names.keys)
+    lines = skills.order(updated_at: :desc, id: :desc).limit(CATALOG_LIMIT)
+      .pluck(:account_id, :name, :description).sort_by(&:second)
       .map do |account_id, name, description|
         "- #{name} (#{names[account_id]}): #{catalog_description(description)}"
       end
+    unlisted = accounts.sum(&:skills_count) - lines.size
+    if unlisted.positive?
+      lines << "#{unlisted} more #{unlisted == 1 ? "skill isn't" : "skills aren't"} listed: " \
+        "search finds them by task."
+    end
     lines.join("\n").presence
   end
 
@@ -147,8 +159,10 @@ class Skill < ApplicationRecord
   end
 
   def account_within_limit
-    if account.skills_count >= ACCOUNT_LIMIT
-      errors.add(:base, "An account holds at most #{ACCOUNT_LIMIT} skills; remove one first")
+    if account.skills_count >= ACCOUNT_STORAGE_LIMIT
+      errors.add(:base, "An account holds at most " \
+        "#{ACCOUNT_STORAGE_LIMIT.to_fs(:delimited)} skills; remove one first"
+      )
     end
   end
 end

@@ -69,18 +69,39 @@ class SkillTest < ActiveSupport::TestCase
     assert skill.errors.of_kind?(:source_url, :invalid)
   end
 
-  test "an account holds a bounded number of skills" do
-    Skill::ACCOUNT_LIMIT.times do |index|
+  test "an account holds more skills than the instructions list" do
+    (Skill::CATALOG_LIMIT + 1).times do |index|
       @account.skills.create!(name: "skill-#{index}", description: "d", category: "writing",
         body: "b"
       )
     end
 
+    assert_equal Skill::CATALOG_LIMIT + 1, @account.skills.count
+  end
+
+  test "only an abusive number of skills is refused" do
+    @account.update_column(:skills_count, Skill::ACCOUNT_STORAGE_LIMIT)
+
     skill = @account.skills.build(name: "one-more", description: "d", category: "writing",
       body: "b"
     )
     assert_not skill.valid?
-    assert_includes skill.errors[:base].join, Skill::ACCOUNT_LIMIT.to_s
+    assert_includes skill.errors[:base].join, Skill::ACCOUNT_STORAGE_LIMIT.to_fs(:delimited)
+  end
+
+  test "the catalog lists the newest skills and points to search for the rest" do
+    (Skill::CATALOG_LIMIT + 2).times do |index|
+      @account.skills.create!(name: "skill-#{index}", description: "d", category: "writing",
+        body: "b", updated_at: index.days.ago
+      )
+    end
+
+    lines = Skill.catalog_for([ @account ]).lines(chomp: true)
+
+    assert_equal Skill::CATALOG_LIMIT + 1, lines.size
+    assert_includes lines, "- skill-0 (Analytical Engine): d"
+    assert_not_includes lines, "- skill-#{Skill::CATALOG_LIMIT + 1} (Analytical Engine): d"
+    assert_equal "2 more skills aren't listed: search finds them by task.", lines.last
   end
 
   test "the catalog shows a long description's first sentence" do

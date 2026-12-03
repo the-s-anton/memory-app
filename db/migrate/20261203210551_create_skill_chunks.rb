@@ -1,6 +1,5 @@
 # ~150-word passages of a skill with their embeddings, so search can match a skill by meaning
-# however long it is. An account holds at most Skill::ACCOUNT_LIMIT skills, so search scans an
-# account's chunks exactly through the account index; no vector index is needed.
+# however long it is.
 class CreateSkillChunks < ActiveRecord::Migration[8.1]
   def change
     create_table :skill_chunks, id: :uuid do |t|

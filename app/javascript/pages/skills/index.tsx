@@ -25,7 +25,6 @@ import type { SharedProps, SkillItem } from "@/types";
 
 interface Props extends SharedProps {
   skills: SkillItem[];
-  limit: number;
   copy_prompt: string;
 }
 
@@ -50,7 +49,7 @@ export default function SkillsIndex() {
         <section aria-labelledby="account-skills" className="flex flex-col gap-3">
           <SectionHeading id="account-skills" title="In this account">
             <span className="text-sm text-muted-foreground tabular-nums">
-              {props.skills.length} of {props.limit}
+              {props.skills.length}
             </span>
           </SectionHeading>
           {props.skills.length > 0 ? (

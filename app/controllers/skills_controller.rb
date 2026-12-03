@@ -7,7 +7,6 @@ class SkillsController < ApplicationController
     skills = Current.account.skills.alphabetically
     render inertia: "skills/index", props: {
       skills: skills.map { |skill| helpers.skill_item_props(skill) },
-      limit: Skill::ACCOUNT_LIMIT,
       copy_prompt: render_to_string(partial: "assistants/skills_prompt", formats: :text,
         locals: { account: Current.account }
       ).strip

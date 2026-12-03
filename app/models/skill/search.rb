@@ -1,8 +1,9 @@
 # Skills matching a search, beside the pages it finds: skills holding every query word
 # (prefix-matched, accents ignored; name first, then description, then body) and skills whose
 # closest passage is near the query in meaning, fused by reciprocal rank. An exact name comes
-# first. Accounts hold few skills, so there is no reranker call; a stricter distance than
-# pages' keeps unrelated skills out of every result.
+# first. Each list reads its best CANDIDATE_LIMIT skills, so the fused order holds up in an
+# account with many skills. There is no reranker call: it would add a second model call to
+# every search for 3 results. A stricter distance than pages' keeps unrelated skills out.
 class Skill::Search
   RESULT_LIMIT = 3
   # Cosine distance past which a skill is unrelated to the query. A starting value, to tune
@@ -37,20 +38,23 @@ class Skill::Search
 
     terms = terms.map { |term| "'#{term.gsub("'", "''")}':*" }.join(" & ")
     @skills.where(sql(TERMS_MATCH_SQL, terms:)).order(Arel.sql(sql(TERMS_RANK_SQL, terms:)), :id)
-      .limit(RESULT_LIMIT).pluck(:id)
+      .limit(Memory::CANDIDATE_LIMIT).pluck(:id)
   end
 
-  # Skills ordered by their closest passage. The query's vector comes from the cache when the
-  # page search just embedded it, so this costs no second provider call.
+  # Skills ordered by their closest passage, found through the passages' HNSW index filtered to
+  # the searched accounts, as page search does. The query's vector comes from the cache when
+  # the page search just embedded it, so this costs no second provider call.
   def semantic_ids
     return [] unless @semantic
 
     vector = Memory.query_vector(@query)
-    Skill::Chunk.where(skill_id: @skills.select(:id)).select(:skill_id)
-      .nearest_neighbors(:embedding, vector, distance: "cosine")
-      .limit(Memory::CHUNK_CANDIDATE_LIMIT).to_a
-      .select { |chunk| chunk.neighbor_distance <= SEMANTIC_MAX_DISTANCE }
-      .map(&:skill_id).uniq.first(RESULT_LIMIT)
+    chunks = Memory.with_iterative_index_scan do
+      Skill::Chunk.where(account_id: @skills.where_values_hash.fetch("account_id"))
+        .select(:skill_id).nearest_neighbors(:embedding, vector, distance: "cosine")
+        .limit(Memory::CHUNK_CANDIDATE_LIMIT).to_a
+    end
+    chunks.select { |chunk| chunk.neighbor_distance <= SEMANTIC_MAX_DISTANCE }
+      .sort_by(&:neighbor_distance).map(&:skill_id).uniq.first(Memory::CANDIDATE_LIMIT)
   rescue RubyLLM::Error, RubyLLM::ConfigurationError, Faraday::Error => error
     Rails.logger.warn("Skill search fell back to keywords: #{error.class}: #{error.message}")
     []

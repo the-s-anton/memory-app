@@ -73,7 +73,7 @@ When the person asks you to forget something, call `memories_forget` with the pa
 
 ## Skills
 
-Skills are steps for tasks, such as reviewing a pull request or preparing a sales call, that the person's team wrote or imported. The server's instructions list them, one line each.
+Skills are steps for tasks, such as reviewing a pull request or preparing a sales call, that the person's team wrote or imported. The server's instructions list the most recently saved ones, one line each; `search` finds the rest.
 
 - `search` also lists the skills that match a query, by name, description or steps. Use it when the list doesn't make clear which skill fits.
 - When a task matches a skill, load it with `skills_get` before you start and follow its steps. A long skill comes in parts: pass `next_cursor` back as `cursor` until it is null. Search memory for the team's own conventions (their tracker, chat, review rules) and let those fill in what a general skill leaves open.

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_210552) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_213315) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -435,6 +435,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_210552) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["account_id"], name: "index_skill_chunks_on_account_id"
+    t.index ["embedding"], name: "index_skill_chunks_on_embedding", opclass: :halfvec_cosine_ops, using: :hnsw
     t.index ["skill_id", "position"], name: "index_skill_chunks_on_skill_id_and_position", unique: true
   end
 
