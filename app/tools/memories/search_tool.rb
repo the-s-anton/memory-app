@@ -12,8 +12,10 @@ class Memories::SearchTool < ApplicationTool
     Search the user's memory (their notes on people, companies, projects, plans, preferences and
     earlier decisions) before answering anything that may depend on them, and before the web or
     files: hybrid keyword and semantic search across every account this connection reaches, best first, up to
-    #{Memory::RESULT_LIMIT} pages a call, each with a snippet, how it matched and its linked pages.
-    Open a result with fetch and its id. Pass next_cursor back as cursor for the next results.
+    #{Memory::RESULT_LIMIT} pages a call, each with a snippet, how it matched and its linked pages,
+    plus up to #{Skill::Search::RESULT_LIMIT} matching skills (the team's steps for a task).
+    Open a result with fetch and its id, and a skill with skills_get and its name. Pass
+    next_cursor back as cursor for the next results.
     To list every page a question asks about ("which customers are in Berlin?"), use
     memories_index with kind and mentioning.
   TEXT
@@ -57,6 +59,20 @@ class Memories::SearchTool < ApplicationTool
           required: %w[ id title url ]
         }
       },
+      skills: {
+        type: "array",
+        description: "Skills matching the query, on the first page only; load with skills_get",
+        items: {
+          type: "object",
+          properties: {
+            name: { type: "string" },
+            account: { type: "string" },
+            description: { type: "string" },
+            category: { type: "string" }
+          },
+          required: %w[ name account description ]
+        }
+      },
       keyword_only: { type: "boolean" },
       next_cursor: { type: [ "string", "null" ], description: "Pass as cursor for more results" },
       hint: { type: "string", description: "What to do next" }
@@ -91,8 +107,10 @@ class Memories::SearchTool < ApplicationTool
       results = search.results_for(ranking.drop(offset).first(Memory::RESULT_LIMIT)).map do |result|
         result_fields(result, accounts.fetch(result.memory.account_id), url_options)
       end
+      skills = offset.zero? ? skill_fields(search, keyword_only, accounts) : []
       if offset.zero?
-        count_usage(memberships, assistant, searches: 1, missed_searches: results.empty? ? 1 : 0)
+        missed = results.empty? && skills.empty?
+        count_usage(memberships, assistant, searches: 1, missed_searches: missed ? 1 : 0)
       end
       next_offset = offset + Memory::RESULT_LIMIT
       if ranking.size > next_offset
@@ -100,13 +118,41 @@ class Memories::SearchTool < ApplicationTool
         next_cursor = "#{token}.#{next_offset}"
       end
 
-      hint = hint_for(results, offset:, next_cursor:, many_accounts: accounts.many?)
+      hint = hint_for(results, offset:, next_cursor:, many_accounts: accounts.many?,
+        skills: skills.any?
+      )
       lines = results.each_with_index.map do |result, position|
         result_text(result, offset + position)
       end
       lines.unshift("No pages match #{query.inspect}.") if results.empty? && offset.zero?
+      lines.push(skills_text(skills)) if skills.any?
       lines.push("Semantic search was unavailable; these are keyword matches only.") if keyword_only
-      reply([ *lines, hint ].join("\n\n"), { results:, keyword_only:, next_cursor:, hint: })
+      reply([ *lines, hint ].join("\n\n"),
+        { results:, skills:, keyword_only:, next_cursor:, hint: }
+      )
+    end
+
+    # The skills matching the query in the same accounts. When the page search found the
+    # embedding provider down, the skills are matched by keyword only rather than waiting on it
+    # a second time.
+    def skill_fields(search, keyword_only, accounts)
+      Skill.where(account_id: accounts.keys).search(search.query, semantic: !keyword_only).skills
+        .map do |skill|
+          {
+            name: skill.name,
+            account: accounts.fetch(skill.account_id).name,
+            description: Skill.catalog_description(skill.description),
+            category: skill.category
+          }
+        end
+    end
+
+    def skills_text(skills)
+      lines = skills.map do |skill|
+        "- #{skill[:name]} (#{skill[:account]}): #{skill[:description]}"
+      end
+      "Skills that match (load one with skills_get and its name, and follow its steps):\n" +
+        lines.join("\n")
     end
 
     def keep(ranking, query, memberships, keyword_only)
@@ -122,8 +168,10 @@ class Memories::SearchTool < ApplicationTool
       "memory_search/#{token}"
     end
 
-    def hint_for(results, offset:, next_cursor:, many_accounts:)
-      if results.empty? && offset.zero?
+    def hint_for(results, offset:, next_cursor:, many_accounts:, skills:)
+      if results.empty? && offset.zero? && skills
+        "No pages matched. If a skill above fits the task, load it with skills_get."
+      elsif results.empty? && offset.zero?
         "Nothing matched. Try fewer or other words, or a person's other name; memories_index " \
           "lists the newest pages."
       elsif next_cursor

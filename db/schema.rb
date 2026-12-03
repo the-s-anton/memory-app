@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_154159) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_210552) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -424,6 +424,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_154159) do
     t.index ["user_id"], name: "index_sessions_on_user_id"
   end
 
+  create_table "skill_chunks", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "account_id", null: false
+    t.uuid "skill_id", null: false
+    t.integer "position", null: false
+    t.text "content", null: false
+    t.string "digest", null: false
+    t.halfvec "embedding", limit: 1536, null: false
+    t.string "embedding_model", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_skill_chunks_on_account_id"
+    t.index ["skill_id", "position"], name: "index_skill_chunks_on_skill_id_and_position", unique: true
+  end
+
   create_table "skill_versions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "skill_id", null: false
     t.uuid "editor_id"
@@ -446,8 +460,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_154159) do
     t.string "license"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.tsvector "search_document", null: false
     t.index ["account_id", "name"], name: "index_skills_on_account_id_and_name", unique: true
     t.index ["creator_id"], name: "index_skills_on_creator_id"
+    t.index ["search_document"], name: "index_skills_on_search_document", using: :gin
   end
 
   create_table "solid_cable_messages", force: :cascade do |t|
@@ -701,6 +717,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_154159) do
   add_foreign_key "oauth_account_choices", "oauth_applications", column: "application_id", on_delete: :cascade
   add_foreign_key "oauth_account_choices", "users", on_delete: :cascade
   add_foreign_key "sessions", "users"
+  add_foreign_key "skill_chunks", "accounts"
+  add_foreign_key "skill_chunks", "skills", on_delete: :cascade
   add_foreign_key "skill_versions", "memberships", column: "editor_id", on_delete: :nullify
   add_foreign_key "skill_versions", "skills", on_delete: :cascade
   add_foreign_key "skills", "accounts"

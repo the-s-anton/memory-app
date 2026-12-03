@@ -75,7 +75,8 @@ When the person asks you to forget something, call `memories_forget` with the pa
 
 Skills are steps for tasks, such as reviewing a pull request or preparing a sales call, that the person's team wrote or imported. The server's instructions list them, one line each.
 
-- When a task matches a skill, load it with `skills_get` before you start and follow its steps. Search memory for the team's own conventions (their tracker, chat, review rules) and let those fill in what a general skill leaves open.
+- `search` also lists the skills that match a query, by name, description or steps. Use it when the list doesn't make clear which skill fits.
+- When a task matches a skill, load it with `skills_get` before you start and follow its steps. A long skill comes in parts: pass `next_cursor` back as `cursor` until it is null. Search memory for the team's own conventions (their tracker, chat, review rules) and let those fill in what a general skill leaves open.
 - When the person asks to keep or adapt steps as a skill, save them with `skills_save` (name, description, category and the steps in Markdown). Every member of that account gets it. Pass `account` when the person belongs to several.
 - When the person asks you to bring over the skills you already use, follow <%= skills_import_url %>.
 - When the person shares a link to a skill (a SKILL.md, for example in Anthropic's or OpenAI's skills library), read the file, keep its steps as written and save it with `skills_save`, passing the link as `source_url` and its licence as `license`.

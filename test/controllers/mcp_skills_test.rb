@@ -93,6 +93,52 @@ class McpSkillsTest < ActionDispatch::IntegrationTest
     assert_not_includes tools, "skills_save"
   end
 
+  test "skills_get returns a long skill in parts, each pointing at the next" do
+    step = "1. Check the release notes for this step before you continue.\n"
+    @work.skills.create!(name: "release", description: "Ship a release",
+      category: "operations", body: step * 1_500
+    )
+
+    first = call_tool(nil, @token, "skills_get", { name: "release" })["result"]
+    parts = [ first ]
+    while (cursor = parts.last.dig("structuredContent", "next_cursor"))
+      assert_includes parts.last.dig("structuredContent", "hint"), cursor
+      parts << call_tool(nil, @token, "skills_get", { name: "release", cursor: })["result"]
+    end
+
+    assert_operator parts.size, :>, 1
+    assert parts.none? { |part| part["isError"] }
+    assert parts.first.dig("content", 0, "text").start_with?("---\nname: release")
+    assert_includes parts.last.dig("structuredContent", "hint"), "Follow these steps now"
+    assert_equal @work.skills.find_by!(name: "release").skill_md,
+      parts.sum("") { |part| part.dig("structuredContent", "skill_md") }
+  end
+
+  test "skills_save takes a body of any reasonable length" do
+    body_schema = mcp_call(nil, @token, "tools/list").dig("result", "tools")
+      .find { |tool| tool["name"] == "skills_save" }.dig("inputSchema", "properties", "body")
+
+    assert_nil body_schema["maxLength"]
+  end
+
+  test "search lists matching skills apart from pages, to load with skills_get" do
+    stub_embedding_outage
+
+    result = call_tool(nil, @token, "search", { query: "review rules" })["result"]
+
+    assert_not result["isError"]
+    assert_equal [
+      {
+        "name" => "pr-review",
+        "account" => "Analytical Engine",
+        "description" => "Review a pull request"
+      }
+    ],
+      result.dig("structuredContent", "skills").map { it.slice("name", "account", "description") }
+    assert_includes result.dig("content", 0, "text"), "pr-review (Analytical Engine)"
+    assert_includes result.dig("content", 0, "text"), "skills_get"
+  end
+
   private
   def initialize_session
     mcp_call(nil, @token, "initialize",

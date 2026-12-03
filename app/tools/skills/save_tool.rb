@@ -23,8 +23,7 @@ class Skills::SaveTool < ApplicationTool
       category: { type: "string", enum: Skill::CATEGORIES.values },
       body: {
         type: "string",
-        maxLength: Skill::BODY_LIMIT,
-        description: "The instructions in Markdown, without frontmatter"
+        description: "The instructions in Markdown, without frontmatter, as long as they need"
       },
       source_url: {
         type: "string",

@@ -1,6 +1,8 @@
 require "test_helper"
 
 class SkillTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
   setup do
     @account = accounts(:analytical_engine)
     @membership = memberships(:ada_analytical_engine)
@@ -137,5 +139,74 @@ class SkillTest < ActiveSupport::TestCase
     @account.skills.save_from_assistant(**attributes)
 
     assert_empty skill.versions
+  end
+
+  test "a skill may be far longer than the Agent Skills format recommends" do
+    body = "1. Check the release notes for this step.\n" * 2_500
+
+    skill = @account.skills.save_from_assistant(creator: @membership, name: "release",
+      description: "Ship a release", category: "operations", body:
+    )
+
+    assert_equal body.strip, skill.reload.body
+  end
+
+  test "only an abusive body size is refused" do
+    skill = @account.skills.build(name: "blob", description: "d", category: "writing",
+      body: "a" * (Skill::BODY_STORAGE_LIMIT + 1)
+    )
+
+    assert_not skill.valid?
+    assert skill.errors.of_kind?(:body, :too_long)
+  end
+
+  test "a saved skill is embedded in passages for search" do
+    stub_embeddings { synthetic_vector(3) }
+
+    perform_enqueued_jobs only: Skills::EmbedJob do
+      @account.skills.save_from_assistant(creator: @membership, name: "pr-review",
+        description: "Review a pull request", category: "coding",
+        body: "Read the diff.\n\n" + "Check every migration for a rollback. " * 120
+      )
+    end
+
+    chunks = @account.skills.find_by!(name: "pr-review").chunks
+    assert_operator chunks.size, :>, 1
+    assert chunks.all? { |chunk| chunk.account_id == @account.id }
+  end
+
+  test "search finds skills by words in their name, description or body" do
+    stub_embedding_outage
+    deploy = @account.skills.create!(name: "deploy", description: "Ship to production",
+      category: "operations", body: "1. Run the Kamal rollout.\n2. Watch the error tracker."
+    )
+    @account.skills.create!(name: "pr-review", description: "Review a pull request",
+      category: "coding", body: "1. Read the diff."
+    )
+
+    assert_equal [ deploy ], Skill.where(account: @account).search("kamal rollout").skills
+    assert_equal [ deploy ], Skill.where(account: @account).search("production").skills
+  end
+
+  test "search finds a skill by meaning through its closest passage" do
+    review = @account.skills.create!(name: "pr-review", description: "Review a pull request",
+      category: "coding", body: "1. Read the diff."
+    )
+    deploy = @account.skills.create!(name: "deploy", description: "Ship to production",
+      category: "operations", body: "1. Run the rollout."
+    )
+    embed_skill_synthetically(review, synthetic_vector(1))
+    embed_skill_synthetically(deploy, synthetic_vector(2))
+    stub_embeddings("how do we check code changes" => synthetic_vector(1))
+
+    assert_equal [ review ],
+      Skill.where(account: @account).search("how do we check code changes").skills
+  end
+
+  private
+  def embed_skill_synthetically(skill, vector)
+    skill.chunks.create!(position: 0, content: skill.body, digest: "synthetic",
+      embedding: vector, embedding_model: "text-embedding-3-small"
+    )
   end
 end

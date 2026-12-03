@@ -3,6 +3,8 @@
 # from memory pages: the writer and nightly upkeep never touch them. Assistants see one catalog
 # line per skill and load the whole SKILL.md (https://agentskills.io) only when a task needs it.
 class Skill < ApplicationRecord
+  include Searchable
+
   CATEGORIES = {
     coding: "coding",
     sales: "sales",
@@ -23,8 +25,11 @@ class Skill < ApplicationRecord
   # The Agent Skills limit; the catalog shows only a description's first sentence.
   DESCRIPTION_LIMIT = 1024
   CATALOG_DESCRIPTION_LENGTH = 160
-  # About 5,000 tokens, the size the Agent Skills format recommends for a SKILL.md body.
-  BODY_LIMIT = 20_000
+  # Not a product limit: skills may be as long as their steps need (skills_get returns a long
+  # one in parts). This only stops abuse, such as a pasted file filling the database.
+  BODY_STORAGE_LIMIT = 1_000_000
+  # Characters of SKILL.md that skills_get returns a call, about 10,000 tokens.
+  PART_LENGTH = 40_000
   # Keeps the catalog that every connection's instructions carry short.
   ACCOUNT_LIMIT = 50
   HISTORY_LIMIT = 30
@@ -50,7 +55,7 @@ class Skill < ApplicationRecord
   validates :name, :description, :body, presence: true
   validates :name, uniqueness: { scope: :account_id }
   validates :description, length: { maximum: DESCRIPTION_LIMIT }
-  validates :body, length: { maximum: BODY_LIMIT }
+  validates :body, length: { maximum: BODY_STORAGE_LIMIT }
   validates :source_url, format: { with: WEB_LINK },
     length: { maximum: SOURCE_URL_LIMIT }, allow_nil: true
   validates :license, length: { maximum: LICENSE_LIMIT }, allow_nil: true
@@ -106,6 +111,19 @@ class Skill < ApplicationRecord
   def skill_md
     frontmatter = { "name" => name, "description" => description }.to_yaml.delete_prefix("---\n")
     "---\n#{frontmatter}---\n\n#{body}\n"
+  end
+
+  # PART_LENGTH characters of the SKILL.md from an offset, ending at a line break when one falls
+  # in the part's second half, and the offset of the next part, nil for the last.
+  def skill_md_part(offset = 0)
+    text = skill_md
+    part = text[offset, PART_LENGTH].to_s
+    if offset + part.length < text.length
+      line_end = part.rindex("\n")
+      part = part[0..line_end] if line_end && line_end >= PART_LENGTH / 2
+    end
+    next_offset = offset + part.length
+    [ part, (next_offset if next_offset < text.length) ]
   end
 
   def to_param
