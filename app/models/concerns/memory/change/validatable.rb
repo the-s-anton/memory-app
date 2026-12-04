@@ -54,15 +54,16 @@ module Memory::Change::Validatable
       redacted.gsub(CARD_NUMBER) { |number| luhn_valid?(number) ? REDACTED : number }
     end
 
-    private
-    def violation(rule, message)
-      Violation.new(rule.to_s, message)
-    end
-
+    # The secret rule alone, for text besides the Markdown (a target slug, a source link).
     def secret_violation(markdown)
       kind = SECRET_PATTERNS.find { |_, pattern| markdown.match?(pattern) }&.first
       kind ||= "a card number" if markdown.scan(CARD_NUMBER).any? { |number| luhn_valid?(number) }
       violation(:secret, "This looks like #{kind}; memory never stores secrets") if kind
+    end
+
+    private
+    def violation(rule, message)
+      Violation.new(rule.to_s, message)
     end
 
     def luhn_valid?(number)

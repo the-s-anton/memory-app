@@ -254,6 +254,55 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
     )
   end
 
+  test "a write-only token's save says where it went but shows no page contents" do
+    @account.memories.create!(creator: @membership, body: "---\ntitle: Acme\nkind: company\n---\nAcme is secret.\n")
+    markdown = "---\ntitle: Jane Doe\nkind: person\n---\nJane is CTO at Acme.\n\n" \
+      "## Relations\n- works_at [[acme]]\n"
+    stub_replies({
+      decision: "create", target_slug: "", markdown:, reason: "Acme is secret, so a new page", confidence: 0.9
+    }.to_json)
+
+    saved = call_tool(@account, connector_token(@membership, scopes: "memory:write"), "memories_save",
+      { markdown: })["result"]
+
+    assert_equal({ "status" => "applied", "change" => "create", "slug" => "jane-doe" },
+      saved["structuredContent"].slice("status", "change", "slug", "title", "related"))
+    assert_no_match(/secret|Acme \(/i, saved.dig("content", 0, "text"))
+    assert_no_match(/secret/i, saved.dig("structuredContent", "reason"))
+  end
+
+  test "a write-only token's forget doesn't search the account for other mentions" do
+    body = "---\ntitle: Plans\nkind: note\n---\nThe launch is in May.\n"
+    @account.memories.create!(creator: @membership, body:)
+    @account.memories.create!(creator: @membership, body: body.sub("Plans", "Other plans"))
+
+    forgot = call_tool(@account, connector_token(@membership, scopes: "memory:write"), "memories_forget",
+      { slug: "plans", fact: "The launch is in May." })["result"]
+
+    assert_equal "forgotten", forgot.dig("structuredContent", "status")
+    assert_empty forgot.dig("structuredContent", "still_mentioned_on")
+    assert_no_match(/other-plans/, forgot.dig("content", 0, "text"))
+  end
+
+  test "memories_save refuses an oversized target or source before any model call" do
+    assert_no_difference -> { Memory::Change.count } do
+      result = call_tool(@account, @token, "memories_save",
+        { markdown: "Jane is CTO at Acme.", target_slug: "a" * 10_000 })["result"]
+
+      assert result["isError"]
+    end
+  end
+
+  test "a token in a save's source link is rejected like one in the text" do
+    result = call_tool(@account, @token, "memories_save", {
+      markdown: "Jane is CTO at Acme.", source_url: "https://example.com/?key=sk-live-#{"a" * 32}"
+    })["result"]
+
+    assert_equal "rejected", result.dig("structuredContent", "status")
+    assert_match(/\Asecret: /, result.dig("structuredContent", "reason"))
+    assert_nil Memory::Change.last.source_url
+  end
+
   test "search and fetch take ChatGPT's search and fetch shapes, with a next step in each" do
     found = call_tool(@account, @token, "search", { query: "Acme" })["result"]
     first = found.dig("structuredContent", "results", 0)

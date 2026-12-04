@@ -31,7 +31,8 @@ class ApplicationTool < MCP::Tool
       ) do
         server_context.require_scopes!(required_scope)
         answer(memberships:, url_options: server_context[:url_options], arguments:,
-          assistant: server_context[:assistant]
+          assistant: server_context[:assistant],
+          readable: server_context.auth_info.scope?(Rails.configuration.x.oauth_scopes.fetch(:read))
         )
       end
     end
@@ -39,8 +40,9 @@ class ApplicationTool < MCP::Tool
     # The tool's answer for the memberships a connection reaches, without MCP's scope check or
     # recording. Only the schema's declared arguments reach `respond`, so a caller can't set the
     # memberships, URL options, origin or assistant. Calls without an assistant aren't counted in
-    # analytics.
-    def answer(memberships:, url_options:, arguments:, origin: :mcp, assistant: nil)
+    # analytics. A write tool shows page contents (titles, other pages, the writer's reasons) only
+    # when the caller may also read.
+    def answer(memberships:, url_options:, arguments:, origin: :mcp, assistant: nil, readable: true)
       arguments = declared(arguments)
       account = arguments.delete(:account)
       reached = within(memberships, account)
@@ -50,7 +52,7 @@ class ApplicationTool < MCP::Tool
           "Use one of: #{account_names(memberships)}."
               )
       else
-        respond(**arguments, memberships: reached, url_options:, origin:, assistant:)
+        respond(**arguments, memberships: reached, url_options:, origin:, assistant:, readable:)
       end
     end
 

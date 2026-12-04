@@ -40,7 +40,7 @@ class Memories::ForgetTool < ApplicationTool
 
   class << self
     private
-    def respond(memberships:, url_options:, origin:, slug:, fact: nil, **)
+    def respond(memberships:, url_options:, origin:, readable:, slug:, fact: nil, **)
       memories = Memory.where(account_id: memberships.map(&:account_id), slug: slug).to_a
       if memories.empty?
         return refuse("No page has the slug #{slug.inspect}. Nothing was forgotten.")
@@ -54,7 +54,7 @@ class Memories::ForgetTool < ApplicationTool
       if fact.to_s.strip.empty?
         forget_page(memory, membership, origin)
       else
-        forget_fact(memory, membership, origin, fact.strip)
+        forget_fact(memory, membership, origin, fact.strip, readable:)
       end
     end
 
@@ -65,7 +65,7 @@ class Memories::ForgetTool < ApplicationTool
       )
     end
 
-    def forget_fact(memory, membership, origin, fact)
+    def forget_fact(memory, membership, origin, fact, readable:)
       if fact.length < Memory::FORGET_TEXT_MINIMUM
         refuse("Nothing was forgotten: give at least #{Memory::FORGET_TEXT_MINIMUM} characters.")
       elsif memory.title_contains?(fact)
@@ -78,8 +78,7 @@ class Memories::ForgetTool < ApplicationTool
               )
       else
         memory.forget_text(fact, by: membership, origin:)
-        others = memory.account.memories.containing(fact).where.not(id: memory.id).active
-          .order(:slug).limit(MENTION_LIMIT).pluck(:slug)
+        others = readable ? still_mentioned_on(memory, fact) : []
         reply([
           "Forgot it on #{memory.slug}, including the page's history.",
           ("Still mentioned on: #{others.join(", ")}." if others.any?)
@@ -87,6 +86,12 @@ class Memories::ForgetTool < ApplicationTool
           { status: "forgotten", slug: memory.slug, still_mentioned_on: others }
         )
       end
+    end
+
+    # A search over the account's pages, so only for a caller that may read them.
+    def still_mentioned_on(memory, fact)
+      memory.account.memories.containing(fact).where.not(id: memory.id).active
+        .order(:slug).limit(MENTION_LIMIT).pluck(:slug)
     end
   end
 end

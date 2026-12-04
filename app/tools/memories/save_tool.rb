@@ -32,9 +32,14 @@ class Memories::SaveTool < ApplicationTool
       },
       target_slug: {
         type: "string",
+        maxLength: Memory::Change::TARGET_SLUG_LIMIT,
         description: "The page these facts belong to, when you know it"
       },
-      source_url: { type: "string", description: "Where the facts came from (http or https URL)" },
+      source_url: {
+        type: "string",
+        maxLength: Memory::Change::SOURCE_URL_LIMIT,
+        description: "Where the facts came from (http or https URL)"
+      },
       account: {
         type: "string",
         description: "The account to save to, by name or id; required when you can use several"
@@ -62,7 +67,8 @@ class Memories::SaveTool < ApplicationTool
 
   class << self
     private
-    def respond(memberships:, origin:, assistant:, markdown:, target_slug: nil, source_url: nil, **)
+    def respond(memberships:, origin:, assistant:, readable:, markdown:, target_slug: nil, source_url: nil,
+      **)
       if memberships.many?
         return refuse("Nothing was saved. Name the account these facts belong to in `account`: " \
           "#{memberships.map { it.account.assistant_label }.join("; ")}."
@@ -80,7 +86,7 @@ class Memories::SaveTool < ApplicationTool
         markdown: markdown, target_slug: target_slug.presence, source_url: source_url.presence
       )
       count_usage([ membership ], assistant, saves: 1)
-      outcome(change.reload)
+      readable ? outcome(change.reload) : write_only_outcome(change.reload)
     rescue ActiveRecord::RecordInvalid => error
       refuse("Rejected before any check ran: #{error.record.errors.full_messages.to_sentence}")
     end
@@ -90,6 +96,27 @@ class Memories::SaveTool < ApplicationTool
       linked = memory.links.resolved.includes(:target).map(&:target)
       (change.considered_pages + linked).select(&:active?).without(memory).map(&:slug).uniq
         .first(RELATED_LIMIT)
+    end
+
+    # For a token that can't read: where the save went, without titles, other pages or the
+    # writer's reasons, which describe pages the token may not see.
+    def write_only_outcome(change)
+      case change.status
+      when "applied"
+        reason = "Saved"
+        hint = "Saved to #{change.memory.slug}."
+        reply("Applied: #{change.kind} #{change.memory.slug}.\n#{hint}",
+          { status: "applied", change: change.kind, slug: change.memory.slug, reason:, hint: }
+        )
+      when "rejected"
+        reason = change.rejection_rule.humanize
+        hint = "Nothing was saved. #{REJECTION_HINTS.fetch(change.rejection_rule, "")}".strip
+        MCP::Tool::Response.new([ { type: "text", text: "Rejected: #{reason}\n#{hint}" } ],
+          structured_content: { status: "rejected", reason:, hint: }, error: true
+        )
+      else
+        outcome(change)
+      end
     end
 
     def outcome(change)

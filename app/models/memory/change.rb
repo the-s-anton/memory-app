@@ -18,6 +18,9 @@ class Memory::Change < ApplicationRecord
   DECISIONS = [ *KINDS.values_at(:create, :append, :edit), "reject" ].freeze
   # Starting value, to tune on real data: a less certain decision is rejected.
   MINIMUM_CONFIDENCE = 0.5
+  # Both go whole into the writer's prompt and the change record.
+  TARGET_SLUG_LIMIT = 200
+  SOURCE_URL_LIMIT = 2048
   # MCP callers wait at most this long; the rest finishes in Memories::ChangeJob.
   INLINE_BUDGET = 20.seconds
   JOB_BUDGET = 2.minutes
@@ -45,7 +48,8 @@ class Memory::Change < ApplicationRecord
   validates :markdown, presence: true
   validates :kind, presence: true, if: :pre_decided?
   validates :rejection_rule, presence: true, if: :rejected?
-  validates :source_url, format: { with: WEB_LINK }, allow_nil: true
+  validates :source_url, format: { with: WEB_LINK }, length: { maximum: SOURCE_URL_LIMIT }, allow_nil: true
+  validates :target_slug, length: { maximum: TARGET_SLUG_LIMIT }
 
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
 
@@ -72,7 +76,7 @@ class Memory::Change < ApplicationRecord
     return unless pending?
 
     if (violation = rule_violation)
-      self.markdown = self.class.without_secrets(markdown) if violation.rule == "secret"
+      forget_secrets if violation.rule == "secret"
       reject(violation.rule, violation.message)
     else
       write(decide(budget))
@@ -95,6 +99,13 @@ class Memory::Change < ApplicationRecord
   end
 
   private
+  # A rejected secret isn't kept, wherever in the submission it was.
+  def forget_secrets
+    self.markdown = self.class.without_secrets(markdown)
+    self.target_slug = self.class.without_secrets(target_slug) if target_slug
+    self.source_url = nil if source_url && self.class.secret_violation(source_url)
+  end
+
   # Applied or rejected by this save; a change settles once.
   def settled?
     saved_change_to_status? && !pending?
@@ -106,7 +117,8 @@ class Memory::Change < ApplicationRecord
     if pre_decided?
       self.class.violation_in(markdown)
     else
-      self.class.submission_violation_in(markdown)
+      self.class.submission_violation_in(markdown) ||
+        self.class.secret_violation([ target_slug, source_url ].compact.join("\n"))
     end
   end
 
