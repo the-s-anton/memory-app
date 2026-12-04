@@ -12,6 +12,9 @@ module MemoryApp
     config.load_defaults 8.1
     # Error pages in the app's design (ErrorsController); public/*.html are the fallback.
     config.exceptions_app = routes
+    # No feature takes uploads yet, so Active Storage's unauthenticated direct-upload and blob
+    # endpoints stay unrouted; turn this on with the first upload feature.
+    config.active_storage.draw_routes = false
 
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.

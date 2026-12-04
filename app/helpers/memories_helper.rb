@@ -27,7 +27,7 @@ module MemoriesHelper
       link ? "[#{$1}](#{account_memory_path(memory.account_id, link.target)})" : reference
     end
 
-    format_page_sections(sanitize(Commonmarker.to_html(markdown)))
+    format_page_sections(markdown_html(markdown))
   end
 
   # The writer's page conventions as formatted parts (app/prompts/memory_writer_agent): a fact's
@@ -214,7 +214,7 @@ module MemoriesHelper
 
   def history_block(change, lines)
     markdown = readable_references(lines.join("\n"))
-    html = format_page_sections(sanitize(Commonmarker.to_html(markdown)), hide_empty: false)
+    html = format_page_sections(markdown_html(markdown), hide_empty: false)
     { change: change.to_s, html: html }
   end
 

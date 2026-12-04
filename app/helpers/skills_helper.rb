@@ -23,7 +23,7 @@ module SkillsHelper
 
   def skill_page_props(skill)
     skill_item_props(skill).merge(
-      content_html: skill_content_html(skill.body),
+      content_html: markdown_html(skill.body),
       creator: skill.creator&.user&.email_address,
       updated_at: skill.updated_at.iso8601,
       updated_ago: time_ago(skill.updated_at),
@@ -54,11 +54,6 @@ module SkillsHelper
         props
       end
     }
-  end
-
-  # Raw HTML in a skill is dropped by Commonmarker and the output is sanitized again.
-  def skill_content_html(markdown)
-    sanitize(Commonmarker.to_html(markdown))
   end
 
   private

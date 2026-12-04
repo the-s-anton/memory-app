@@ -1,6 +1,8 @@
 require "test_helper"
 
 class MemoriesHelperTest < ActionView::TestCase
+  include ApplicationHelper
+
   test "facts, sources and timeline render as formatted parts; empty sections hide" do
     memory = accounts(:ada_personal).memories.build(body: <<~MARKDOWN)
       ---
