@@ -59,6 +59,19 @@ class Memory::ForgettableTest < ActiveSupport::TestCase
     assert_includes @memory.versions.last.body, "She likes chess."
   end
 
+  test "a forgotten fact's source link goes with it, and other changes keep theirs" do
+    moved = @account.memory_changes.create!(origin: :mcp, submitted_by: @membership, memory: @memory,
+      status: :applied, kind: :append, markdown: "Jane moved to 12 Elm Street.",
+      source_url: "https://example.com/jane-moved")
+    joined = @account.memory_changes.create!(origin: :mcp, submitted_by: @membership, memory: @memory,
+      status: :applied, kind: :append, markdown: "Jane joined Acme.", source_url: "https://example.com/acme")
+
+    @memory.forget_text("Elm Street", by: @membership, origin: :mcp)
+
+    assert_nil moved.reload.source_url
+    assert_equal "https://example.com/acme", joined.reload.source_url
+  end
+
   test "forgetting leaves a record that says what was done but not what was forgotten" do
     change = @memory.forget_text("Elm Street", by: @membership, origin: :mcp)
 

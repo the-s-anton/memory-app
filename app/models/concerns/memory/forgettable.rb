@@ -101,8 +101,11 @@ module Memory::Forgettable
     account.memory_changes.where(memory: [ *pages, nil ])
       .where("markdown ILIKE :pattern OR decision_reason ILIKE :pattern", pattern:)
       .find_each do |change|
+      held = change.markdown.match?(/#{Regexp.escape(text)}/i)
       change.update_columns(
         markdown: self.class.without_text(change.markdown, text).presence || FORGOTTEN,
+        # The submission's link is where the fact came from, shown under Sources and exported.
+        source_url: (held ? nil : change.source_url),
         decision_reason: change.decision_reason && self.class.without_text(change.decision_reason,
           text
         )
