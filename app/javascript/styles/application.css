@@ -168,7 +168,7 @@
   color: var(--ink);
 }
 
-/* The night scenes on the home page (galaxy, library) stay dark in either theme. */
+/* The home page is a night library: it stays dark in either theme. */
 @utility night-surface {
   --paper: oklch(0.165 0.012 268);
   --ink: oklch(0.93 0.01 88);

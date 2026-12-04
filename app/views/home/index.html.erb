@@ -45,10 +45,9 @@
   [ "Can I take my data with me?", "Yes. Download all of it as Markdown from Settings whenever you like." ]
 ] %>
 
-<section class="<%= class_names("relative isolate flex min-h-svh flex-col overflow-hidden", "night-surface bg-paper text-ink" => @scene != HomeController::SCENES.first) %>"
+<section class="relative isolate flex min-h-svh flex-col overflow-hidden"
   aria-labelledby="hero-title"
   data-controller="pixel-scene"
-  data-pixel-scene-scene-value="<%= @scene %>"
   data-action="pointermove->pixel-scene#track pointerleave->pixel-scene#leave pointerdown->pixel-scene#drop">
   <canvas data-pixel-scene-target="canvas" aria-hidden="true" class="absolute inset-0 -z-10 size-full"></canvas>
 

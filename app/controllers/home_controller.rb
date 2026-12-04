@@ -1,7 +1,4 @@
 class HomeController < ApplicationController
-  # The hero's scenes; the first is the default and ?scene= previews another.
-  SCENES = %w[valley galaxy library].freeze
-
   allow_unauthenticated_access
 
   def index
@@ -10,7 +7,6 @@ class HomeController < ApplicationController
     elsif !site_request?
       redirect_to new_session_path
     else
-      @scene = params[:scene].presence_in(SCENES) || SCENES.first
       render layout: "site"
     end
   end

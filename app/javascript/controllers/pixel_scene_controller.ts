@@ -1,45 +1,28 @@
 import { Controller } from "@hotwired/stimulus";
 import { boltTip, type CritterPose, drawCritter } from "@/lib/critter";
 
-// The home page's hero: a scene drawn in text glyphs where loose notes drift down and a pixel
-// critter hops over to zap each one into a growing stack of pages. Taps drop new notes. Three
-// scenes share the ground, the notes and the critter: a valley (cliffs, hills and a low sun), a
-// galaxy (a spiral of glyphs over a range of glyph mountains, with twinkling stars) and a library
-// (shelves of glyph books around a tall arched window onto the stars). The scene is drawn once
-// into a buffer; each frame repaints only what moves. With reduced motion it draws one still frame.
+// The home page's hero: a night library drawn in text glyphs (shelves of books around a tall
+// arched window onto the moon and twinkling stars) where loose notes drift down and a pixel
+// critter hops over to zap each one into a growing stack of pages. Taps drop new notes. The scene
+// is drawn once into a buffer; each frame repaints only what moves. With reduced motion it draws
+// one still frame.
 
 const Zone = {
   empty: 0,
-  near: 1,
-  canopy: 2,
-  far: 3,
-  ground: 4,
-  under: 5,
-  sun: 6,
-  trunk: 7,
-  grass: 8,
-  farEdge: 9,
-  nearEdge: 10,
-  hatch: 11,
-  block: 12,
-  sparse: 13,
-  arm: 14,
-  core: 15,
-  dust: 16,
-  book: 17,
-  shelf: 18,
-  frame: 19,
-  floor: 20,
-  lamp: 21,
+  ground: 1,
+  moon: 2,
+  dust: 3,
+  book: 4,
+  shelf: 5,
+  frame: 6,
+  floor: 7,
+  lamp: 8,
 } as const;
 type Zone = (typeof Zone)[keyof typeof Zone];
 
 type Mote = { x: number; y: number; vx: number; vy: number; glyph: string; alpha: number };
-type Bird = { x: number; y: number; speed: number; phase: number };
 type Note = { x: number; y: number; vy: number; word: string; state: "falling" | "resting" };
 type Star = { x: number; y: number; phase: number; speed: number; warm: boolean };
-type Meteor = { x: number; y: number; vx: number; vy: number; life: number };
-type Scene = "valley" | "galaxy" | "library";
 type Spark = { x: number; y: number; glyph: string; t: number; fromX: number; fromY: number };
 type Colors = {
   paper: string;
@@ -52,45 +35,17 @@ type Colors = {
 
 const GLYPHS: Record<Zone, readonly string[]> = {
   [Zone.empty]: ["·", "."],
-  [Zone.near]: ["\\", "\\", "/", "=", "\\", "~", "-", "\\"],
-  [Zone.canopy]: ["&", "%", "@", "#", "*", "8", "&", "@"],
-  [Zone.far]: [".", ":", "·", "'", ".", "-", ":"],
-  [Zone.ground]: ["█", "█", "▓", "#", "■", "█", "=", "▓"],
-  [Zone.under]: ["\\", "/", "|", "=", "'"],
-  [Zone.sun]: ["#", "@", "■"],
-  [Zone.trunk]: ["|", "║", "|"],
-  [Zone.grass]: [",", "'", '"', "`", ";", ","],
-  [Zone.farEdge]: ["^", "-", "_"],
-  [Zone.nearEdge]: ["/", "\\", "_"],
-  [Zone.hatch]: ["\\", "\\", "/", "\\", "=", "\\"],
-  [Zone.block]: ["#", "X", "■", "◆", "o", "#", "■", "x", "•"],
-  [Zone.sparse]: ["/", "|", "-", "=", ".", "/", "'"],
-  [Zone.arm]: ["/", "\\", "/", "\\", "^", "v"],
-  [Zone.core]: ["@", "#", "■", "*", "@"],
+  [Zone.ground]: ["▓", "#", "■", "=", "▒", "#", "▓"],
+  [Zone.moon]: ["█"],
   [Zone.dust]: [".", "·", ":", "'", "`"],
-  [Zone.book]: ["║", "|", "▌", "▐", "█", "▓", "▒", "I"],
+  [Zone.book]: ["║", "▌", "▐", "█", "▓", "▒", "│", "‖"],
   [Zone.shelf]: ["═", "═", "═", "▀"],
-  [Zone.frame]: ["│", "─", "+"],
-  [Zone.floor]: ["/", "\\", "|", "_", "."],
-  [Zone.lamp]: ["◆", "▼", "*"],
+  [Zone.frame]: ["│"],
+  [Zone.floor]: ["/", "\\", "|"],
+  [Zone.lamp]: ["◆"],
 };
 const STAR_GLYPHS = ["·", "+", "*", "✦"] as const;
-const BOOK_GLYPHS = ["║", "▌", "▐", "█", "▓", "▒", "│", "‖"] as const;
-const NIGHT_GROUND = ["▓", "#", "■", "=", "▒", "#", "▓"] as const;
-const SUN_RINGS = [
-  ["#", "@", "■", "#"],
-  ["*", "+", "=", "*"],
-  [":", "·", "-", "'"],
-] as const;
 const ALPHA: Partial<Record<Zone, number>> = {
-  [Zone.far]: 0.42,
-  [Zone.farEdge]: 0.6,
-  [Zone.near]: 0.82,
-  [Zone.under]: 0.55,
-  [Zone.grass]: 0.75,
-  [Zone.empty]: 0.4,
-  [Zone.sparse]: 0.7,
-  [Zone.arm]: 0.8,
   [Zone.dust]: 0.45,
   [Zone.floor]: 0.4,
   [Zone.frame]: 0.85,
@@ -147,9 +102,6 @@ function pick<T>(list: readonly T[], random: () => number): T {
 
 export default class extends Controller<HTMLElement> {
   static targets = ["canvas", "clearing", "count"];
-  static values = { scene: { type: String, default: "valley" } };
-
-  declare readonly sceneValue: Scene;
 
   declare readonly canvasTarget: HTMLCanvasElement;
   declare readonly clearingTargets: HTMLElement[];
@@ -172,11 +124,9 @@ export default class extends Controller<HTMLElement> {
   private pixel = 4;
   private clearings: DOMRect[] = [];
   private motes: Mote[] = [];
-  private birds: Bird[] = [];
   private notes: Note[] = [];
   private sparks: Spark[] = [];
   private stars: Star[] = [];
-  private meteors: Meteor[] = [];
   private clock = 0;
   private pages = 0;
   private critter = {
@@ -339,161 +289,27 @@ export default class extends Controller<HTMLElement> {
     return Math.min(keep, 1);
   }
 
-  // Rows of open sky between the hero text and the ground, which the hills and sun share.
-  private get skyRows(): number {
-    const textBottom = Math.max(0, ...this.clearings.map((rect) => rect.bottom));
-    return Math.max(this.groundRow - textBottom / this.cellHeight - 2, 8);
-  }
-
-  private farRidge(column: number): number {
-    const u = column / this.columns;
-    const shape = noise(u * 2.6, 3) * 0.65 + noise(u * 7, 7) * 0.35;
-    return this.groundRow - this.skyRows * (0.22 + 0.7 * shape ** 1.8);
-  }
-
-  private nearRidge(column: number): number {
-    const u = column / this.columns;
-    const shape = noise(u * 2.2 + 11, 5) * 0.75 + noise(u * 9, 2) * 0.25;
-    return this.groundRow - this.skyRows * (0.08 + 0.3 * shape);
-  }
-
-  // Trees: [centre column, canopy half-width in columns, canopy half-height in rows].
-  private get trees(): [number, number, number][] {
-    const scale = this.narrow ? 0.7 : 1;
-    return [
-      [Math.round(this.columns * (this.narrow ? 0.12 : 0.18)), 7 * scale, 4 * scale],
-      [Math.round(this.columns * (this.narrow ? 0.94 : 0.86)), 5 * scale, 3 * scale],
-    ];
-  }
-
   private zoneAt(column: number, row: number): Zone {
     const random = this.random();
     const ground = this.groundRow;
     const u = column / this.columns;
     const open = this.openness(column, row);
 
-    // The ground every scene shares: a dark band with ragged ends, and below it a hatched
-    // reflection (or, in the library, floorboards running to the window).
+    // A band of floor in front of the shelves, with ragged ends; floorboards below it.
     const edgeNoise = noise(row * 0.7, 3) * 0.05;
     if (row >= ground && row < ground + 4) {
       return u > 0.04 + edgeNoise && u < 0.96 - edgeNoise && random < 0.94
         ? Zone.ground
         : Zone.empty;
     }
-    if (row >= ground + 4) {
-      if (this.sceneValue === "library") return this.floorZone(column, row, random, open);
-      const depth = (row - ground - 4) / Math.max(this.rows - ground - 4, 1);
-      const half = 0.32 - depth * 0.12 + noise(row * 0.3, 9) * 0.04;
-      return Math.abs(u - 0.5) < half && random < (0.4 - depth * 0.34) * open
-        ? Zone.under
-        : Zone.empty;
-    }
-    if (this.sceneValue === "galaxy") return this.galaxyZone(column, row, random, open);
-    if (this.sceneValue === "library") return this.libraryZone(column, row, random, open);
-    return this.valleyZone(column, row, random, open);
+    if (row >= ground + 4) return this.floorZone(column, row, random, open);
+    return this.libraryZone(column, row, random, open);
   }
 
-  private valleyZone(column: number, row: number, random: number, open: number): Zone {
-    const ground = this.groundRow;
-    const u = column / this.columns;
-
-    // Trees stand on the ground in front of the hills.
-    for (const [center, halfWidth, halfHeight] of this.trees) {
-      const trunkTop = ground - Math.round(halfHeight * 1.2);
-      if (row >= trunkTop && row < ground && column === center) return Zone.trunk;
-      const canopyY = trunkTop - halfHeight * 0.6;
-      const dx = (column - center) / halfWidth;
-      const dy = (row - canopyY) / halfHeight;
-      const reach = dx * dx + dy * dy + (noise(column * 0.5, row * 0.5) - 0.5) * 0.5;
-      if (reach < 1) return random < (reach > 0.7 ? 0.6 : 0.92) * open ? Zone.canopy : Zone.empty;
-    }
-    if (row === ground - 1) return random < 0.35 * open ? Zone.grass : Zone.empty;
-
-    // Glyph cliffs frame both sides of a valley; the hills and the sun show through it.
-    const valley = (this.narrow ? 0.34 : 0.2) + noise(row * 0.06, u > 0.5 ? 1 : 5) * 0.08;
-    const outside = Math.abs(u - 0.5) - valley;
-    if (outside > 0) {
-      const depthIn = Math.min(outside / 0.05, 1);
-      const band = noise(column * 0.03 + (u > 0.5 ? 40 : 0), row * 0.022);
-      const zone = band < 0.45 ? Zone.hatch : band < 0.68 ? Zone.block : Zone.sparse;
-      const density = zone === Zone.block ? 0.92 : zone === Zone.hatch ? 0.86 : 0.42;
-      const fade = Math.min(1, 0.55 + (row / ground) * 0.8);
-      return random < density * depthIn * fade * open ? zone : Zone.empty;
-    }
-
-    // Near hills, then the far range, then the low sun behind them.
-    const near = this.nearRidge(column);
-    if (row >= Math.round(near)) {
-      if (row === Math.round(near)) return random < 0.9 * open ? Zone.nearEdge : Zone.empty;
-      const depth = Math.min((row - near) / 6, 1);
-      return random < (0.45 + depth * 0.4) * open ? Zone.near : Zone.empty;
-    }
-    const far = this.farRidge(column);
-    if (row >= Math.round(far)) {
-      if (row === Math.round(far)) return random < 0.9 * open ? Zone.farEdge : Zone.empty;
-      const fill = 0.12 + 0.5 * Math.exp(-(row - far) / 4);
-      return random < fill * open ? Zone.far : Zone.empty;
-    }
-    const ring = this.sunRing(column, row);
-    if (ring !== null) {
-      return random < ([0.95, 0.85, 0.55][ring] ?? 0) * open ? Zone.sun : Zone.empty;
-    }
-    return random < 0.004 * open ? Zone.far : Zone.empty;
-  }
-
-  // A spiral galaxy tilted across the sky, over a range of dense glyph mountains.
-  private galaxyZone(column: number, row: number, random: number, open: number): Zone {
-    const ground = this.groundRow;
-    const u = column / this.columns;
-
-    if (row === ground - 1) return random < 0.3 * open ? Zone.grass : Zone.empty;
-    const ridge = this.mountainRidge(column);
-    if (row >= Math.round(ridge)) {
-      const depth = Math.min((row - ridge) / 5, 1);
-      const zone = noise(column * 0.08, row * 0.15) < 0.6 ? Zone.block : Zone.near;
-      return random < (0.55 + depth * 0.4) * open ? zone : Zone.empty;
-    }
-
-    const arm = this.galaxyArm(column, row);
-    if (arm !== null) {
-      if (arm.radius < 0.09) return random < 0.95 * open ? Zone.core : Zone.empty;
-      if (arm.radius < 0.16) return random < 0.6 * open ? Zone.sun : Zone.empty;
-      const fade = 1 - arm.radius ** 3;
-      if (arm.strength > 0.5) {
-        return random < (0.6 + arm.strength * 0.4) * fade * open ? Zone.arm : Zone.empty;
-      }
-      return random < (0.1 + 0.3 * (1 - arm.radius)) * open ? Zone.dust : Zone.empty;
-    }
-    return random < (0.01 + (u < 0.15 || u > 0.85 ? 0.01 : 0)) * open ? Zone.dust : Zone.empty;
-  }
-
-  // Where a cell sits in the galaxy: its radius (0 at the core, 1 at the rim) and how close it
-  // lies to one of the two arms (1 on an arm); null outside the galaxy.
-  private galaxyArm(column: number, row: number): { radius: number; strength: number } | null {
-    const sky = this.skyRows * this.cellHeight;
-    const centerX = this.width * 0.5;
-    const centerY = this.groundY - sky * 0.5;
-    const radiusX = this.width * (this.narrow ? 0.8 : 0.5);
-    const radiusY = Math.min(this.groundY * 0.8, radiusX * 0.5);
-    const x = ((column + 0.5) * this.cellWidth - centerX) / radiusX;
-    const y = ((row + 0.5) * this.cellHeight - centerY) / radiusY;
-    const tilt = -0.22;
-    const tx = x * Math.cos(tilt) - y * Math.sin(tilt) * (radiusY / radiusX);
-    const ty = x * Math.sin(tilt) * (radiusX / radiusY) * 0.25 + y * Math.cos(tilt);
-    const radius = Math.hypot(tx, ty);
-    if (radius >= 1) return null;
-    const angle = Math.atan2(ty, tx);
-    const swirl = angle - 2.6 * Math.log(radius + 0.06);
-    const wave = (Math.cos(2 * swirl) + 1) / 2;
-    const strength = wave ** 2.2 * (0.75 + noise(column * 0.2, row * 0.3) * 0.5);
-    return { radius, strength };
-  }
-
-  private mountainRidge(column: number): number {
-    const u = column / this.columns;
-    const shape = noise(u * 5, 2) * 0.6 + noise(u * 13, 8) * 0.4;
-    const valley = 1 - Math.exp(-(((u - 0.5) / 0.22) ** 2)) * 0.55;
-    return this.groundRow - this.skyRows * (0.08 + 0.5 * shape ** 1.4 * valley);
+  // Rows between the hero text and the floor, which the window and lamps share.
+  private get skyRows(): number {
+    const textBottom = Math.max(0, ...this.clearings.map((rect) => rect.bottom));
+    return Math.max(this.groundRow - textBottom / this.cellHeight - 2, 8);
   }
 
   // Shelves of glyph books on both sides, around a tall arched window onto the stars.
@@ -531,7 +347,7 @@ export default class extends Controller<HTMLElement> {
     const pane = this.windowPane(column, row);
     if (pane === "frame") return open > 0.3 ? Zone.frame : Zone.empty;
     if (pane === "glass") {
-      if (this.inMoon(column, row)) return open > 0.3 ? Zone.core : Zone.empty;
+      if (this.inMoon(column, row)) return open > 0.3 ? Zone.moon : Zone.empty;
       return random < 0.04 * open ? Zone.dust : Zone.empty;
     }
     return Zone.empty;
@@ -612,19 +428,6 @@ export default class extends Controller<HTMLElement> {
     return random < 0.03 * open ? Zone.dust : Zone.empty;
   }
 
-  // Which ring of the sun a cell falls in (0 is the core), or null outside it.
-  private sunRing(column: number, row: number): 0 | 1 | 2 | null {
-    const sky = this.skyRows * this.cellHeight;
-    const centerX = this.width * (this.narrow ? 0.66 : 0.6);
-    const centerY = this.groundY - sky * 0.66;
-    const radius = Math.min(sky * 0.3, this.width * (this.narrow ? 0.15 : 0.07));
-    const x = (column + 0.5) * this.cellWidth;
-    const y = (row + 0.5) * this.cellHeight;
-    const distance = Math.hypot(x - centerX, y - centerY) / radius;
-    if (distance >= 1) return null;
-    return distance < 0.55 ? 0 : distance < 0.8 ? 1 : 2;
-  }
-
   private paintCell(column: number, row: number, zone: Zone, glyph?: string): void {
     const context = this.bufferContext;
     if (!context) return;
@@ -635,7 +438,7 @@ export default class extends Controller<HTMLElement> {
     if (zone === Zone.empty) return;
     const character = glyph ?? this.glyphFor(zone, column, row);
     context.globalAlpha = ALPHA[zone] ?? 1;
-    const warm = zone === Zone.sun || zone === Zone.core || zone === Zone.lamp;
+    const warm = zone === Zone.moon || zone === Zone.lamp;
     context.fillStyle = warm ? this.colors.spark : this.colors.ink;
     if (character === "█") {
       context.fillRect(x, y, this.cellWidth + 0.5, this.cellHeight + 0.5);
@@ -646,29 +449,16 @@ export default class extends Controller<HTMLElement> {
   }
 
   private glyphFor(zone: Zone, column: number, row: number): string {
-    if (zone === Zone.sun && this.sceneValue === "galaxy") return pick(SUN_RINGS[1], this.random);
-    if (zone === Zone.sun) return pick(SUN_RINGS[this.sunRing(column, row) ?? 2], this.random);
-    if (zone === Zone.core && this.sceneValue === "library")
-      return (column + row) % 5 === 0 ? "▓" : "█";
-    if (zone === Zone.hatch && (column + row) % 4 === 0) return "/";
-    if (zone === Zone.arm) return (column + row) % 2 === 0 ? "/" : "\\";
+    if (zone === Zone.moon) return hash(column, row * 3.7) < 0.14 ? "▓" : "█";
     if (zone === Zone.frame) return this.frameGlyph(column, row);
     if (zone === Zone.book) {
       const shelf = Math.floor((this.groundRow - 1 - row) / this.shelfGap);
-      return BOOK_GLYPHS[Math.floor(hash(Math.floor(column / 2) * 7.3, shelf * 2.1) * 8)] ?? "║";
+      const book = GLYPHS[Zone.book];
+      return book[Math.floor(hash(Math.floor(column / 2) * 7.3, shelf * 2.1) * book.length)] ?? "║";
     }
-    if (zone === Zone.ground && this.sceneValue !== "valley")
-      return pick(NIGHT_GROUND, this.random);
     if (zone === Zone.floor) {
       const x = (column + 0.5) * this.cellWidth - this.width / 2;
       return Math.abs(x) < this.cellWidth ? "|" : x < 0 ? "/" : "\\";
-    }
-    if (zone === Zone.farEdge || zone === Zone.nearEdge) {
-      const ridge = zone === Zone.farEdge ? this.farRidge.bind(this) : this.nearRidge.bind(this);
-      const slope = ridge(column + 1) - ridge(column - 1);
-      if (slope < -0.35) return "/";
-      if (slope > 0.35) return "\\";
-      return pick(zone === Zone.farEdge ? ["-", "^", "-", "~"] : ["-", "~", "-", "="], this.random);
     }
     return pick(GLYPHS[zone], this.random);
   }
@@ -701,9 +491,7 @@ export default class extends Controller<HTMLElement> {
 
   private seedScene(): void {
     const meadowTop = this.groundY - this.height * 0.22;
-    const valley = this.sceneValue === "valley";
-    const moteCount = valley ? (this.narrow ? 22 : 44) : this.narrow ? 8 : 16;
-    this.motes = Array.from({ length: moteCount }, () => ({
+    this.motes = Array.from({ length: this.narrow ? 8 : 16 }, () => ({
       x: this.random() * this.width,
       y: meadowTop + this.random() * (this.groundY - meadowTop),
       vx: (this.random() - 0.5) * 8,
@@ -711,14 +499,7 @@ export default class extends Controller<HTMLElement> {
       glyph: pick(MOTES, this.random),
       alpha: 0.3 + this.random() * 0.5,
     }));
-    this.birds = Array.from({ length: valley ? (this.narrow ? 2 : 3) : 0 }, (_, index) => ({
-      x: this.random() * this.width,
-      y: this.height * (0.12 + index * 0.06 + this.random() * 0.04),
-      speed: 14 + this.random() * 10,
-      phase: this.random() * Math.PI * 2,
-    }));
     this.stars = this.seedStars();
-    this.meteors = [];
     this.notes = [];
     this.sparks = [];
     this.pages = this.reducedMotion.matches ? 3 : 0;
@@ -741,18 +522,16 @@ export default class extends Controller<HTMLElement> {
     this.updateCount();
   }
 
-  // Twinkling stars: across the open sky in the galaxy, through the glass in the library.
+  // Twinkling stars, seen through the window's glass.
   private seedStars(): Star[] {
-    if (this.sceneValue === "valley") return [];
-    const count = this.sceneValue === "galaxy" ? (this.narrow ? 46 : 120) : this.narrow ? 14 : 22;
+    const count = this.narrow ? 14 : 22;
     const stars: Star[] = [];
     for (let attempt = 0; attempt < count * 12 && stars.length < count; attempt++) {
       const column = Math.floor(this.random() * this.columns);
       const row = Math.floor(this.random() * (this.groundRow - 2));
       const zone = this.zones[row * this.columns + column];
       if (this.openness(column, row) < 1 || zone !== Zone.empty) continue;
-      if (this.sceneValue === "library" && this.windowPane(column, row) !== "glass") continue;
-      if (this.sceneValue === "galaxy" && row >= this.mountainRidge(column) - 1) continue;
+      if (this.windowPane(column, row) !== "glass") continue;
       stars.push({
         x: column * this.cellWidth,
         y: row * this.cellHeight,
@@ -795,12 +574,6 @@ export default class extends Controller<HTMLElement> {
     this.clock += delta;
     this.flicker();
     this.updateMotes(delta);
-    this.updateMeteors(delta);
-    for (const bird of this.birds) {
-      bird.x += bird.speed * delta;
-      bird.phase += delta * 6;
-      if (bird.x > this.width + 20) bird.x = -20;
-    }
 
     this.sinceNote += delta;
     if (this.sinceNote > 4.5 && this.notes.length < 2) {
@@ -826,37 +599,13 @@ export default class extends Controller<HTMLElement> {
     });
   }
 
-  // Now and then a meteor streaks across the galaxy's sky.
-  private updateMeteors(delta: number): void {
-    if (this.sceneValue === "galaxy" && this.meteors.length === 0 && Math.random() < delta / 5) {
-      const fromLeft = Math.random() < 0.5;
-      this.meteors.push({
-        x: this.width * (fromLeft ? 0.05 + Math.random() * 0.3 : 0.65 + Math.random() * 0.3),
-        y: this.height * (0.04 + Math.random() * 0.2),
-        vx: (fromLeft ? 1 : -1) * (260 + Math.random() * 120),
-        vy: 90 + Math.random() * 60,
-        life: 0,
-      });
-    }
-    this.meteors = this.meteors.filter((meteor) => {
-      meteor.life += delta;
-      meteor.x += meteor.vx * delta;
-      meteor.y += meteor.vy * delta;
-      return meteor.life < 0.9;
-    });
-  }
-
-  // The landscape shimmers: grass sways and a few glyphs change each frame.
+  // Dust in the air and on the floor shimmers: a few glyphs change each frame.
   private flicker(): void {
     const swaps = Math.ceil((this.columns * this.rows) / 1000);
     for (let i = 0; i < swaps; i++) {
       const index = Math.floor(Math.random() * this.zones.length);
       const zone = this.zones[index] as Zone;
-      if (zone === Zone.empty || zone === Zone.ground || zone === Zone.trunk) continue;
-      if (zone === Zone.farEdge || zone === Zone.nearEdge) continue;
-      if (zone === Zone.frame || zone === Zone.shelf || zone === Zone.book || zone === Zone.lamp) {
-        continue;
-      }
+      if (zone !== Zone.dust && zone !== Zone.floor) continue;
       this.paintCell(index % this.columns, Math.floor(index / this.columns), zone);
     }
   }
@@ -973,8 +722,6 @@ export default class extends Controller<HTMLElement> {
     context.drawImage(this.buffer, 0, 0, this.width, this.height);
     this.renderPointerHole(context);
     this.renderStars(context);
-    this.renderMeteors(context);
-    this.renderBirds(context);
     this.renderMotes(context);
     this.renderNotes(context);
     this.renderStack(context);
@@ -1006,44 +753,6 @@ export default class extends Controller<HTMLElement> {
       context.fillStyle = star.warm ? this.colors.spark : this.colors.ink;
       context.globalAlpha = 0.35 + glow * 0.65;
       context.fillText(glyph, star.x, star.y);
-    }
-    context.globalAlpha = 1;
-  }
-
-  private renderMeteors(context: CanvasRenderingContext2D): void {
-    for (const meteor of this.meteors) {
-      const speed = Math.hypot(meteor.vx, meteor.vy);
-      for (let step = 0; step < 9; step++) {
-        const back = step * this.cellWidth * 1.4;
-        context.globalAlpha = (1 - step / 9) * (1 - meteor.life / 0.9);
-        context.fillStyle = step === 0 ? this.colors.spark : this.colors.ink;
-        context.fillText(
-          step === 0 ? "*" : step < 4 ? "=" : "-",
-          meteor.x - (meteor.vx / speed) * back,
-          meteor.y - (meteor.vy / speed) * back,
-        );
-      }
-    }
-    context.globalAlpha = 1;
-  }
-
-  private renderBirds(context: CanvasRenderingContext2D): void {
-    context.fillStyle = this.colors.ink;
-    context.globalAlpha = 0.7;
-    for (const bird of this.birds) {
-      const inText = this.clearings.some(
-        (rect) =>
-          bird.x > rect.left - 12 &&
-          bird.x < rect.right + 12 &&
-          bird.y > rect.top &&
-          bird.y < rect.bottom,
-      );
-      if (inText) continue;
-      context.fillText(
-        Math.sin(bird.phase) > 0 ? "v" : "-",
-        bird.x,
-        bird.y + Math.sin(bird.phase * 0.3) * 4,
-      );
     }
     context.globalAlpha = 1;
   }
