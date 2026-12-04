@@ -49,7 +49,10 @@ class User::EmailAddress < ApplicationRecord
       errors.add(:base, "Make another address primary before removing this one")
       false
     else
-      destroy!
+      transaction do
+        destroy!
+        user.sessions.where(email_address:).delete_all
+      end
       User::EmailAddressMailer.removed(user, email_address).deliver_later
     end
   end

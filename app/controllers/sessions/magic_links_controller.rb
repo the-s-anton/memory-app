@@ -15,8 +15,9 @@ class Sessions::MagicLinksController < ApplicationController
   end
 
   def create
+    email_address = MagicLink.active.find_by(token: params[:token])&.email_address
     if user = MagicLink.consume(params[:token])
-      start_new_session_for user, remember: params[:remember] != "0"
+      start_new_session_for user, email_address:, remember: params[:remember] != "0"
       redirect_to after_authentication_url
     else
       redirect_to new_session_path, alert: EXPIRED

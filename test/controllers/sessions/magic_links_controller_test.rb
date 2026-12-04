@@ -33,6 +33,7 @@ class Sessions::MagicLinksControllerTest < ActionDispatch::IntegrationTest
     assert cookies[:session_id]
     follow_redirect!
     assert_redirected_to account_root_path(accounts(:ada_personal))
+    assert_equal magic_links(:ada).email_address, users(:ada).sessions.order(:created_at).last.email_address
   end
 
   test "a used or expired link does not sign in" do

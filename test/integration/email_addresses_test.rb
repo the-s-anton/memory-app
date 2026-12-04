@@ -119,13 +119,38 @@ class EmailAddressesTest < ActionDispatch::IntegrationTest
 
   test "another address becomes primary, and a secondary one is removed" do
     work = @ada.email_addresses.create!(email_address: "ada@engines.example")
-    sign_in_as @ada
+    sign_in_as @ada, session: @ada.sessions.create!(email_address: @ada.email_address)
 
     post email_address_primacy_path(work)
     assert_equal "ada@engines.example", @ada.reload.email_address
 
     delete email_address_path(user_email_addresses(:ada))
     assert_equal [ "ada@engines.example" ], @ada.email_addresses.pluck(:email_address)
+  end
+
+  test "changing the primary address needs a fresh sign-in through the current primary one" do
+    work = @ada.email_addresses.create!(email_address: "ada@engines.example")
+
+    [ @ada.sessions.create!(email_address: "ada@engines.example"),
+      @ada.sessions.create!(email_address: @ada.email_address, created_at: 2.hours.ago),
+      @ada.sessions.create! ].each do |session|
+      sign_in_as @ada, session: session
+      post email_address_primacy_path(work)
+
+      assert_equal "ada@example.com", @ada.reload.email_address
+      assert_equal "To change where emails go, sign in again with ada@example.com first.", flash[:alert]
+    end
+  end
+
+  test "removing an address ends the sessions signed in through it" do
+    work = @ada.email_addresses.create!(email_address: "ada@engines.example")
+    through_work = @ada.sessions.create!(email_address: "ada@engines.example")
+    sign_in_as @ada, session: @ada.sessions.create!(email_address: @ada.email_address)
+
+    delete email_address_path(work)
+
+    assert_not Session.exists?(through_work.id)
+    assert Session.exists?(Current.session.id)
   end
 
   test "the primary address can't be removed, and nobody else's at all" do

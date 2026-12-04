@@ -1,12 +1,15 @@
 # One signed-in browser. It ends after IDLE_TIMEOUT without use (BROWSER_IDLE_TIMEOUT when the
 # person didn't ask to stay signed in), and at ABSOLUTE_TIMEOUT whatever its use, so a stolen
-# cookie stops working and a new magic link proves the address again.
+# cookie stops working and a new magic link proves the address again. It remembers the address
+# whose link started it, so removing that address ends it.
 class Session < ApplicationRecord
   IDLE_TIMEOUT = 30.days
   BROWSER_IDLE_TIMEOUT = 12.hours
   ABSOLUTE_TIMEOUT = 90.days
   # Activity is recorded at most this often, so ordinary page views don't write.
   ACTIVITY_PRECISION = 1.hour
+  # How recent a sign-in must be to prove its address for a change of the primary address.
+  PROOF_LIFETIME = 1.hour
 
   belongs_to :user
 
@@ -21,6 +24,12 @@ class Session < ApplicationRecord
 
   def expired?
     created_at < ABSOLUTE_TIMEOUT.ago || last_active_at < idle_timeout.ago
+  end
+
+  # Signed in recently through this address's emailed link: a cookie alone, or a sign-in
+  # through an address added later, doesn't prove the person still holds it.
+  def proves?(email_address)
+    self.email_address == email_address && created_at > PROOF_LIFETIME.ago
   end
 
   def record_activity

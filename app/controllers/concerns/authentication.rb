@@ -47,9 +47,9 @@ module Authentication
   end
 
   # remember: stay signed in on this device (a lasting cookie), or until the browser closes.
-  def start_new_session_for(user, remember: true)
+  def start_new_session_for(user, email_address:, remember: true)
     user.sessions.create!(user_agent: request.user_agent, ip_address: request.remote_ip,
-      remember:
+      email_address:, remember:
     ).tap do |session|
       Current.session = session
       cookie = { value: session.id, httponly: true, same_site: :lax }
