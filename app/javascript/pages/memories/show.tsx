@@ -27,7 +27,7 @@ interface MemoryPage extends MemoryItem {
   links: { relation: string; memory: MemoryLinkProps }[];
   unresolved_links: { relation: string; slug: string }[];
   backlinks: { relation: string; memory: MemoryLinkProps }[];
-  sources: { url: string; host: string; icon_path: string }[];
+  sources: { url: string; host: string; path: string | null; icon_path: string }[];
 }
 
 interface Props extends SharedProps {
@@ -137,7 +137,7 @@ export default function MemoryShow() {
                         />
                         <span className="shrink-0 font-medium">{source.host}</span>
                         <span className="truncate text-muted-foreground">
-                          {new URL(source.url).pathname.replace(/^\/$/, "")}
+                          {source.path && `/${source.path}`}
                         </span>
                         <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" />
                       </a>

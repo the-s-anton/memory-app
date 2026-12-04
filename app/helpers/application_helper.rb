@@ -12,6 +12,15 @@ module ApplicationHelper
     "#{time_ago_in_words(time)} ago"
   end
 
+  # A stored link as host and path, without the protocol, for its link text; nil when it doesn't
+  # parse. Labels are made here because the browser's URL parser throws on links Ruby accepts.
+  def link_label(url)
+    uri = URI(url)
+    "#{uri.host}#{uri.path}" if uri.host
+  rescue URI::InvalidURIError
+    nil
+  end
+
   # A pagy page as Previous/Next links for the design system's Pagination.
   def pagination_props(pagy)
     {

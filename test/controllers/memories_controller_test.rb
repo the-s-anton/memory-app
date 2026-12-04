@@ -54,6 +54,7 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
       {
         "url" => "https://example.com/acme",
         "host" => "example.com",
+        "path" => "acme",
         "icon_path" => site_icon_path("example.com")
       }
     ], inertia.props[:memory][:sources]

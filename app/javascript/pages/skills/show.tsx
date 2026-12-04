@@ -67,7 +67,7 @@ export default function SkillShow() {
                   rel="noreferrer"
                   className="break-all text-foreground underline underline-offset-4 hover:text-foreground/80"
                 >
-                  {sourceLabel(skill.source_url)}
+                  {skill.source_label}
                 </a>
                 {skill.license && <> · {skill.license}</>}
               </>
@@ -94,12 +94,6 @@ export default function SkillShow() {
       </PageBody>
     </AppLayout>
   );
-}
-
-// A source link as its host and path, without the protocol.
-function sourceLabel(url: string): string {
-  const { host, pathname } = new URL(url);
-  return host + pathname;
 }
 
 function RemoveDialog({

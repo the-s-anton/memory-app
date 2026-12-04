@@ -78,6 +78,7 @@ export interface Change {
   reason: string | null;
   submitted: string | null;
   source_url: string | null;
+  source_host: string | null;
   version_path: string | null;
 }
 
@@ -149,6 +150,7 @@ export interface SkillPage extends SkillItem {
   updated_at: string;
   updated_ago: string;
   source_url: string | null;
+  source_label: string | null;
   license: string | null;
   download_path: string;
   destroy_path: string;

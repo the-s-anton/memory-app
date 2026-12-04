@@ -101,7 +101,7 @@ export function ChangeItem({ change }: { change: Change }) {
               See what changed
             </Link>
           )}
-          {change.source_url && (
+          {change.source_url && change.source_host && (
             <a
               href={change.source_url}
               target="_blank"
@@ -109,7 +109,7 @@ export function ChangeItem({ change }: { change: Change }) {
               className="inline-flex min-w-0 items-center gap-1 hover:text-foreground"
             >
               <ExternalLink className="size-3.5 shrink-0" />
-              <span className="truncate">{new URL(change.source_url).host}</span>
+              <span className="truncate">{change.source_host}</span>
             </a>
           )}
         </div>

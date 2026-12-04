@@ -94,7 +94,7 @@ module MemoriesHelper
       # Changes stored before sources were checked strictly may hold one URI can't parse.
       sources: sources.filter_map do |url|
         host = link_host(url) or next
-        { url:, host:, icon_path: site_icon_path(host) }
+        { url:, host:, path: URI(url).path.delete_prefix("/").presence, icon_path: site_icon_path(host) }
       end
     )
   end
@@ -194,6 +194,8 @@ module MemoriesHelper
       reason: readable_references(change_reason(change)),
       submitted: (change.markdown.squish.truncate(160) if change.rejected? && change.memory.nil?),
       source_url: change.source_url,
+      # Parsed here: the browser's URL parser throws on links Ruby's accepts (a port past 65535).
+      source_host: (link_host(change.source_url) if change.source_url),
       version_path: (if change.version
                        account_memory_path(change.account_id, change.memory,
                          version: change.version.id

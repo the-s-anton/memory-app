@@ -28,6 +28,7 @@ module SkillsHelper
       updated_at: skill.updated_at.iso8601,
       updated_ago: time_ago(skill.updated_at),
       source_url: skill.source_url,
+      source_label: (link_label(skill.source_url) if skill.source_url),
       license: skill.license,
       download_path: account_skill_path(skill.account_id, skill, format: :md),
       destroy_path: account_skill_path(skill.account_id, skill)
