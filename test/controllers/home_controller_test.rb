@@ -47,10 +47,32 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
   test "with a separate site, other paths on the site move to the app" do
     with_site_host("site.test") do
       host! "site.test"
-      get "/privacy?lang=en"
+      get "/accounts?lang=en"
 
       assert_response :moved_permanently
-      assert_redirected_to privacy_policy_url(app_url_options.merge(lang: "en"))
+      assert_redirected_to url_on(app_url_options[:host], "/accounts?lang=en")
+    end
+  end
+
+  test "with a separate site, the legal pages live on it in the site's layout" do
+    with_site_host("site.test") do
+      host! "site.test"
+
+      [ privacy_policy_path, terms_of_service_path ].each do |path|
+        get path
+        assert_response :success
+        assert_select "body.night-surface header a[href=?]", site_root_path(anchor: "how")
+        assert_select "footer a[href=?]", path
+      end
+    end
+  end
+
+  test "with a separate site, the app host sends the legal pages to it" do
+    with_site_host("site.test") do
+      get privacy_policy_path(lang: "en")
+
+      assert_response :moved_permanently
+      assert_redirected_to url_on("site.test", "/privacy?lang=en")
     end
   end
 
@@ -66,6 +88,10 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
   private
   def app_url_options
     Rails.configuration.action_mailer.default_url_options
+  end
+
+  def url_on(host, path)
+    ActionDispatch::Http::URL.url_for(**app_url_options, host: host, path: path)
   end
 
   def with_site_host(host)

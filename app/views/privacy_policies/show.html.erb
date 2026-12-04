@@ -1,29 +1,34 @@
 <% content_for :title, "Privacy" %>
+<% content_for :description, "What #{Rails.configuration.x.product_name} stores, who can see it, and which companies process it." %>
 
-<article class="w-full max-w-2xl space-y-8 py-12 text-foreground">
+<%= render "site/header" %>
+
+<main class="mx-auto w-full max-w-2xl px-4 pt-12 pb-20 sm:px-6 sm:pt-20">
+<article class="space-y-10 text-ink-muted">
   <header>
-    <h1 class="text-3xl font-semibold tracking-tight text-foreground">Privacy</h1>
-    <p class="mt-2"><%= Rails.configuration.x.product_name %> keeps shared Markdown memory for people and teams. This page lists what it stores and which companies process it on our behalf.</p>
+    <p class="<%= ComponentsHelper::SITE_EYEBROW_CLASSES %>">Legal</p>
+    <h1 class="mt-3 text-4xl font-semibold tracking-tight text-balance text-ink sm:text-5xl">Privacy</h1>
+    <p class="mt-4 text-lg text-balance"><%= Rails.configuration.x.product_name %> keeps shared Markdown memory for people and teams. This page lists what it stores and which companies process it on our behalf.</p>
   </header>
 
   <section aria-labelledby="stored-heading">
-    <h2 id="stored-heading" class="text-lg font-semibold text-foreground">What is stored</h2>
+    <h2 id="stored-heading" class="text-xl font-semibold tracking-tight text-ink">What is stored</h2>
     <ul id="stored" class="mt-3 list-disc space-y-2 pl-5">
-      <li><strong class="font-medium text-foreground">Your sign-in.</strong> Your email address; one-time sign-in links until they are used or expire after <%= distance_of_time_in_words(MagicLink::EXPIRES_IN) %>; and, for each signed-in browser, its IP address and browser name until you sign out or the sign-in expires (after <%= distance_of_time_in_words(Session::IDLE_TIMEOUT) %> unused, and at most <%= distance_of_time_in_words(Session::ABSOLUTE_TIMEOUT) %>).</li>
-      <li><strong class="font-medium text-foreground">Accounts and members.</strong> The accounts you create or join, your role in each, and invitations: the invited email address and who sent it.</li>
-      <li><strong class="font-medium text-foreground">Pages.</strong> Every page's Markdown, the full history of earlier versions, the links between pages, and numeric embeddings of each page's passages, used for search by meaning.</li>
-      <li><strong class="font-medium text-foreground">Changes.</strong> Every change submitted from the web or a connected assistant: what was submitted, who submitted it, its source, and why it was applied or rejected.</li>
-      <li><strong class="font-medium text-foreground">Connected assistants.</strong> Each assistant you connect (such as Claude or ChatGPT), hashed access tokens, and a log of each tool call: which tool, when, how long it took and its arguments, without the results.</li>
+      <li><strong class="font-medium text-ink">Your sign-in.</strong> Your email address; one-time sign-in links until they are used or expire after <%= distance_of_time_in_words(MagicLink::EXPIRES_IN) %>; and, for each signed-in browser, its IP address and browser name until you sign out or the sign-in expires (after <%= distance_of_time_in_words(Session::IDLE_TIMEOUT) %> unused, and at most <%= distance_of_time_in_words(Session::ABSOLUTE_TIMEOUT) %>).</li>
+      <li><strong class="font-medium text-ink">Accounts and members.</strong> The accounts you create or join, your role in each, and invitations: the invited email address and who sent it.</li>
+      <li><strong class="font-medium text-ink">Pages.</strong> Every page's Markdown, the full history of earlier versions, the links between pages, and numeric embeddings of each page's passages, used for search by meaning.</li>
+      <li><strong class="font-medium text-ink">Changes.</strong> Every change submitted from the web or a connected assistant: what was submitted, who submitted it, its source, and why it was applied or rejected.</li>
+      <li><strong class="font-medium text-ink">Connected assistants.</strong> Each assistant you connect (such as Claude or ChatGPT), hashed access tokens, and a log of each tool call: which tool, when, how long it took and its arguments, without the results.</li>
     </ul>
     <p class="mt-3">An account's memory is visible only to that account's members. Your personal account is visible only to you. We don't sell your data or use it to train models.</p>
   </section>
 
   <section aria-labelledby="subprocessors-heading">
-    <h2 id="subprocessors-heading" class="text-lg font-semibold text-foreground">Subprocessors</h2>
+    <h2 id="subprocessors-heading" class="text-xl font-semibold tracking-tight text-ink">Subprocessors</h2>
     <ul id="subprocessors" class="mt-3 space-y-3">
       <% Rails.configuration.x.subprocessors.each do |subprocessor| %>
         <li>
-          <%= link_to subprocessor.fetch(:name), subprocessor.fetch(:url), class: ComponentsHelper::LINK_CLASSES %>
+          <%= link_to subprocessor.fetch(:name), subprocessor.fetch(:url), class: ComponentsHelper::SITE_INLINE_LINK_CLASSES %>
           <p class="mt-1 text-sm"><%= subprocessor.fetch(:purpose) %></p>
         </li>
       <% end %>
@@ -31,9 +36,13 @@
   </section>
 
   <section aria-labelledby="control-heading">
-    <h2 id="control-heading" class="text-lg font-semibold text-foreground">Your copy</h2>
+    <h2 id="control-heading" class="text-xl font-semibold tracking-tight text-ink">Your copy</h2>
     <p class="mt-3">Any member can download everything in an account from its settings: every page and skill as Markdown, their earlier versions, and a log of every change.</p>
   </section>
 
   <%= render "legal_contact" %>
 </article>
+</main>
+
+<%= render "site/glyph_rule" %>
+<%= render "site/footer" %>

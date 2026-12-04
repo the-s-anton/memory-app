@@ -1,8 +1,11 @@
 Rails.application.routes.draw do
-  # The public site (SITE_HOST) serves only the home page; any other page there moves to the
-  # same path on the app host, where sessions and connectors live, and writes find nothing.
+  # The public site (SITE_HOST) serves the marketing pages: home, privacy and terms. Any other
+  # page there moves to the same path on the app host, where sessions and connectors live, and
+  # writes find nothing.
   constraints ->(request) { request.host == Rails.configuration.x.site_host } do
     root "home#index", as: :site_root
+    get "privacy", to: "privacy_policies#show"
+    get "terms", to: "terms_of_services#show"
     get "*path", format: false, to: redirect(status: 301) { |_params, request|
       ActionDispatch::Http::URL.url_for(
         **Rails.configuration.action_mailer.default_url_options,

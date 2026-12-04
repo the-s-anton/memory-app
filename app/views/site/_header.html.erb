@@ -1,0 +1,14 @@
+<%# The marketing pages' header. On the home page it is a clearing the hero scene draws around. %>
+<% clearing = local_assigns.fetch(:clearing, false) %>
+<header <%= tag.attributes(data: { pixel_scene_target: ("clearing" if clearing) }) %> class="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+  <%= link_to site_root_path, class: "flex items-center gap-2 rounded-sm font-mono text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-critter/50" do %>
+    <%= render "logo_mark", class: "size-7" %>
+    <%= Rails.configuration.x.product_name %>
+  <% end %>
+  <nav aria-label="Sections" class="hidden items-center gap-6 font-mono text-sm md:flex">
+    <%= link_to "How it works", site_root_path(anchor: "how"), class: ComponentsHelper::SITE_LINK_CLASSES %>
+    <%= link_to "Accuracy", site_root_path(anchor: "accuracy"), class: ComponentsHelper::SITE_LINK_CLASSES %>
+    <%= link_to "Teams", site_root_path(anchor: "teams"), class: ComponentsHelper::SITE_LINK_CLASSES %>
+  </nav>
+  <%= link_to "Sign in", new_session_url, class: "#{ComponentsHelper::SITE_SECONDARY_BUTTON_CLASSES} h-9 px-4" %>
+</header>

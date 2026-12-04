@@ -1,7 +1,7 @@
 <%# Shown on /privacy and /terms once SUPPORT_EMAIL is set (config.x.support_email). %>
 <% if (address = Rails.configuration.x.support_email) %>
   <section aria-labelledby="contact-heading">
-    <h2 id="contact-heading" class="text-lg font-semibold text-foreground">Contact</h2>
-    <p class="mt-3">Questions, or a request to delete your login and everything in your personal account: write to <%= mail_to address, address, class: ComponentsHelper::LINK_CLASSES %>.</p>
+    <h2 id="contact-heading" class="text-xl font-semibold tracking-tight text-ink">Contact</h2>
+    <p class="mt-3">Questions, or a request to delete your login and everything in your personal account: write to <%= mail_to address, address, class: ComponentsHelper::SITE_INLINE_LINK_CLASSES %>.</p>
   </section>
 <% end %>

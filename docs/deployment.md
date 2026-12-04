@@ -44,10 +44,10 @@ Set via Fly secrets or an approved secret manager; do not paste values into logs
   old host after a domain move, so connectors already set up there keep working. Each
   host answers with its own URLs (OAuth issuer, MCP resource), so a client stays on the
   host it started on.
-- SITE_HOST (optional): the bare domain that serves the public home page, such as
-  example.com. It answers `/` with the home page and moves every other path to the same path
-  on APP_HOST, where sign-in and connectors live; APP_HOST's own `/` then goes to sign-in (or
-  the dashboard). Unset, APP_HOST serves the home page. Its DNS and TLS certificate point at
+- SITE_HOST (optional): the bare domain that serves the public marketing pages, such as
+  example.com. It answers `/`, `/privacy` and `/terms`, and moves every other path to the same
+  path on APP_HOST, where sign-in and connectors live; APP_HOST's own `/` then goes to sign-in
+  (or the dashboard), and its `/privacy` and `/terms` move to SITE_HOST. Unset, APP_HOST serves the home page. Its DNS and TLS certificate point at
   the same Fly app as APP_HOST.
 - MAILER_FROM: sending address verified with your mail provider, such as
   noreply@your-domain. The sender name is always the brand (`config.x.product_name`).

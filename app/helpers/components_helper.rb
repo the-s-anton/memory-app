@@ -91,5 +91,8 @@ module ComponentsHelper
     "bg-paper hover:bg-ink/5"
   SITE_LINK_CLASSES = "rounded-sm text-ink-muted underline-offset-4 hover:text-ink " \
     "hover:underline outline-none focus-visible:ring-3 focus-visible:ring-critter/50"
+  SITE_INLINE_LINK_CLASSES = "rounded-sm font-medium text-ink underline decoration-ink/40 " \
+    "underline-offset-4 hover:decoration-ink outline-none focus-visible:ring-3 " \
+    "focus-visible:ring-critter/50"
   SITE_EYEBROW_CLASSES = "font-mono text-xs tracking-widest text-ink-muted uppercase"
 end

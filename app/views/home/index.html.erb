@@ -51,18 +51,7 @@
   data-action="pointermove->pixel-scene#track pointerleave->pixel-scene#leave pointerdown->pixel-scene#drop">
   <canvas data-pixel-scene-target="canvas" aria-hidden="true" class="absolute inset-0 -z-10 size-full"></canvas>
 
-  <header data-pixel-scene-target="clearing" class="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-    <%= link_to root_path, class: "flex items-center gap-2 rounded-sm font-mono text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-critter/50" do %>
-      <%= render "logo_mark", class: "size-7" %>
-      <%= product %>
-    <% end %>
-    <nav aria-label="Sections" class="hidden items-center gap-6 font-mono text-sm md:flex">
-      <a href="#how" class="<%= ComponentsHelper::SITE_LINK_CLASSES %>">How it works</a>
-      <a href="#accuracy" class="<%= ComponentsHelper::SITE_LINK_CLASSES %>">Accuracy</a>
-      <a href="#teams" class="<%= ComponentsHelper::SITE_LINK_CLASSES %>">Teams</a>
-    </nav>
-    <%= link_to "Sign in", new_session_url, class: "#{ComponentsHelper::SITE_SECONDARY_BUTTON_CLASSES} h-9 px-4" %>
-  </header>
+  <%= render "site/header", clearing: true %>
 
   <div class="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pt-12 sm:px-6 sm:pt-20 lg:pt-24">
     <div data-pixel-scene-target="clearing" class="mx-auto max-w-2xl text-center">
@@ -100,7 +89,7 @@
     </div>
   </section>
 
-  <%= render "glyph_rule" %>
+  <%= render "site/glyph_rule" %>
   <section id="how" aria-labelledby="how-title" class="scroll-mt-4">
     <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
       <p class="<%= ComponentsHelper::SITE_EYEBROW_CLASSES %>">02 / How it works</p>
@@ -119,7 +108,7 @@
     </div>
   </section>
 
-  <%= render "glyph_rule" %>
+  <%= render "site/glyph_rule" %>
   <section aria-labelledby="pages-title">
     <div class="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-2 lg:items-center lg:gap-16">
       <div>
@@ -146,7 +135,7 @@
     </div>
   </section>
 
-  <%= render "glyph_rule" %>
+  <%= render "site/glyph_rule" %>
   <section id="accuracy" aria-labelledby="accuracy-title" class="scroll-mt-4">
     <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
       <p class="<%= ComponentsHelper::SITE_EYEBROW_CLASSES %>">04 / Accuracy</p>
@@ -181,7 +170,7 @@
     </div>
   </section>
 
-  <%= render "glyph_rule" %>
+  <%= render "site/glyph_rule" %>
   <section aria-labelledby="assistants-title">
     <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
       <p class="<%= ComponentsHelper::SITE_EYEBROW_CLASSES %>">05 / Works with</p>
@@ -198,7 +187,7 @@
     </div>
   </section>
 
-  <%= render "glyph_rule" %>
+  <%= render "site/glyph_rule" %>
   <section id="teams" aria-labelledby="teams-title" class="scroll-mt-4">
     <div class="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-2 lg:gap-16">
       <div>
@@ -223,7 +212,7 @@
     </div>
   </section>
 
-  <%= render "glyph_rule" %>
+  <%= render "site/glyph_rule" %>
   <section aria-labelledby="faq-title">
     <div class="mx-auto max-w-3xl px-4 py-16 sm:px-6 sm:py-24">
       <p class="<%= ComponentsHelper::SITE_EYEBROW_CLASSES %>">07 / Questions</p>
@@ -255,14 +244,4 @@
   </section>
 </main>
 
-<footer class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 sm:px-6">
-  <span class="flex items-center gap-2 font-mono text-sm text-ink-muted">
-    <%= render "logo_mark", class: "size-5" %>
-    <%= product %>
-  </span>
-  <nav aria-label="Legal" class="flex gap-4 font-mono text-sm">
-    <%= link_to "Privacy", privacy_policy_url, class: ComponentsHelper::SITE_LINK_CLASSES %>
-    <%= link_to "Terms", terms_of_service_url, class: ComponentsHelper::SITE_LINK_CLASSES %>
-    <%= link_to "Sign in", new_session_url, class: ComponentsHelper::SITE_LINK_CLASSES %>
-  </nav>
-</footer>
+<%= render "site/footer" %>

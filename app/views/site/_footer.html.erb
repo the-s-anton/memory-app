@@ -1,0 +1,11 @@
+<footer class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 sm:px-6">
+  <%= link_to site_root_path, class: "flex items-center gap-2 rounded-sm font-mono text-sm text-ink-muted outline-none hover:text-ink focus-visible:ring-3 focus-visible:ring-critter/50" do %>
+    <%= render "logo_mark", class: "size-5" %>
+    <%= Rails.configuration.x.product_name %>
+  <% end %>
+  <nav aria-label="Legal" class="flex gap-4 font-mono text-sm">
+    <%= link_to "Privacy", privacy_policy_path, class: ComponentsHelper::SITE_LINK_CLASSES %>
+    <%= link_to "Terms", terms_of_service_path, class: ComponentsHelper::SITE_LINK_CLASSES %>
+    <%= link_to "Sign in", new_session_url, class: ComponentsHelper::SITE_LINK_CLASSES %>
+  </nav>
+</footer>
