@@ -23,6 +23,13 @@ class OAuth::RegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert_not_equal secret, OAuth::Application.last.secret
   end
 
+  test "rejects a redirect URI longer than any real callback" do
+    register redirect_uris: [ "https://claude.ai/#{"a" * 5_000}" ], token_endpoint_auth_method: "none"
+
+    assert_response :bad_request
+    assert_not OAuth::Application.exists?
+  end
+
   test "rejects plain HTTP redirects to other hosts and missing redirect URIs" do
     register redirect_uris: [ "http://evil.example/callback" ], token_endpoint_auth_method: "none"
     assert_response :bad_request

@@ -7,9 +7,15 @@ class OAuth::Application < ApplicationRecord
   TOKEN_ENDPOINT_AUTH_METHODS = %w[ none client_secret_post client_secret_basic ].freeze
   NAME_LENGTH_LIMIT = 100
   REDIRECT_URI_LIMIT = 10
+  REDIRECT_URI_LENGTH_LIMIT = 2048
+  # Registration is open, so a registration no one connected with is dropped after this long
+  # (config/recurring.yml).
+  UNUSED_LIFETIME = 1.day
   # How long a fetched client ID metadata document is trusted before it is fetched again.
   METADATA_DOCUMENT_LIFETIME = 1.day
   InvalidMetadata = Class.new(StandardError)
+
+  scope :unused, -> { where(created_at: ...UNUSED_LIFETIME.ago).where.missing(:access_grants, :access_tokens) }
 
   # Registers a client from RFC 7591 metadata. Returns the application, persisted or with errors.
   def self.register(metadata)
@@ -49,8 +55,10 @@ class OAuth::Application < ApplicationRecord
 
   def self.redirect_uris_from(metadata)
     uris = metadata["redirect_uris"]
-    unless uris.is_a?(Array) && uris.any? && uris.size <= REDIRECT_URI_LIMIT && uris.all?(String)
-      raise InvalidMetadata, "redirect_uris must list 1 to #{REDIRECT_URI_LIMIT} URIs"
+    unless uris.is_a?(Array) && uris.any? && uris.size <= REDIRECT_URI_LIMIT &&
+        uris.all? { |uri| uri.is_a?(String) && uri.length <= REDIRECT_URI_LENGTH_LIMIT }
+      raise InvalidMetadata, "redirect_uris must list 1 to #{REDIRECT_URI_LIMIT} URIs of at most " \
+        "#{REDIRECT_URI_LENGTH_LIMIT} characters"
     end
 
     uris

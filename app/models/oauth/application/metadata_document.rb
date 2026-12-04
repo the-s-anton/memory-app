@@ -4,7 +4,8 @@
 class OAuth::Application::MetadataDocument
   SIZE_LIMIT = 16.kilobytes
   TIMEOUT = 3.seconds
-  # read_timeout restarts with every chunk; a server trickling bytes still stops here.
+  # read_timeout restarts with every chunk and header line; a server trickling bytes (headers
+  # included) still stops here.
   TOTAL_TIMEOUT = 10.seconds
   # Shared, documentation, benchmarking and other special-use ranges IPAddr has no predicate for.
   BLOCKED_RANGES = %w[
@@ -24,6 +25,7 @@ class OAuth::Application::MetadataDocument
   ].map { |range| IPAddr.new(range) }.freeze
 
   class_attribute :resolver, default: Resolv
+  class_attribute :total_timeout, default: TOTAL_TIMEOUT
 
   def self.fetch(url)
     new(url).fetch
@@ -37,7 +39,7 @@ class OAuth::Application::MetadataDocument
 
   def fetch
     address = public_address
-    body = read_body(address)
+    body = Timeout.timeout(total_timeout) { read_body(address) }
     JSON.parse(body).tap do |metadata|
       unless metadata.is_a?(Hash)
         raise OAuth::Application::InvalidMetadata,
@@ -99,12 +101,8 @@ class OAuth::Application::MetadataDocument
 
   def limited_body(response)
     body = +""
-    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + TOTAL_TIMEOUT
     response.read_body do |chunk|
       body << chunk
-      if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
-        raise OAuth::Application::InvalidMetadata, "document took too long to arrive"
-      end
       if body.bytesize > SIZE_LIMIT
         raise OAuth::Application::InvalidMetadata,
           "document is larger than #{SIZE_LIMIT} bytes"

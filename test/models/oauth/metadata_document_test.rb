@@ -5,7 +5,25 @@ class OAuth::Application::MetadataDocumentTest < ActiveSupport::TestCase
     def getaddresses(_host) = addresses
   end
 
-  teardown { OAuth::Application::MetadataDocument.resolver = Resolv }
+  teardown do
+    OAuth::Application::MetadataDocument.resolver = Resolv
+    OAuth::Application::MetadataDocument.total_timeout = OAuth::Application::MetadataDocument::TOTAL_TIMEOUT
+  end
+
+  test "a server slow before its body still stops at the total deadline" do
+    url = "https://client.example/metadata.json"
+    OAuth::Application::MetadataDocument.resolver = Resolver.new([ "93.184.215.14" ])
+    OAuth::Application::MetadataDocument.total_timeout = 0.1
+    stub_request(:get, url).to_return do
+      sleep 0.5
+      { body: { client_id: url, redirect_uris: [ "https://a.example/cb" ] }.to_json }
+    end
+
+    error = assert_raises(OAuth::Application::InvalidMetadata) do
+      OAuth::Application::MetadataDocument.fetch(url)
+    end
+    assert_match(/could not be fetched/, error.message)
+  end
 
   test "refuses client IDs that resolve to internal addresses" do
     [

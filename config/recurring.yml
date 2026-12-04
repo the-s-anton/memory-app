@@ -16,6 +16,9 @@ development: &recurring
   refresh_ai_models:
     class: Ai::Models::RefreshJob
     schedule: every day at 2am
+  clear_unused_oauth_applications:
+    command: "OAuth::Application.unused.delete_all"
+    schedule: every day at 4:30am
   clear_expired_sessions:
     command: "Session.expired.delete_all"
     schedule: every day at 4am
