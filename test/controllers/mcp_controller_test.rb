@@ -26,6 +26,27 @@ class McpControllerTest < ActionDispatch::IntegrationTest
       %(resource_metadata="#{mcp_protected_resource_url}")
   end
 
+  test "tokenless requests are limited per address, so one client can't block discovery for everyone" do
+    121.times do
+      post mcp_path, params: "{}", headers: { "Content-Type" => "application/json", "REMOTE_ADDR" => "203.0.113.9" }
+    end
+    assert_response :too_many_requests
+
+    post mcp_path, params: "{}", headers: { "Content-Type" => "application/json", "REMOTE_ADDR" => "198.51.100.7" }
+
+    assert_response :unauthorized
+  end
+
+  test "a JSON-RPC batch is refused, so one request is one call against the rate limit" do
+    calls = Array.new(2) { |i| { jsonrpc: "2.0", id: i, method: "tools/list" } }
+    post mcp_path, params: calls.to_json, headers: {
+      "Authorization" => "Bearer #{@token}", "Content-Type" => "application/json"
+    }
+
+    assert_response :bad_request
+    assert_equal(-32600, response.parsed_body.dig("error", "code"))
+  end
+
   test "a token bound to one account can't reach every account" do
     mcp_call(nil, connector_token(memberships(:ada_personal)), "tools/list")
 

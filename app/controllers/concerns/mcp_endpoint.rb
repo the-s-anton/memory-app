@@ -18,9 +18,10 @@ module McpEndpoint
   included do
     include Doorkeeper::Rails::Helpers
 
-    # Assistants call from shared provider addresses, so the limit is per token, not per IP.
+    # Assistants call from shared provider addresses, so the limit is per token; requests
+    # without one (discovery, the first unauthorized call) are limited per address instead.
     rate_limit to: 120, within: 1.minute, only: :create,
-      by: -> { Digest::SHA256.hexdigest(request.authorization.to_s) },
+      by: -> { request.authorization.present? ? Digest::SHA256.hexdigest(request.authorization) : request.remote_ip },
       with: -> { head :too_many_requests }
     before_action :authenticate_token, only: :create
   end
@@ -30,6 +31,8 @@ module McpEndpoint
   end
 
   def create
+    return refuse_batch if batch?
+
     reply = server.handle_json(request.raw_post, auth_info: auth_info)
 
     if reply
@@ -40,6 +43,18 @@ module McpEndpoint
   end
 
   private
+  # The rate limit counts HTTP requests, so a JSON-RPC batch (dropped from MCP in 2025-06-18)
+  # would run any number of calls for the price of one.
+  def batch?
+    request.raw_post.lstrip.start_with?("[")
+  end
+
+  def refuse_batch
+    render status: :bad_request, json: {
+      jsonrpc: "2.0", id: nil, error: { code: -32600, message: "Batch requests are not supported" }
+    }
+  end
+
   def authenticate_token
     @memberships = reachable_memberships.to_a if doorkeeper_token&.accessible?
     if @memberships.blank?
