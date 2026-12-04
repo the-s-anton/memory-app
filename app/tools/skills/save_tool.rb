@@ -60,6 +60,7 @@ class Skills::SaveTool < ApplicationTool
     private
     def respond(
       memberships:,
+      assistant:,
       name:,
       description:,
       category:,
@@ -75,9 +76,18 @@ class Skills::SaveTool < ApplicationTool
       end
 
       membership = memberships.sole
+      # Skill saves share the person's daily save allowance: each keeps a version and reindexes.
+      if Account::UsageDay.limit_reached?(membership.user_id, :saves)
+        return refuse("Nothing was saved: this person's assistants reached their daily limit of " \
+          "#{Account::UsageDay::DAILY_LIMITS.fetch(:saves)} saves. Tell the user and save " \
+          "again tomorrow."
+                     )
+      end
+
       skill = membership.account.skills.save_from_assistant(creator: membership, name:,
         description:, category:, body:, source_url:, license:
       )
+      count_usage([ membership ], assistant, saves: 1)
       hint = "Tell the user it is saved. Every member's assistants see it in their next " \
         "session and load it with skills_get."
       reply("Saved skill #{skill.name} to #{membership.account.name}. #{hint}",

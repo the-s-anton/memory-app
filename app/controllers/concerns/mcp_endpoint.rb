@@ -103,12 +103,13 @@ module McpEndpoint
           sizes: [ "any" ]
         }
       ],
-      instructions: MemoryAssistantPrompt.text(@memberships),
+      instructions: MemoryAssistantPrompt.text(@memberships, readable: readable?),
       tools: tools,
       prompts: [ MemoryAssistantPrompt ],
       resources: readable? ? [ Memories::IndexResource ] : [],
       server_context: {
         memberships: @memberships,
+        readable: readable?,
         assistant: doorkeeper_token.application.name,
         url_options: {
           host: request.host,

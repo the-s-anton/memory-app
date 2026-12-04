@@ -457,6 +457,14 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
     assert_empty Array(read.dig("result", "contents"))
   end
 
+  test "the call log keeps only a tool's own arguments, each cut short" do
+    call_tool(@account, @token, "memories_forget", { slug: "a" * 5_000, padding: "b" * 5_000 })
+
+    arguments = ToolInvocation.last.arguments
+    assert_equal [ "slug" ], arguments.keys
+    assert_operator arguments["slug"].length, :<=, ToolInvocation::ARGUMENT_LENGTH_LIMIT
+  end
+
   test "submitted markdown is filtered from the request log" do
     call_tool(@account, @token, "memories_save",
       { markdown: "---\ntitle: K\n---\nSecret plans." }

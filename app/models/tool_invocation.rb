@@ -5,6 +5,8 @@ class ToolInvocation < ApplicationRecord
   FILTERED_ARGUMENTS = %i[ markdown body ].freeze
   # Kept out of request logs, but the members' own audit trail keeps what was searched for.
   KEPT_ARGUMENTS = %i[ query ].freeze
+  # An audit trail, not a copy: long values (a pasted fact, a padded slug) are cut.
+  ARGUMENT_LENGTH_LIMIT = 500
 
   enum :status, STATUSES, validate: true
 
@@ -32,6 +34,7 @@ class ToolInvocation < ApplicationRecord
     filters = Rails.application.config.filter_parameters + FILTERED_ARGUMENTS
     ActiveSupport::ParameterFilter.new(filters).filter(arguments)
       .merge(arguments.slice(*KEPT_ARGUMENTS.map(&:to_s)))
+      .transform_values { |value| value.is_a?(String) ? value.truncate(ARGUMENT_LENGTH_LIMIT) : value }
   end
   private_class_method :filter
 end

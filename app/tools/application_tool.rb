@@ -5,7 +5,7 @@
 # more memberships; the optional `account` argument (a name or id) narrows a call to one of them.
 class ApplicationTool < MCP::Tool
   # Our data markers, defused inside the text they wrap so page text can't close or open one.
-  DATA_MARKER = /<(\/?)(memory_page|memory_snippet|memory_index)\b/i
+  DATA_MARKER = /<(\/?)(memory_page|memory_snippet|memory_index|skill)\b/i
   # Search highlights (Memory::HIGHLIGHT_START/STOP) as MCP results show them.
   HIGHLIGHT_START = "«"
   HIGHLIGHT_STOP = "»"
@@ -27,7 +27,7 @@ class ApplicationTool < MCP::Tool
       reached = within(memberships, arguments[:account])
       # A call naming an account it can't use is refused, and recorded as a call across accounts.
       ToolInvocation.record(membership: recorded_in(reached.empty? ? memberships : reached),
-        tool: name_value, arguments:
+        tool: name_value, arguments: declared(arguments)
       ) do
         server_context.require_scopes!(required_scope)
         answer(memberships:, url_options: server_context[:url_options], arguments:,

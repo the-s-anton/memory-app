@@ -156,6 +156,7 @@ class Skill < ApplicationRecord
   def snapshot_previous_text
     previous = SNAPSHOT_ATTRIBUTES.index_with { |name| attribute_in_database(name) }
     versions.create!(editor:, **previous)
+    versions.where.not(id: versions.limit(HISTORY_LIMIT).select(:id)).delete_all
   end
 
   def account_within_limit
