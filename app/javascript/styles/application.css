@@ -168,6 +168,17 @@
   color: var(--ink);
 }
 
+/* The night scenes on the home page (galaxy, library) stay dark in either theme. */
+@utility night-surface {
+  --paper: oklch(0.165 0.012 268);
+  --ink: oklch(0.93 0.01 88);
+  --ink-muted: oklch(0.74 0.012 88);
+  --critter: oklch(0.7 0.13 250);
+  --critter-shade: oklch(0.56 0.13 254);
+  --spark: oklch(0.82 0.15 80);
+  color-scheme: dark;
+}
+
 /* Scrolls sideways without showing a scrollbar: the settings tabs on a phone. */
 @utility scrollbar-none {
   scrollbar-width: none;

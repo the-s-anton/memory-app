@@ -16,6 +16,15 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select "header a[href=?]", new_session_url, text: "Sign in"
   end
 
+  test "the hero previews another scene by name, and falls back to the default for anything else" do
+    get root_path(scene: "galaxy")
+    assert_select "section.night-surface[data-pixel-scene-scene-value=galaxy]"
+
+    get root_path(scene: "<script>")
+    assert_select "section[data-pixel-scene-scene-value=valley]"
+    assert_select "section.night-surface", count: 0
+  end
+
   test "pages only run our own scripts and can't be framed" do
     get root_path
 
