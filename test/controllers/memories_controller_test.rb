@@ -104,6 +104,25 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
     assert_no_inertia_prop :memories
   end
 
+  test "past the person's daily search allowance, web search skips the reranker's model call" do
+    create_memory("Acme deal", "The Acme deal closes in March.")
+    create_memory("Boston office", "Where the Acme deal was signed.")
+    stub_embedding_outage
+    Account::UsageDay.record(memberships(:ada_personal), assistant: "Claude",
+      searches: Account::UsageDay::DAILY_LIMITS.fetch(:searches))
+    reranker = stub_request(:post, "https://api.openai.com/v1/responses").to_return(status: 500)
+    previous = Rails.configuration.x.memory_rerank_model
+    Rails.configuration.x.memory_rerank_model = "gpt-6-luna"
+
+    get account_memories_path(@account, q: "deal")
+
+    assert_response :success
+    assert_includes inertia.props[:search][:results].map { |each| each[:memory][:title] }, "Boston office"
+    assert_not_requested reranker
+  ensure
+    Rails.configuration.x.memory_rerank_model = previous
+  end
+
   test "a search snippet highlights only the matched words, not the page's own bold Markdown" do
     create_memory("Plans", "Our **bold** plan sets the budget.")
     stub_embedding_outage

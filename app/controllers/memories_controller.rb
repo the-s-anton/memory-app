@@ -9,10 +9,15 @@ class MemoriesController < ApplicationController
   rate_limit to: 30, within: 1.minute, only: :index, by: -> { Current.user.id },
     if: -> { params[:q].present? },
     with: -> { redirect_to account_memories_path(Current.account), alert: "Try again in a minute." }
+  rate_limit to: Account::UsageDay::DAILY_LIMITS.fetch(:searches), within: 1.day, name: "daily", only: :index,
+    by: -> { Current.user.id }, if: -> { params[:q].present? },
+    with: -> { redirect_to account_memories_path(Current.account), alert: "Try again tomorrow." }
 
   def index
     if params[:q].present?
-      search = Current.account.memories.search(params[:q])
+      # The reranker shares the person's daily allowance with their assistants.
+      rerank = !Account::UsageDay.limit_reached?(Current.user.id, :searches)
+      search = Current.account.memories.search(params[:q], rerank:)
       render inertia: "memories/index",
         props: index_props.merge(search: helpers.search_props(search))
     else
