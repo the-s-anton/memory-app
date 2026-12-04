@@ -6,6 +6,9 @@ module Memory::Searchable
   CANDIDATE_LIMIT = 20
   # Query words weighed by rarity; a longer question keeps its first words.
   RARE_TERM_LIMIT = 12
+  # Words whose page counts are compared to find those rarest: a 500-character query can hold
+  # a couple of hundred, and each is a count over every page. The longest are kept.
+  RARE_TERM_CANDIDATE_LIMIT = 32
   # Pages read line by line for a dated question's event (Memory::Search).
   DATED_PAGE_LIMIT = 100
   # Nearest chunks read per query; a long page can hold several of them.

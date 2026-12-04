@@ -322,11 +322,12 @@ class Memory::Search
   def rarest_query_terms
     return query_terms if query_terms.size <= Memory::RARE_TERM_LIMIT
 
-    counts = @memories.pick(*query_terms.map do |term|
+    terms = query_terms.uniq.max_by(Memory::RARE_TERM_CANDIDATE_LIMIT, &:length)
+    counts = @memories.pick(*terms.map do |term|
       Arel.sql(sql("count(*) FILTER (WHERE #{TERMS_MATCH_SQL})", terms: prefix_term(term)))
     end
                            )
-    query_terms.zip(counts).select { |_, count| count.positive? }
+    terms.zip(counts).select { |_, count| count.positive? }
       .min_by(Memory::RARE_TERM_LIMIT) { |_, count| count }.map(&:first)
   end
 

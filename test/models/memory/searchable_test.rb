@@ -245,6 +245,19 @@ class Memory::SearchableTest < ActiveSupport::TestCase
     assert_includes results.map(&:memory), zurich
   end
 
+  test "a query of hundreds of words counts only a bounded set of them" do
+    stub_embedding_outage
+    words = Array.new(160) { |index| "w#{index.to_s(36)}" }
+    filters = 0
+    count_filters = ->(*, payload) { filters = [ filters, payload[:sql].scan("FILTER").size ].max }
+
+    ActiveSupport::Notifications.subscribed(count_filters, "sql.active_record") do
+      @account.memories.search(words.join(" ")).results
+    end
+
+    assert_operator filters, :<=, Memory::RARE_TERM_CANDIDATE_LIMIT
+  end
+
   test "a page linked from a top match joins the results, for questions that span two pages" do
     dana = @account.memories.create!(creator: @membership,
       body: "---\ntitle: Dana Whitfield\nkind: person\n---\nDana Whitfield sails on weekends.\n"
