@@ -5,6 +5,11 @@ class EmailAddressesController < ApplicationController
   rate_limit to: 10, within: 3.minutes, only: :create, with: -> {
     redirect_back_to_profile alert: "Try again later."
   }
+  rate_limit to: User::EmailAddress::LINKS_PER_HOUR, within: 1.hour, only: :create, scope: "inbox",
+    by: -> { User::EmailAddress.inbox(email_address_params[:email_address]) },
+    with: -> { redirect_back_to_profile alert: "Try again later." }
+  rate_limit to: 20, within: 1.day, only: :create, name: "person", by: -> { Current.user.id },
+    with: -> { redirect_back_to_profile alert: "Try again tomorrow." }
 
   def create
     verification = Current.user.email_verifications.build(session: Current.session,

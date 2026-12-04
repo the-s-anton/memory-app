@@ -149,4 +149,17 @@ class EmailAddressesTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_equal [ "Email address is invalid" ], inertia.props[:errors][:email_address]
   end
+
+  test "one inbox gets a few confirmation links an hour, whoever asks and from wherever" do
+    sign_in_as @ada
+    User::EmailAddress::LINKS_PER_HOUR.times do |attempt|
+      post email_addresses_path, params: { email_address: { email_address: "target+#{attempt}@example.com" } },
+        env: { "REMOTE_ADDR" => "203.0.113.#{attempt}" }
+    end
+
+    assert_no_enqueued_emails do
+      post email_addresses_path, params: { email_address: { email_address: "target@example.com" } },
+        env: { "REMOTE_ADDR" => "198.51.100.7" }
+    end
+  end
 end

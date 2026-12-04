@@ -122,6 +122,18 @@ class Accounts::InvitationsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Invitation sent to grace@example.com again.", flash[:notice]
   end
 
+  test "an invitation goes out again at most a few times an hour, from any address" do
+    sign_in_as users(:ada)
+    invitation = account_invitations(:grace_to_analytical_engine)
+    User::EmailAddress::LINKS_PER_HOUR.times do |attempt|
+      post account_invitation_delivery_path(@account, invitation), env: { "REMOTE_ADDR" => "203.0.113.#{attempt}" }
+    end
+
+    assert_no_enqueued_emails do
+      post account_invitation_delivery_path(@account, invitation), env: { "REMOTE_ADDR" => "198.51.100.7" }
+    end
+  end
+
   test "a member can't send an invitation again" do
     @account.memberships.create!(user: users(:grace), role: :member)
     sign_in_as users(:grace)

@@ -3,6 +3,22 @@
 class User::EmailAddress < ApplicationRecord
   # Including the primary one: Notion allows five more, as do we.
   LIMIT = 6
+  # Links (sign-in, confirmation) one inbox may get an hour, whoever asks, so nobody can flood it.
+  LINKS_PER_HOUR = 5
+  # Providers that ignore dots in the local part, mapped to one domain.
+  DOTLESS_DOMAINS = { "gmail.com" => "gmail.com", "googlemail.com" => "gmail.com" }.freeze
+
+  # The inbox an address delivers to, for limits only: "Jo.Doe+x@googlemail.com" and
+  # "jodoe@gmail.com" are one inbox. Never stored or shown.
+  def self.inbox(email_address)
+    local, _, domain = email_address.to_s.strip.downcase.rpartition("@")
+    local = local.split("+").first.to_s
+    if (canonical = DOTLESS_DOMAINS[domain])
+      local = local.delete(".")
+      domain = canonical
+    end
+    "#{local}@#{domain}"
+  end
 
   normalizes :email_address, with: ->(email_address) { email_address.strip.downcase }
 

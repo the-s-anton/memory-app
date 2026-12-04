@@ -24,9 +24,21 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[type=email]"
   end
 
+  test "plus and dot aliases of one inbox share its hourly limit" do
+    User::EmailAddress::LINKS_PER_HOUR.times do |attempt|
+      post session_path, params: { magic_link: { email_address: "jo.doe+#{attempt}@gmail.com" } },
+        env: { "REMOTE_ADDR" => "203.0.113.#{attempt}" }
+    end
+
+    assert_no_enqueued_emails do
+      post session_path, params: { magic_link: { email_address: "j.o.doe+more@googlemail.com" } },
+        env: { "REMOTE_ADDR" => "198.51.100.7" }
+    end
+  end
+
   test "one address gets a few links an hour however many addresses ask for it" do
     email_address = users(:ada).email_address
-    SessionsController::ADDRESS_LIMIT.times do |attempt|
+    User::EmailAddress::LINKS_PER_HOUR.times do |attempt|
       assert_enqueued_emails 1 do
         post session_path, params: { magic_link: { email_address: } },
           env: { "REMOTE_ADDR" => "203.0.113.#{attempt}" }
