@@ -6,7 +6,10 @@ require "test_helper"
 class HardcodedValuesTest < ActiveSupport::TestCase
   SOURCES = Rails.root.glob("app/**/*.{rb,erb,ts,tsx,css,js,json}").freeze
   # Public mail providers are data about the world, not hosts this app runs on.
-  HOST_DATA = [ Rails.root.join("app/models/concerns/memory/identifiable.rb") ].freeze
+  HOST_DATA = [
+    Rails.root.join("app/models/concerns/memory/identifiable.rb"),
+    Rails.root.join("app/models/user/email_address.rb")
+  ].freeze
   COMMENTS = {
     ".rb" => /\A\s*#/,
     ".erb" => /\A\s*<%#/,
