@@ -23,7 +23,7 @@ module Memory::Change::Verifiable
   def candidates
     @candidates ||= begin
       pages = account.memories.active
-      exact = lookup_names.flat_map { |name| pages.exact_match(name).to_a }
+      exact = pages.exact_match(lookup_names).to_a
       search = pages.search(lookup_query, rerank: false)
       searched = search.results.first(CANDIDATE_SEARCH_LIMIT).map(&:memory)
       fresh = search.unembedded_matches.first(CANDIDATE_SEARCH_LIMIT)

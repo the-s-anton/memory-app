@@ -40,7 +40,11 @@ module Memory::Searchable
     "MaxFragments=1, MaxWords=35, MinWords=15"
   INDEX_LIMIT = 300
   INDEX_SEPARATOR = " · "
-  ALIAS_MATCH = "lower(:query) IN (SELECT lower(alias) FROM unnest(aliases) AS alias)"
+  TITLE_MATCH = "lower(title) IN (SELECT lower(name) FROM unnest(ARRAY[:names]::text[]) AS name)"
+  ALIAS_MATCH = <<~SQL.squish
+    EXISTS (SELECT 1 FROM unnest(aliases) AS alias, unnest(ARRAY[:names]::text[]) AS name
+      WHERE lower(alias) = lower(name))
+  SQL
   # Weighted words of a page, stored in search_document so keyword search reads an index.
   SEARCH_DOCUMENT_SQL = <<~SQL.squish
     SELECT setweight(to_tsvector(:dictionary, unaccent(:title)), 'A') ||
@@ -61,10 +65,12 @@ module Memory::Searchable
     scope :mentioning, ->(phrase) do
       where("search_document @@ phraseto_tsquery(?, unaccent(?))", SEARCH_DICTIONARY, phrase)
     end
-    scope :exact_match, ->(query) do
-      where(slug: query.parameterize)
-        .or(where("lower(title) = lower(:query)", query: query))
-        .or(where(ALIAS_MATCH, query: query))
+    # Pages whose slug, title or an alias is one of the names, in one query.
+    scope :exact_match, ->(*names) do
+      names = names.flatten
+      where(slug: names.map(&:parameterize))
+        .or(where(TITLE_MATCH, names:))
+        .or(where(ALIAS_MATCH, names:))
     end
   end
 

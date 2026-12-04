@@ -211,7 +211,9 @@ class Memory::MaintenanceTest < ActiveSupport::TestCase
     stub_merge(same_subject: true, confidence: 0.95, merged_markdown: MERGED_JANE)
     travel(2.days) do
       [ cto, chef ].each do |page|
-        page.update!(body: page.body.sub("## Timeline", "#{EMAIL_FACT}\n## Timeline"))
+        unit_of_work do
+          page.update!(body: page.body.sub("## Timeline", "#{EMAIL_FACT}\n## Timeline"))
+        end
       end
       maintain
     end
@@ -329,7 +331,7 @@ class Memory::MaintenanceTest < ActiveSupport::TestCase
 
     travel(3.hours) do
       stub_embeddings { synthetic_vector(0) }
-      [ atlas, billing ].each(&:embed)
+      [ atlas, billing ].each { |page| unit_of_work { page.embed } }
       stub_merge(same_subject: false, confidence: 0.9, merged_markdown: "")
       maintain
     end
@@ -363,7 +365,7 @@ class Memory::MaintenanceTest < ActiveSupport::TestCase
       maintain
 
       assert [ cto, chef ].all? { |page| page.reload.active? }, fact
-      Memory.where(id: [ cto, chef ]).destroy_all
+      unit_of_work { Memory.where(id: [ cto, chef ]).destroy_all }
     end
   end
 
@@ -380,21 +382,25 @@ class Memory::MaintenanceTest < ActiveSupport::TestCase
 
   private
   def maintain
-    Memory::Maintenance.new(@account).run
+    unit_of_work { Memory::Maintenance.new(@account).run }
   end
 
   def create_page(title, text, kind:)
-    @account.memories.create!(creator: @membership,
-      body: "---\ntitle: #{title}\nkind: #{kind}\n---\n#{text}\n"
-    )
+    unit_of_work do
+      @account.memories.create!(creator: @membership,
+        body: "---\ntitle: #{title}\nkind: #{kind}\n---\n#{text}\n"
+      )
+    end
   end
 
   def create_janes(fact: "")
-    cto = @account.memories.create!(creator: @membership,
-      body: JANE_CTO.sub("## Timeline", "#{fact}\n## Timeline")
-    )
+    cto = unit_of_work do
+      @account.memories.create!(creator: @membership,
+        body: JANE_CTO.sub("## Timeline", "#{fact}\n## Timeline")
+      )
+    end
     chef = travel(1.hour) do
-      @account.memories.create!(creator: @membership, body: chef_body(fact))
+      unit_of_work { @account.memories.create!(creator: @membership, body: chef_body(fact)) }
     end
     [ cto, chef ]
   end

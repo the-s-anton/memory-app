@@ -30,8 +30,10 @@ bin/format
 bin/ci
 ```
 
-Bullet raises for detected query problems during Rails requests in tests. This
-needs exercised requests; a green empty/model-only suite is no N+1 guarantee.
+Prosopite raises for N+1 queries in tests: each test is a scan, and each request
+or `unit_of_work { }` block is a scan of its own (see docs/performance.md). It only
+sees code a test runs with representative collections; a green suite is no N+1
+guarantee for paths it never exercises.
 Use browser system tests for important UI interaction; a successful asset build
 does not prove the flow works. Chrome/Chromium must be installed.
 

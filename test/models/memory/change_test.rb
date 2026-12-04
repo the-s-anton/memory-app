@@ -62,14 +62,14 @@ class Memory::ChangeTest < ActiveSupport::TestCase
   test "a page saved moments ago, not embedded yet, is a candidate for the next save naming it" do
     stub_embeddings { synthetic_vector(0) }
     3.times do |number|
-      page = @account.memories.create!(creator: @membership, body: <<~MARKDOWN)
+      page = unit_of_work { @account.memories.create!(creator: @membership, body: <<~MARKDOWN) }
         ---
         title: Sales note #{number}
         kind: note
         ---
         Head of Sales asked for the imported CRM note. [Source: Sam via imported CRM note, 2026-05-02]
       MARKDOWN
-      embed_synthetically(page, synthetic_vector(0))
+      unit_of_work { embed_synthetically(page, synthetic_vector(0)) }
     end
     rui = @account.memories.create!(creator: @membership,
       body: "---\ntitle: Rui Costa\nkind: person\n---\nRui Costa is VP Sales at Hooli.\n"
@@ -405,7 +405,9 @@ class Memory::ChangeTest < ActiveSupport::TestCase
 
   private
   def submit(markdown)
-    @account.memory_changes.submit(origin: :mcp, submitted_by: @membership, markdown: markdown)
+    unit_of_work do
+      @account.memory_changes.submit(origin: :mcp, submitted_by: @membership, markdown: markdown)
+    end
   end
 
   def about_jane(text)

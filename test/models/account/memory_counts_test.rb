@@ -41,9 +41,11 @@ class Account::MemoryCountsTest < ActiveSupport::TestCase
     user = User.create!(email_address: "leaving@example.com")
     account = user.personal_account
     jane, duplicate = [ "Jane Doe", "Jane D." ].map do |title|
-      account.memories.create!(creator: account.memberships.sole,
-        body: "---\ntitle: #{title}\nkind: note\n---\n#{title}.\n"
-      )
+      unit_of_work do
+        account.memories.create!(creator: account.memberships.sole,
+          body: "---\ntitle: #{title}\nkind: note\n---\n#{title}.\n"
+        )
+      end
     end
     duplicate.merge_into(jane, origin: :maintenance)
 

@@ -98,9 +98,11 @@ class McpControllerTest < ActionDispatch::IntegrationTest
       [ "Slate", "company", "A company based in Pune." ],
       [ "Paolo Yamamoto", "person", "Works from Berlin." ]
     ].each do |title, kind, content|
-      personal.memories.create!(creator: membership,
-        body: "---\ntitle: #{title}\nkind: #{kind}\n---\n#{content}\n"
-      )
+      unit_of_work do
+        personal.memories.create!(creator: membership,
+          body: "---\ntitle: #{title}\nkind: #{kind}\n---\n#{content}\n"
+        )
+      end
     end
 
     result = call_tool(nil, @token, "memories_index",

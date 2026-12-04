@@ -344,7 +344,7 @@ class Memory::SearchableTest < ActiveSupport::TestCase
 
     orders = with_cache do
       with_reranking do 2.times.map do
-        @account.memories.search("deploy schedule").results.map(&:memory)
+        unit_of_work { @account.memories.search("deploy schedule").results.map(&:memory) }
       end
       end
     end
@@ -499,8 +499,10 @@ class Memory::SearchableTest < ActiveSupport::TestCase
 
   def create_memory(title, content, aliases: [], embedding: nil)
     body = "---\ntitle: #{title}\nkind: note\naliases: #{aliases.to_json}\n---\n#{content}\n"
-    @account.memories.create!(creator: @membership, body: body).tap do |memory|
-      embed_synthetically(memory, embedding) if embedding
+    unit_of_work do
+      @account.memories.create!(creator: @membership, body: body).tap do |memory|
+        embed_synthetically(memory, embedding) if embedding
+      end
     end
   end
 end

@@ -52,21 +52,26 @@ over hand-written increment/decrement callbacks. Test our lifecycle and bypass
 decisions, including a concurrency regression when it changes correctness; do not
 test Active Record's counter-cache implementation.
 
-## Bullet
+## N+1 detection (Prosopite)
 
-config/initializers/bullet.rb enables N+1, unused eager-loading and counter-cache
-detectors in development/test. It logs findings to Rails and log/bullet.log, and
-raises in tests: request tests through its middleware, and every other test (models, jobs,
-MCP tools called directly) through `Bullet.start_request` in test/test_helper.rb. Browser alerts, console notifications, footers and HTML injection
-are explicitly disabled. Development findings remain in the logs; test findings
-fail the exercised flow. Exercise the real request with representative collections so the
-detector can see the access pattern.
+config/initializers/prosopite.rb enables Prosopite in development and test. It reports any
+SELECT that repeats with the same fingerprint (pg_query) from the same call stack in one
+scan, so it also catches `find`, `find_by`, `exists?`, `count` and `pluck` in loops, which
+association trackers such as Bullet miss. It doesn't flag unused eager loading; review
+`includes` by hand. Findings go to the Rails log and log/prosopite.log.
 
-Do not silence warnings to get CI green. An unavoidable false positive needs a
-narrow safelist entry with the query and reason, not a global disable. A warning
-to consider a counter cache still requires checking the actual count semantics.
-For a job/console investigation, use Bullet.profile around the bounded operation;
-the HTTP middleware cannot observe an unexecuted job.
+- Development: the Rack middleware scans each request.
+- Tests: every test is a scan and raises on an N+1 (test/test_helper.rb). Each integration
+  request is a scan of its own, and `unit_of_work { }` makes any block one, for tests that
+  repeat a unit (create several pages, submit several changes, run upkeep twice): repeating
+  a unit isn't an N+1, a query repeated inside one is. The system tests' app server is
+  scanned per request by the middleware.
+- Only stacks through app/ or lib/ count, so a loop in a test's own assertions isn't one.
+
+Fix an N+1 on the owning record: preload, batch into one query (`exact_match(*names)`,
+`Memory::Search#terms_of`) or use a counter cache. Do not silence findings to get CI green.
+Work that is per item by design gets a narrow `allow_stack_paths` entry naming the method
+and why (Memory::Maintenance#check: one neighbour search and model call per pair).
 
 ## Other caches and concurrency
 
@@ -88,7 +93,7 @@ measurements separately.
 
 Sources: [Rails counter caches](https://guides.rubyonrails.org/association_basics.html#counter-cache),
 [Rails querying](https://guides.rubyonrails.org/active_record_querying.html),
-[Bullet configuration](https://github.com/flyerhzm/bullet#configuration).
+[Prosopite](https://github.com/charkost/prosopite).
 
 Pagination API: [Pagy paginators](https://ddnexus.github.io/pagy/toolbox/paginators/)
 and [countless pagination](https://ddnexus.github.io/pagy/toolbox/paginators/countless/).

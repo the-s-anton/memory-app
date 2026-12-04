@@ -276,9 +276,11 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
   test "search pages through one ranking with next_cursor, and refuses a cursor that expired" do
     with_cache do
       15.times do |number|
-        @account.memories.create!(creator: @membership,
-          body: "---\ntitle: Orbit note #{number}\nkind: note\n---\nOrbit launch #{number}.\n"
-        )
+        unit_of_work do
+          @account.memories.create!(creator: @membership,
+            body: "---\ntitle: Orbit note #{number}\nkind: note\n---\nOrbit launch #{number}.\n"
+          )
+        end
       end
 
       first = call_tool(@account, @token, "search", { query: "orbit launch" })["result"]

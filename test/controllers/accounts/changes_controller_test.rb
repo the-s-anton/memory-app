@@ -52,10 +52,12 @@ class Accounts::ChangesControllerTest < ActionDispatch::IntegrationTest
 
   test "activity pages through older changes" do
     Accounts::ChangesController::PAGE_SIZE.times do
-      @account.memory_changes.create!(origin: :mcp, status: :rejected,
-        rejection_rule: "secret", markdown: "Newer",
-        decision_reason: "newer change"
-      )
+      unit_of_work do
+        @account.memory_changes.create!(origin: :mcp, status: :rejected,
+          rejection_rule: "secret", markdown: "Newer",
+          decision_reason: "newer change"
+        )
+      end
     end
 
     get account_changes_path(@account)

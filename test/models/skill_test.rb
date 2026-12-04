@@ -71,9 +71,11 @@ class SkillTest < ActiveSupport::TestCase
 
   test "an account holds more skills than the instructions list" do
     (Skill::CATALOG_LIMIT + 1).times do |index|
-      @account.skills.create!(name: "skill-#{index}", description: "d", category: "writing",
-        body: "b"
-      )
+      unit_of_work do
+        @account.skills.create!(name: "skill-#{index}", description: "d", category: "writing",
+          body: "b"
+        )
+      end
     end
 
     assert_equal Skill::CATALOG_LIMIT + 1, @account.skills.count
@@ -91,9 +93,11 @@ class SkillTest < ActiveSupport::TestCase
 
   test "the catalog lists the newest skills and points to search for the rest" do
     (Skill::CATALOG_LIMIT + 2).times do |index|
-      @account.skills.create!(name: "skill-#{index}", description: "d", category: "writing",
-        body: "b", updated_at: index.days.ago
-      )
+      unit_of_work do
+        @account.skills.create!(name: "skill-#{index}", description: "d", category: "writing",
+          body: "b", updated_at: index.days.ago
+        )
+      end
     end
 
     lines = Skill.catalog_for([ @account ]).lines(chomp: true)

@@ -62,7 +62,6 @@ group :test do
   gem "selenium-webdriver"
 end
 
-gem "bullet", "~> 8.3", groups: [ :development, :test ]
 gem "dotenv-rails", "~> 3.2", groups: [ :development, :test ]
 
 gem "letter_opener", "~> 1.10", group: :development
@@ -93,3 +92,7 @@ gem "sentry-ruby", "~> 7.3"
 gem "sentry-rails", "~> 7.3"
 
 gem "csv", "~> 3.3"
+
+gem "prosopite", "~> 2.5", groups: [ :development, :test ]
+
+gem "pg_query", "~> 6.2", groups: [ :development, :test ]

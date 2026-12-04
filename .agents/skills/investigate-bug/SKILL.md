@@ -11,7 +11,7 @@ boundary and its caller. Follow one supported hypothesis at a time; use bounded
 logs and a minimal reproduction rather than broad speculative edits.
 
 For a behavior bug, run a regression that fails for the observed reason before
-fixing the owning cause. Do not weaken assertions, rescue broadly, suppress Bullet
+fixing the owning cause. Do not weaken assertions, rescue broadly, suppress Prosopite
 or change runtime versions to hide the failure. Distinguish an environment/setup
 failure from an application defect; use bin/doctor for the former.
 

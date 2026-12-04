@@ -61,8 +61,9 @@ class Memory::Maintenance
   # Same content, title or alias first, then the nearest neighbours by meaning, all of one kind.
   def candidates_for(page)
     others = account.memories.active.where(kind: page.kind).where.not(id: page.id)
-    exact = others.where(content_digest: page.content_digest).to_a +
-      [ page.title, *page.aliases ].flat_map { |name| others.exact_match(name).to_a }
+    exact = others.where(content_digest: page.content_digest)
+      .or(others.exact_match(page.title, *page.aliases))
+      .partition { it.content_digest == page.content_digest }.flatten
 
     (exact + neighbours_of(page, others)).uniq
   end

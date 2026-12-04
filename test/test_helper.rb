@@ -17,12 +17,31 @@ module ActiveSupport
     # Rate limits start from zero in every test.
     setup { ActionController::Base.cache_store.clear }
 
-    # Bullet's middleware only watches requests; this also fails model and job tests on an N+1.
-    setup { Bullet.start_request }
-    teardown do
-      Bullet.perform_out_of_channel_notifications if Bullet.notification?
+    # Every test is an N+1 scan (config/initializers/prosopite.rb), so model, job and MCP tests
+    # fail on one too, not only requests.
+    setup { Prosopite.scan(n_plus_one_context) }
+    teardown { Prosopite.finish }
+
+    # Runs the block as one unit of work, like a request, job or MCP call in production, in an
+    # N+1 scan of its own: a test that repeats a unit isn't an N+1, a query repeated inside it is.
+    def unit_of_work(&)
+      Prosopite.finish
+      Prosopite.scan(n_plus_one_context, &)
     ensure
-      Bullet.end_request
+      Prosopite.scan(n_plus_one_context)
+    end
+
+    def n_plus_one_context
+      "#{self.class}##{name}"
+    end
+  end
+end
+
+module ActionDispatch
+  class IntegrationTest
+    # Each request is a unit of work of its own.
+    %i[ get post patch put delete head follow_redirect! ].each do |verb|
+      define_method(verb) { |*args, **options| unit_of_work { super(*args, **options) } }
     end
   end
 end

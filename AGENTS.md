@@ -47,7 +47,7 @@ Local tests use disposable data. Run and fix scoped checks without repeated perm
   Jobs coordinate retryable work. Keep framework conventions; avoid speculative service layers.
 - Normalize external input once at its owning boundary. Internal code consumes canonical values.
 - For queries/counts/collections follow [Performance](docs/performance.md).
-  Fix Bullet findings, bound reads and use counter caches where repeated counts justify them.
+  Fix Prosopite N+1 findings, bound reads and use counter caches where repeated counts justify them.
 - Prefer `rg --files`, then bounded `rg -n` and targeted reads. Do not load the entire
   repo or every document. Code and current command output outrank old notes.
 - Keep this entry point short. Put new domain rules beside their authoritative code

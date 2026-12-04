@@ -261,6 +261,8 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
   end
 
   def create_memory(title, text)
-    @account.memories.create!(creator: memberships(:ada_personal), body: page(title, text))
+    unit_of_work do
+      @account.memories.create!(creator: memberships(:ada_personal), body: page(title, text))
+    end
   end
 end

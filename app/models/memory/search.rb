@@ -7,6 +7,14 @@ class Memory::Search
   QUERY_TERMS_SQL = <<~SQL.squish
     SELECT unnest(tsvector_to_array(to_tsvector(:dictionary, unaccent(:query))))
   SQL
+  # Several tsquery strings as rows, in order, for one query to test each.
+  TERM_ROWS_SQL = "unnest(ARRAY[:terms]::text[]) WITH ORDINALITY AS term(query, position)"
+  TERM_ROW_MATCH_SQL = "memories.search_document @@ to_tsquery(:dictionary, term.query)"
+  # QUERY_TERMS_SQL for several texts in one query: a row per text and term.
+  TEXTS_TERMS_SQL = <<~SQL.squish
+    SELECT text.content, unnest(tsvector_to_array(to_tsvector(:dictionary, unaccent(text.content))))
+    FROM unnest(ARRAY[:texts]::text[]) AS text(content)
+  SQL
   # Each list filters by account on the outer query, so it reads only the searched account's
   # rows: the stored search_document through its GIN index, titles through the account index.
   TERMS_MATCH_SQL = "memories.search_document @@ to_tsquery(:dictionary, :terms)"
@@ -167,11 +175,13 @@ class Memory::Search
   # finds Aaron Castillo), those matching the most query words in their names first. A
   # misspelling inside a question defeats both the keyword index and title trigrams.
   def misspelled_name_candidate_ids
-    words = name_like_words.select { it.length >= Memory::NAME_WORD_MINIMUM }
-    unknown, known = words.uniq.partition { |word| unknown_word?(word) }
+    words = name_like_words.select { it.length >= Memory::NAME_WORD_MINIMUM }.uniq
+    unknown = unknown_words(words)
+    known = words - unknown
     corrections = Memory::NameWord.corrections(account_ids, unknown)
     return [] if corrections.empty?
 
+    @name_terms = terms_of(corrections.values.flatten | known)
     corrected = corrections.values.map { |names| name_query(names) }
     groups = corrected + known.map { name_query([ it ]) }.compact
     matches = @memories.where(sql(TERMS_MATCH_SQL, terms: corrected.join(" | ")))
@@ -204,13 +214,25 @@ class Memory::Search
     end
   end
 
-  # True when no page holds the word and it isn't a stop word the index leaves out.
-  def unknown_word?(word)
-    terms = Memory.connection.select_values(sql(QUERY_TERMS_SQL, query: word))
-    terms.any? && @memories.where(sql(TERMS_MATCH_SQL, terms: terms.map { prefix_term(it) }
-      .join(" & ")
-    )
-                                 ).none?
+  # The words no page holds, leaving out stop words the index drops. One query checks them all.
+  def unknown_words(words)
+    queries = terms_of(words).filter_map do |word, terms|
+      [ word, terms.map { prefix_term(it) }.join(" & ") ] if terms.any?
+    end
+    return [] if queries.empty?
+
+    held = @memories.where(sql(TERM_ROW_MATCH_SQL)).select(1).limit(1)
+    found = Memory.unscoped.from(Arel.sql(sql(TERM_ROWS_SQL, terms: queries.map(&:last))))
+      .order(Arel.sql("term.position")).pluck(held.arel.exists)
+    queries.map(&:first).zip(found).reject(&:last).map(&:first)
+  end
+
+  # Each text's terms as the index writes them, in one query.
+  def terms_of(texts)
+    return {} if texts.empty?
+
+    found = Memory.connection.select_rows(sql(TEXTS_TERMS_SQL, texts:)).group_by(&:first)
+    texts.index_with { |text| found.fetch(text, []).map(&:last) }
   end
 
   # Pages with a line that holds a date the query names and its other rare words, best line
@@ -249,7 +271,7 @@ class Memory::Search
 
   # A tsquery matching any of the names in a page's title or aliases (weights A and B).
   def name_query(names)
-    lexemes = names.flat_map { Memory.connection.select_values(sql(QUERY_TERMS_SQL, query: it)) }
+    lexemes = names.flat_map { @name_terms.fetch(it) }
     lexemes.uniq.map { "'#{it.gsub("'", "''")}':AB" }.join(" | ").presence&.then { "(#{it})" }
   end
 
