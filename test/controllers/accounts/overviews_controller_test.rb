@@ -45,6 +45,12 @@ class Accounts::OverviewsControllerTest < ActionDispatch::IntegrationTest
     assert_no_inertia_prop :daily_counts, "the chart lives on Analytics"
   end
 
+  test "account pages are encrypted in the browser's history, so Back after sign-out shows nothing" do
+    get account_root_path(@account), headers: { "X-Inertia" => "true", "X-Inertia-Version" => ViteRuby.digest }
+
+    assert response.parsed_body["encryptHistory"]
+  end
+
   test "an account without memories shows only onboarding, tailored to it" do
     accounts(:analytical_engine).update!(onboarded_at: nil)
 
