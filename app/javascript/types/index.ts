@@ -28,7 +28,6 @@ export interface AccountShell {
     settings: string;
     connect: string;
   };
-  live_stream: string;
 }
 
 export interface Shell {

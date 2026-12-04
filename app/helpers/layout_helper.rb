@@ -61,8 +61,7 @@ module LayoutHelper
         index: account_memory_index_path(account),
         settings: account_settings_path(account),
         connect: account_settings_assistants_path(account)
-      },
-      live_stream: Turbo::StreamsChannel.signed_stream_name([ account, :memory ])
+      }
     }
   end
 

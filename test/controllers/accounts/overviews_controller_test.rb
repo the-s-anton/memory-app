@@ -43,8 +43,6 @@ class Accounts::OverviewsControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ "Looks like a credential", "New person from the conversation" ],
       changes.drop(1).map { |change| change[:reason] }.sort
     assert_no_inertia_prop :daily_counts, "the chart lives on Analytics"
-    assert_equal Turbo::StreamsChannel.signed_stream_name([ @account, :memory ]),
-      inertia.props[:shell][:account][:live_stream]
   end
 
   test "an account without memories shows only onboarding, tailored to it" do

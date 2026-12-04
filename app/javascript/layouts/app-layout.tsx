@@ -36,7 +36,7 @@ export function AppLayout({
   const { props, flash } = usePage<SharedProps>();
   const { shell } = props;
   const account = shell.account;
-  useLiveRefresh(account?.live_stream);
+  useLiveRefresh(account?.id);
 
   useEffect(() => {
     if (typeof flash.notice === "string") toast.success(flash.notice);
