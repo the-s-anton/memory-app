@@ -53,6 +53,15 @@ class Accounts::DownloadsControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes entries.fetch("changes.csv"), "sk-live-secret"
   end
 
+  test "a person downloads a few exports in a while, since each is built in memory" do
+    Accounts::DownloadsController::LIMIT.times { get account_download_path(@account) }
+    assert_response :success
+
+    get account_download_path(@account)
+
+    assert_response :too_many_requests
+  end
+
   test "another account's memories can't be downloaded" do
     get account_download_path(accounts(:grace_personal))
 
