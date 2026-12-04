@@ -367,6 +367,17 @@ class Memory::SearchableTest < ActiveSupport::TestCase
     assert_requested(:post, RERANK_URL, times: 1)
   end
 
+  test "the query embedding cache is per account, so one account's searches can't be timed by another" do
+    stub_embeddings("deploy schedule" => synthetic_vector(1))
+
+    with_cache do
+      accounts(:ada_personal).memories.search("deploy schedule").results
+      accounts(:analytical_engine).memories.search("deploy schedule").results
+    end
+
+    assert_requested(:post, EmbeddingTestHelper::EMBEDDINGS_URL, times: 2)
+  end
+
   test "a search that asks for no reranking makes no model call" do
     create_memory("Deploy log", "Deploys deploys deploys on Monday.")
     create_memory("Deploy freeze", "Deploys stop in late December.")

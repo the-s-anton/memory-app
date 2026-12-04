@@ -47,9 +47,10 @@ class Skill::Search
   def semantic_ids
     return [] unless @semantic
 
-    vector = Memory.query_vector(@query)
+    account_ids = @skills.where_values_hash.fetch("account_id")
+    vector = Memory.query_vector(@query, account_ids:)
     chunks = Memory.with_iterative_index_scan do
-      Skill::Chunk.where(account_id: @skills.where_values_hash.fetch("account_id"))
+      Skill::Chunk.where(account_id: account_ids)
         .select(:skill_id).nearest_neighbors(:embedding, vector, distance: "cosine")
         .limit(Memory::CHUNK_CANDIDATE_LIMIT).to_a
     end

@@ -85,13 +85,15 @@ module Memory::Searchable
       Memory::Search.new(active, query, rerank:)
     end
 
-    # The query's embedding, from the cache when the same text was searched recently.
-    def query_vector(query)
+    # The query's embedding, from the cache when the same accounts searched the same text
+    # recently. Keyed by the accounts searched, so a fast answer never shows that another
+    # account searched or saved the text.
+    def query_vector(query, account_ids:)
       key = [
         "memory-query-vector",
         RubyLLM.config.default_embedding_model,
         Memory::EMBEDDING_DIMENSIONS,
-        Digest::SHA256.hexdigest(query)
+        Digest::SHA256.hexdigest([ Array(account_ids).sort.join(","), query ].join("\n"))
       ]
       Rails.cache.fetch(key, expires_in: QUERY_EMBEDDING_CACHE_FOR) do
         embedding_for(query, timeout: QUERY_EMBEDDING_TIMEOUT).vector
