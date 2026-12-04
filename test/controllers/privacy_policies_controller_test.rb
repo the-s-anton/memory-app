@@ -5,7 +5,7 @@ class PrivacyPoliciesControllerTest < ActionDispatch::IntegrationTest
     get privacy_policy_path
 
     assert_response :success
-    assert_select "h1", "Privacy"
+    assert_select "h1", "Privacy Policy"
     assert_select "#stored li", minimum: 5
     Rails.configuration.x.subprocessors.each do |subprocessor|
       assert_select "#subprocessors li",

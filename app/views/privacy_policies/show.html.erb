@@ -1,31 +1,81 @@
-<% content_for :title, "Privacy" %>
-<% content_for :description, "What #{Rails.configuration.x.product_name} stores, who can see it, and which companies process it." %>
+<% product = Rails.configuration.x.product_name %>
+<% operator = Rails.configuration.x.legal_operator %>
+<% support_email = Rails.configuration.x.support_email %>
+<% content_for :title, "Privacy Policy" %>
+<% content_for :description, "What #{product} collects, why, who processes it, how long it is kept and the rights you have." %>
+<% sections = [
+  [ "who-we-are", "Who we are" ],
+  [ "collect", "Information we collect" ],
+  [ "use", "How we use it" ],
+  [ "legal-bases", "Legal bases" ],
+  [ "automated", "Automated processing and AI" ],
+  [ "sharing", "Who we share it with" ],
+  [ "cookies", "Cookies" ],
+  [ "retention", "How long we keep it" ],
+  [ "rights", "Your rights and choices" ],
+  [ "security", "Security" ],
+  [ "transfers", "Where your data is stored" ],
+  [ "children", "Children" ],
+  [ "changes", "Changes to this policy" ],
+  ([ "contact", "Contact" ] if support_email)
+].compact %>
+<% intro = "This policy explains what personal data #{product} collects when you use its website, web app and connector for AI assistants, why it is collected, who processes it on our behalf, and the choices and rights you have." %>
+<% list = "list-disc space-y-3 pl-5" %>
+<% strong = "font-medium text-ink" %>
 
-<%= render "site/header" %>
+<%= render layout: "site/legal", locals: { title: "Privacy Policy", intro: intro, sections: sections } do %>
+  <%= render layout: "site/legal_section", locals: { sections: sections, id: "who-we-are" } do %>
+    <p><%= product %> (“we”, “us”) provides shared Markdown memory for people and teams: notes that you and the AI assistants you connect read and write, kept accurate by automated checks.<% if operator %> The service is operated by <%= operator %>.<% end %> In this policy, the “Service” means the website, the web app and the connector (MCP server) that assistants use.</p>
+    <p>We decide how and why your sign-in and account details are processed, so for those we act as the controller. The memory you and your teammates store belongs to the account it is stored in; we process it only to provide the Service to that account’s members, following their instructions.</p>
+  <% end %>
 
-<main class="mx-auto w-full max-w-2xl px-4 pt-12 pb-20 sm:px-6 sm:pt-20">
-<article class="space-y-10 text-ink-muted">
-  <header>
-    <p class="<%= ComponentsHelper::SITE_EYEBROW_CLASSES %>">Legal</p>
-    <h1 class="mt-3 text-4xl font-semibold tracking-tight text-balance text-ink sm:text-5xl">Privacy</h1>
-    <p class="mt-4 text-lg text-balance"><%= Rails.configuration.x.product_name %> keeps shared Markdown memory for people and teams. This page lists what it stores and which companies process it on our behalf.</p>
-  </header>
-
-  <section aria-labelledby="stored-heading">
-    <h2 id="stored-heading" class="text-xl font-semibold tracking-tight text-ink">What is stored</h2>
-    <ul id="stored" class="mt-3 list-disc space-y-2 pl-5">
-      <li><strong class="font-medium text-ink">Your sign-in.</strong> Your email address; one-time sign-in links until they are used or expire after <%= distance_of_time_in_words(MagicLink::EXPIRES_IN) %>; and, for each signed-in browser, its IP address and browser name until you sign out or the sign-in expires (after <%= distance_of_time_in_words(Session::IDLE_TIMEOUT) %> unused, and at most <%= distance_of_time_in_words(Session::ABSOLUTE_TIMEOUT) %>).</li>
-      <li><strong class="font-medium text-ink">Accounts and members.</strong> The accounts you create or join, your role in each, and invitations: the invited email address and who sent it.</li>
-      <li><strong class="font-medium text-ink">Pages.</strong> Every page's Markdown, the full history of earlier versions, the links between pages, and numeric embeddings of each page's passages, used for search by meaning.</li>
-      <li><strong class="font-medium text-ink">Changes.</strong> Every change submitted from the web or a connected assistant: what was submitted, who submitted it, its source, and why it was applied or rejected.</li>
-      <li><strong class="font-medium text-ink">Connected assistants.</strong> Each assistant you connect (such as Claude or ChatGPT), hashed access tokens, and a log of each tool call: which tool, when, how long it took and its arguments, without the results.</li>
+  <%= render layout: "site/legal_section", locals: { sections: sections, id: "collect" } do %>
+    <p>We collect only what the Service needs to work:</p>
+    <ul id="stored" class="<%= list %>">
+      <li><strong class="<%= strong %>">Sign-in details.</strong> Your email address, and any further addresses you verify. One-time sign-in links, which expire after <%= distance_of_time_in_words(MagicLink::EXPIRES_IN) %> or once used. For each browser you sign in with, its IP address and browser name, kept until you sign out or the session ends: after <%= distance_of_time_in_words(Session::IDLE_TIMEOUT) %> without use, and after <%= distance_of_time_in_words(Session::ABSOLUTE_TIMEOUT) %> at most. We do not use passwords.</li>
+      <li><strong class="<%= strong %>">Accounts and members.</strong> The accounts you create or join, your role in each, and invitations: the address invited and who sent the invitation.</li>
+      <li><strong class="<%= strong %>">Memory content.</strong> The Markdown of every page, its earlier versions, the links between pages, the sources cited, and numeric representations (embeddings) of each page’s passages that make search by meaning possible. Content can include personal data about you or other people, depending on what you and your assistants save.</li>
+      <li><strong class="<%= strong %>">Changes.</strong> Every change submitted from the web or a connected assistant: what was submitted, by whom, from which source, and why it was applied or declined.</li>
+      <li><strong class="<%= strong %>">Connected assistants.</strong> Each assistant you connect (such as Claude or ChatGPT), its access tokens, which we store only in hashed form, and a log of each tool call: which tool, when, how long it took and the arguments it sent, without the results.</li>
+      <li><strong class="<%= strong %>">Technical data.</strong> Server logs of requests, including IP address, browser and time, and daily counts of searches and saves per person, used to enforce fair-use limits and to keep the Service reliable.</li>
     </ul>
-    <p class="mt-3">An account's memory is visible only to that account's members. Your personal account is visible only to you. We don't sell your data or use it to train models.</p>
-  </section>
+    <p>We do not buy personal data, and we do not collect data about you from other sources.</p>
+  <% end %>
 
-  <section aria-labelledby="subprocessors-heading">
-    <h2 id="subprocessors-heading" class="text-xl font-semibold tracking-tight text-ink">Subprocessors</h2>
-    <ul id="subprocessors" class="mt-3 space-y-3">
+  <%= render layout: "site/legal_section", locals: { sections: sections, id: "use" } do %>
+    <p>We use personal data to:</p>
+    <ul class="<%= list %>">
+      <li>provide the Service: sign you in, store and show memory to the members of each account, answer assistants’ searches, and check and tidy what is saved;</li>
+      <li>keep the Service secure and fair: prevent abuse, enforce daily limits, investigate problems and protect our users;</li>
+      <li>send you messages the Service needs: sign-in links, invitations, and notice of important changes to the Service or these policies; and</li>
+      <li>understand how the Service performs, using aggregate counts rather than the content of your memory.</li>
+    </ul>
+    <p>We do not sell or rent personal data, we do not use it for advertising, we do not track you across other websites, and we do not use your content to train AI models.</p>
+  <% end %>
+
+  <%= render layout: "site/legal_section", locals: { sections: sections, id: "legal-bases" } do %>
+    <p>If you are in the European Economic Area, the United Kingdom or Switzerland, we rely on these legal bases:</p>
+    <ul class="<%= list %>">
+      <li><strong class="<%= strong %>">Performance of a contract</strong>, to provide the Service you signed up for under our <%= link_to "Terms of Service", terms_of_service_path, class: ComponentsHelper::SITE_INLINE_LINK_CLASSES %>.</li>
+      <li><strong class="<%= strong %>">Legitimate interests</strong>, to secure the Service, prevent abuse and improve reliability, where those interests are not overridden by yours.</li>
+      <li><strong class="<%= strong %>">Legal obligations</strong>, where the law requires us to keep or disclose information.</li>
+      <li><strong class="<%= strong %>">Consent</strong>, where we ask for it. You can withdraw consent at any time.</li>
+    </ul>
+  <% end %>
+
+  <%= render layout: "site/legal_section", locals: { sections: sections, id: "automated" } do %>
+    <p>To keep memory accurate without manual work, the Service processes content automatically. When a page is saved, its passages are converted into embeddings for search; each submitted change is checked against what is already known; and overnight, duplicates and loose ends are found and tidied. Some of this processing uses AI models provided by the subprocessors listed below, which receive the content needed for each task.</p>
+    <p>Under their terms for business customers, these providers do not use the content we send to train their models. The Service does not make decisions about you that have legal or similarly significant effects.</p>
+  <% end %>
+
+  <%= render layout: "site/legal_section", locals: { sections: sections, id: "sharing" } do %>
+    <p>We share personal data only as follows:</p>
+    <ul class="<%= list %>">
+      <li><strong class="<%= strong %>">Members of your accounts.</strong> Everything in an account is visible to its members. Your personal account is visible only to you.</li>
+      <li><strong class="<%= strong %>">Assistants you connect.</strong> When you connect an assistant, it can read and write the accounts you allowed. What it does with that data is governed by its provider’s own terms and privacy policy.</li>
+      <li><strong class="<%= strong %>">Subprocessors</strong> that run parts of the Service on our behalf, under contracts that require them to protect the data and use it only to provide their service to us:</li>
+    </ul>
+    <ul id="subprocessors" class="space-y-3 border-l border-ink/15 pl-5">
       <% Rails.configuration.x.subprocessors.each do |subprocessor| %>
         <li>
           <%= link_to subprocessor.fetch(:name), subprocessor.fetch(:url), class: ComponentsHelper::SITE_INLINE_LINK_CLASSES %>
@@ -33,16 +83,54 @@
         </li>
       <% end %>
     </ul>
-  </section>
+    <ul class="<%= list %>">
+      <li><strong class="<%= strong %>">Website icons.</strong> To show a website’s icon next to a cited source, our server asks Google’s public icon service for it. The request contains only that website’s address, never your content or identity.</li>
+      <li><strong class="<%= strong %>">Legal requirements.</strong> We disclose data when the law requires it, or when it is necessary to protect the rights, safety or property of our users, the public or us. Where allowed, we will tell you first.</li>
+      <li><strong class="<%= strong %>">Business transfers.</strong> If the Service is merged, acquired or sold, personal data may transfer to the new owner, who will remain bound by this policy. We will notify you before that happens.</li>
+    </ul>
+  <% end %>
 
-  <section aria-labelledby="control-heading">
-    <h2 id="control-heading" class="text-xl font-semibold tracking-tight text-ink">Your copy</h2>
-    <p class="mt-3">Any member can download everything in an account from its settings: every page and skill as Markdown, their earlier versions, and a log of every change.</p>
-  </section>
+  <%= render layout: "site/legal_section", locals: { sections: sections, id: "cookies" } do %>
+    <p>We use only cookies that the Service needs: a signed cookie that keeps you signed in, and cookies that remember interface preferences such as your colour theme. We do not use analytics, advertising or third-party tracking cookies, so we do not ask for cookie consent.</p>
+  <% end %>
 
-  <%= render "legal_contact" %>
-</article>
-</main>
+  <%= render layout: "site/legal_section", locals: { sections: sections, id: "retention" } do %>
+    <ul class="<%= list %>">
+      <li><strong class="<%= strong %>">Memory content</strong> is kept until it is changed, forgotten or deleted. When you ask an assistant to forget something, it is removed from the page and from the page’s earlier versions.</li>
+      <li><strong class="<%= strong %>">Team accounts</strong> can be deleted by their owner, which permanently removes their memory, history and logs for every member.</li>
+      <li><strong class="<%= strong %>">Your login</strong> and personal account are deleted on request<% if support_email %>, through the contact details below<% end %>.</li>
+      <li><strong class="<%= strong %>">Sign-in links</strong> last <%= distance_of_time_in_words(MagicLink::EXPIRES_IN) %>, <strong class="<%= strong %>">invitations</strong> <%= distance_of_time_in_words(Account::Invitation::EXPIRES_IN) %>, and <strong class="<%= strong %>">sessions</strong> end as described above.</li>
+      <li><strong class="<%= strong %>">Server logs</strong> are kept for a short period for security and troubleshooting, then discarded.</li>
+      <li><strong class="<%= strong %>">Backups</strong> of the database are kept for disaster recovery and are overwritten on a rolling basis, so deleted data leaves them as they expire.</li>
+    </ul>
+    <p>We may keep information for longer where the law requires it, or to resolve a dispute or enforce our terms.</p>
+  <% end %>
 
-<%= render "site/glyph_rule" %>
-<%= render "site/footer" %>
+  <%= render layout: "site/legal_section", locals: { sections: sections, id: "rights" } do %>
+    <p>Depending on where you live, you may have the right to access the personal data we hold about you, correct it, delete it, receive it in a portable format, restrict or object to its processing, and withdraw any consent you gave. You also have the right to complain to your local data protection authority.</p>
+    <p>Many of these you can exercise yourself: any member can download everything in an account, every page and skill as Markdown with its earlier versions and a log of every change, from the account’s settings. Assistants can correct or forget what memory says, and an owner can delete a team account. For anything else, contact us<% if support_email %> using the details below<% end %>. We will respond within 30 days and may ask you to confirm your identity from your sign-in address first.</p>
+    <p>If you are a California resident: we do not sell or share personal information as those terms are defined in the California Consumer Privacy Act, and we will not treat you differently for exercising your rights.</p>
+  <% end %>
+
+  <%= render layout: "site/legal_section", locals: { sections: sections, id: "security" } do %>
+    <p>We protect data with encryption in transit, sign-in through one-time links instead of passwords, access tokens stored only as hashes, strict separation between accounts, and limited administrative access. No system is perfectly secure, so we cannot guarantee absolute security. If a breach affects your personal data, we will notify you and the relevant authorities as the law requires.</p>
+  <% end %>
+
+  <%= render layout: "site/legal_section", locals: { sections: sections, id: "transfers" } do %>
+    <p>The Service and its data are hosted in <%= Rails.configuration.x.data_location %>, and our subprocessors may process data in other countries. Where data leaves the European Economic Area, the United Kingdom or Switzerland, we rely on appropriate safeguards, such as the European Commission’s Standard Contractual Clauses included in our providers’ data processing terms.</p>
+  <% end %>
+
+  <%= render layout: "site/legal_section", locals: { sections: sections, id: "children" } do %>
+    <p>The Service is not directed to children under 16, and we do not knowingly collect their personal data. If you believe a child has given us personal data, contact us and we will delete it.</p>
+  <% end %>
+
+  <%= render layout: "site/legal_section", locals: { sections: sections, id: "changes" } do %>
+    <p>We may update this policy as the Service changes. The date at the top shows the latest version. If a change materially affects how we handle your personal data, we will tell you in the app or by email before it takes effect.</p>
+  <% end %>
+
+  <% if support_email %>
+    <%= render layout: "site/legal_section", locals: { sections: sections, id: "contact" } do %>
+      <p>For questions about this policy, to exercise your rights, or to delete your login and personal account, write to <%= mail_to support_email, support_email, class: ComponentsHelper::SITE_INLINE_LINK_CLASSES %>.</p>
+    <% end %>
+  <% end %>
+<% end %>

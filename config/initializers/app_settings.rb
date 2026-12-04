@@ -17,10 +17,19 @@ Rails.application.config.action_mailer.default_url_options = {
 # keeps sign-in, the dashboard and MCP. Unset, the app host serves the home page itself.
 Rails.application.config.x.site_host = ENV["SITE_HOST"].presence
 
-# Shown on the privacy page. Update it in the same change that adds or swaps a provider.
 # Where people write with questions or deletion requests; the legal pages show it once it's set.
 Rails.application.config.x.support_email = ENV["SUPPORT_EMAIL"].presence
 
+# The legal pages. Bump legal_updated_on whenever their substance changes. LEGAL_OPERATOR names
+# the person or company that runs the service and GOVERNING_LAW the place whose law governs the
+# terms (such as "the State of Delaware, United States"); each is shown once it's set.
+# data_location follows fly.toml's primary_region.
+Rails.application.config.x.legal_updated_on = Date.new(2026, 12, 4)
+Rails.application.config.x.legal_operator = ENV["LEGAL_OPERATOR"].presence
+Rails.application.config.x.governing_law = ENV["GOVERNING_LAW"].presence
+Rails.application.config.x.data_location = "the United States"
+
+# Shown on the privacy page. Update it in the same change that adds or swaps a provider.
 Rails.application.config.x.subprocessors = [
   {
     name: "OpenAI",

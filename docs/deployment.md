@@ -49,6 +49,9 @@ Set via Fly secrets or an approved secret manager; do not paste values into logs
   path on APP_HOST, where sign-in and connectors live; APP_HOST's own `/` then goes to sign-in
   (or the dashboard), and its `/privacy` and `/terms` move to SITE_HOST. Unset, APP_HOST serves the home page. Its DNS and TLS certificate point at
   the same Fly app as APP_HOST.
+- LEGAL_OPERATOR and GOVERNING_LAW (optional): the person or company that runs the service and
+  the place whose law governs the terms (for example "the State of Delaware, United States").
+  The legal pages name them once set. SUPPORT_EMAIL adds the contact section.
 - MAILER_FROM: sending address verified with your mail provider, such as
   noreply@your-domain. The sender name is always the brand (`config.x.product_name`).
 - TWILIO_API_KEY_SID, TWILIO_API_KEY_SECRET: a Twilio API key (`SK...` and its secret) for

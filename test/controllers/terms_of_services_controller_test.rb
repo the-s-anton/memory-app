@@ -5,8 +5,8 @@ class TermsOfServicesControllerTest < ActionDispatch::IntegrationTest
     get terms_of_service_path
 
     assert_response :success
-    assert_select "h1", "Terms"
-    assert_select "li", /#{Account::UsageDay::DAILY_LIMITS.fetch(:saves)} saves/
+    assert_select "h1", "Terms of Service"
+    assert_select "#use p", /#{Account::UsageDay::DAILY_LIMITS.fetch(:saves)} saves/
   end
 
   test "the sign-in page links to them" do

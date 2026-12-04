@@ -1,54 +1,130 @@
-<% content_for :title, "Terms" %>
 <% product = Rails.configuration.x.product_name %>
-<% content_for :description, "The rules for using #{product}, in plain words." %>
+<% operator = Rails.configuration.x.legal_operator %>
+<% governing_law = Rails.configuration.x.governing_law %>
+<% support_email = Rails.configuration.x.support_email %>
+<% content_for :title, "Terms of Service" %>
+<% content_for :description, "The terms that govern your use of #{product}: your content, acceptable use, AI output, liability and termination." %>
+<% sections = [
+  [ "agreement", "Agreement" ],
+  [ "eligibility", "Eligibility and your login" ],
+  [ "service", "The Service" ],
+  [ "content", "Your content" ],
+  [ "assistants", "Assistants and third-party services" ],
+  [ "accuracy", "AI output and accuracy" ],
+  [ "use", "Acceptable use" ],
+  [ "fees", "Fees" ],
+  [ "ownership", "Our property and feedback" ],
+  [ "termination", "Suspension and termination" ],
+  [ "disclaimers", "Disclaimers" ],
+  [ "liability", "Limitation of liability" ],
+  [ "indemnity", "Indemnity" ],
+  [ "law", "Governing law and disputes" ],
+  [ "changes", "Changes to these Terms" ],
+  [ "general", "General" ],
+  ([ "contact", "Contact" ] if support_email)
+].compact %>
+<% intro = "These Terms govern your use of #{product}. Please read them carefully: by signing in or using the Service, you agree to them." %>
+<% list = "list-disc space-y-3 pl-5" %>
+<% strong = "font-medium text-ink" %>
 
-<%= render "site/header" %>
+<%= render layout: "site/legal", locals: { title: "Terms of Service", intro: intro, sections: sections } do %>
+  <%= render layout: "site/legal_section", locals: { sections: sections, id: "agreement" } do %>
+    <p>These Terms of Service (“Terms”) are a binding agreement between you and <%= operator || product %> (“we”, “us”) about your use of <%= product %>’s website, web app and connector for AI assistants (the “Service”). Our <%= link_to "Privacy Policy", privacy_policy_path, class: ComponentsHelper::SITE_INLINE_LINK_CLASSES %> explains how we handle personal data and forms part of these Terms.</p>
+    <p>If you use the Service on behalf of a company or other organisation, you confirm that you have authority to accept these Terms for it, and “you” includes that organisation. If you do not agree to these Terms, do not use the Service.</p>
+  <% end %>
 
-<main class="mx-auto w-full max-w-2xl px-4 pt-12 pb-20 sm:px-6 sm:pt-20">
-<article class="space-y-10 text-ink-muted">
-  <header>
-    <p class="<%= ComponentsHelper::SITE_EYEBROW_CLASSES %>">Legal</p>
-    <h1 class="mt-3 text-4xl font-semibold tracking-tight text-balance text-ink sm:text-5xl">Terms</h1>
-    <p class="mt-4 text-lg text-balance">The rules for using <%= product %>, in plain words. By signing in you agree to them. <%= link_to "Privacy", privacy_policy_path, class: ComponentsHelper::SITE_INLINE_LINK_CLASSES %> says what we store and who processes it.</p>
-  </header>
-
-  <section aria-labelledby="service-heading">
-    <h2 id="service-heading" class="text-xl font-semibold tracking-tight text-ink">The service</h2>
-    <p class="mt-3"><%= product %> keeps Markdown memory for you and the teams you belong to. Assistants you connect, such as Claude or ChatGPT, read it and save to it on your behalf; what they save counts as saved by you. It is an early product: features change, and we may pause or end it. If we end it, we'll tell you first and give you time to download your memory.</p>
-  </section>
-
-  <section aria-labelledby="content-heading">
-    <h2 id="content-heading" class="text-xl font-semibold tracking-tight text-ink">Your content</h2>
-    <ul class="mt-3 list-disc space-y-2 pl-5">
-      <li>What you and your assistants save stays yours. You let us store, process and show it only to run the service for you and the members of each account.</li>
-      <li>Members of an account see everything in it. Invite only people who should.</li>
-      <li>Any member can download an account's memory from its settings. An owner can delete a team account, which removes its memory for everyone.</li>
+  <%= render layout: "site/legal_section", locals: { sections: sections, id: "eligibility" } do %>
+    <ul class="<%= list %>">
+      <li>You must be at least 16 years old, and old enough to enter a binding contract where you live.</li>
+      <li>You sign in with one-time links sent to your email address, so keep access to that address secure. You are responsible for activity under your login, including actions taken by assistants you connect.</li>
+      <li>Tell us promptly if you believe someone has gained access to your login or accounts without permission.</li>
     </ul>
-  </section>
+  <% end %>
 
-  <section aria-labelledby="use-heading">
-    <h2 id="use-heading" class="text-xl font-semibold tracking-tight text-ink">Fair use</h2>
-    <ul class="mt-3 list-disc space-y-2 pl-5">
-      <li>Don't store anything illegal, or data you have no right to keep, such as other people's passwords or payment card numbers.</li>
-      <li>Don't try to reach accounts that aren't yours, overload the service, or get around its limits.</li>
-      <li>Each person's assistants can make up to <%= number_with_delimiter(Account::UsageDay::DAILY_LIMITS.fetch(:searches)) %> searches and <%= number_with_delimiter(Account::UsageDay::DAILY_LIMITS.fetch(:saves)) %> saves a day across all their accounts. Past the search limit, search still works with simpler ranking.</li>
-      <li>We may suspend an account that breaks these rules or puts others at risk.</li>
+  <%= render layout: "site/legal_section", locals: { sections: sections, id: "service" } do %>
+    <p><%= product %> keeps shared Markdown memory for you and the teams you belong to. Assistants you connect read it and save to it on your behalf, and automated checks keep it accurate. The Service is at an early stage: we may add, change or remove features, and we may suspend or discontinue the Service. If we decide to discontinue it, we will give you reasonable notice and time to download your memory.</p>
+  <% end %>
+
+  <%= render layout: "site/legal_section", locals: { sections: sections, id: "content" } do %>
+    <ul class="<%= list %>">
+      <li><strong class="<%= strong %>">You own your content.</strong> What you and your assistants save remains yours. You grant us a limited, worldwide, non-exclusive licence to host, copy, process, transmit and display it solely to provide the Service to you and the members of the accounts it belongs to, including the automated processing described in our Privacy Policy. This licence ends when the content is deleted, subject to backup expiry.</li>
+      <li><strong class="<%= strong %>">You are responsible for your content.</strong> You confirm that you have the rights and, where required, the consents needed to store it, including personal data about other people.</li>
+      <li><strong class="<%= strong %>">Accounts are shared spaces.</strong> Every member of an account can see and change everything in it. Invite only people who should. An account’s owner can remove members and delete the account, which permanently removes its memory for everyone.</li>
+      <li><strong class="<%= strong %>">You can take it with you.</strong> Any member can download an account’s memory from its settings at any time.</li>
     </ul>
-  </section>
+  <% end %>
 
-  <section aria-labelledby="warranty-heading">
-    <h2 id="warranty-heading" class="text-xl font-semibold tracking-tight text-ink">No guarantees</h2>
-    <p class="mt-3"><%= product %> is provided as it is. We work to keep it accurate, available and safe, but memory is written by automated checks and assistants and can be wrong or incomplete. Check what matters before you rely on it. To the extent the law allows, we aren't liable for indirect losses or for losses caused by relying on what memory says.</p>
-  </section>
+  <%= render layout: "site/legal_section", locals: { sections: sections, id: "assistants" } do %>
+    <p>Assistants you connect, such as Claude or ChatGPT, act on your behalf, and what they save counts as saved by you. Those assistants, and any other third-party services you use with the Service, are provided by others under their own terms and privacy policies. We are not responsible for them, and your use of them is at your own risk.</p>
+  <% end %>
 
-  <section aria-labelledby="changes-heading">
-    <h2 id="changes-heading" class="text-xl font-semibold tracking-tight text-ink">Changes</h2>
-    <p class="mt-3">When these terms change in a way that matters, we'll say so in the app or by email before the change takes effect.</p>
-  </section>
+  <%= render layout: "site/legal_section", locals: { sections: sections, id: "accuracy" } do %>
+    <p>Memory is written by assistants and maintained by automated checks that use AI models. Although we work to keep it accurate, it can be incomplete, out of date or wrong. Verify anything important before you rely on it. The Service does not provide legal, financial, medical or other professional advice.</p>
+  <% end %>
 
-  <%= render "legal_contact" %>
-</article>
-</main>
+  <%= render layout: "site/legal_section", locals: { sections: sections, id: "use" } do %>
+    <p>You agree not to, and not to let others or your assistants:</p>
+    <ul class="<%= list %>">
+      <li>store or share anything unlawful, infringing, defamatory, or that you have no right to keep, including other people’s passwords, payment card numbers or sensitive data without a lawful basis;</li>
+      <li>access, or try to access, accounts or data that are not yours, or probe, scan or test the Service’s security without our written permission;</li>
+      <li>interfere with or overload the Service, get around its limits, or use it to send spam or malware;</li>
+      <li>copy, resell or reverse engineer the Service, except where the law allows it despite this restriction; or</li>
+      <li>use the Service in breach of any law or of the rights of others.</li>
+    </ul>
+    <p>Fair-use limits apply. Each person’s assistants can make up to <%= number_with_delimiter(Account::UsageDay::DAILY_LIMITS.fetch(:searches)) %> searches and <%= number_with_delimiter(Account::UsageDay::DAILY_LIMITS.fetch(:saves)) %> saves a day across all their accounts. Past the search limit, search continues with simpler ranking. We may change these limits to keep the Service available to everyone.</p>
+  <% end %>
 
-<%= render "site/glyph_rule" %>
-<%= render "site/footer" %>
+  <%= render layout: "site/legal_section", locals: { sections: sections, id: "fees" } do %>
+    <p>The Service is currently provided free of charge. If we introduce paid plans, we will tell you in advance, and you will not be charged unless you choose a paid plan and agree to its price.</p>
+  <% end %>
+
+  <%= render layout: "site/legal_section", locals: { sections: sections, id: "ownership" } do %>
+    <p>The Service, including its software, design and brand, belongs to us and our licensors and is protected by intellectual property laws. These Terms give you a personal, non-transferable right to use it as offered and no other rights. If you send us feedback or suggestions, we may use them without obligation to you.</p>
+  <% end %>
+
+  <%= render layout: "site/legal_section", locals: { sections: sections, id: "termination" } do %>
+    <p>You may stop using the Service at any time. You can leave or delete team accounts from their settings, and ask us to delete your login and personal account.</p>
+    <p>We may suspend or end your access if you materially breach these Terms, if your use puts the Service, other users or the public at risk, or if the law requires it. Where reasonable, we will tell you first and give you a chance to download your memory. Sections that by their nature should continue, including those on content, disclaimers, liability, indemnity and governing law, survive termination.</p>
+  <% end %>
+
+  <%= render layout: "site/legal_section", locals: { sections: sections, id: "disclaimers" } do %>
+    <p>To the fullest extent permitted by law, the Service is provided <strong class="<%= strong %>">“as is” and “as available”</strong>, without warranties of any kind, whether express or implied, including warranties of merchantability, fitness for a particular purpose, accuracy and non-infringement. We do not warrant that the Service will be uninterrupted, error-free or secure, or that memory will be accurate or complete.</p>
+  <% end %>
+
+  <%= render layout: "site/legal_section", locals: { sections: sections, id: "liability" } do %>
+    <p>To the fullest extent permitted by law, we will not be liable for any indirect, incidental, special, consequential or punitive damages, or for any loss of profits, revenue, data or goodwill, arising out of or relating to the Service or these Terms, even if we were advised of the possibility.</p>
+    <p>Our total liability for all claims relating to the Service or these Terms is limited to the greater of the amount you paid us for the Service in the 12 months before the claim arose and 100 US dollars.</p>
+    <p>Nothing in these Terms limits liability that cannot be limited by law, such as liability for fraud or for death or personal injury caused by negligence.</p>
+  <% end %>
+
+  <%= render layout: "site/legal_section", locals: { sections: sections, id: "indemnity" } do %>
+    <p>To the extent permitted by law, you will indemnify and hold us harmless from claims, losses and reasonable costs, including legal fees, arising from your content, your use of the Service, or your breach of these Terms or of the rights of others.</p>
+  <% end %>
+
+  <%= render layout: "site/legal_section", locals: { sections: sections, id: "law" } do %>
+    <% if governing_law %>
+      <p>These Terms are governed by the laws of <%= governing_law %>, without regard to conflict-of-laws rules, and the courts there have jurisdiction over any dispute that cannot be resolved informally.</p>
+    <% end %>
+    <p>Before bringing a claim, please contact us so we can try to resolve the issue informally. If you are a consumer, nothing in these Terms takes away the mandatory protections of the law where you live, including your right to bring proceedings in your local courts.</p>
+  <% end %>
+
+  <%= render layout: "site/legal_section", locals: { sections: sections, id: "changes" } do %>
+    <p>We may update these Terms as the Service changes. The date at the top shows the latest version. If a change is material, we will tell you in the app or by email before it takes effect. If you continue to use the Service after a change takes effect, you accept the updated Terms; if you do not agree, stop using the Service.</p>
+  <% end %>
+
+  <%= render layout: "site/legal_section", locals: { sections: sections, id: "general" } do %>
+    <ul class="<%= list %>">
+      <li>These Terms, with the Privacy Policy, are the entire agreement between you and us about the Service.</li>
+      <li>If any provision is found unenforceable, the rest remains in effect, and that provision is enforced to the greatest extent permitted.</li>
+      <li>Our failure to enforce a provision is not a waiver of our right to do so later.</li>
+      <li>You may not transfer your rights under these Terms without our consent. We may transfer ours in connection with a merger, acquisition or sale of the Service.</li>
+      <li>We are not responsible for delays or failures caused by events beyond our reasonable control.</li>
+    </ul>
+  <% end %>
+
+  <% if support_email %>
+    <%= render layout: "site/legal_section", locals: { sections: sections, id: "contact" } do %>
+      <p>Questions about these Terms, or a request to delete your login and personal account: write to <%= mail_to support_email, support_email, class: ComponentsHelper::SITE_INLINE_LINK_CLASSES %>.</p>
+    <% end %>
+  <% end %>
+<% end %>
