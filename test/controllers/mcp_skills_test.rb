@@ -33,7 +33,9 @@ class McpSkillsTest < ActionDispatch::IntegrationTest
   end
 
   test "skills_get marks the skill as an account's text, so it can't reach past the user's ask" do
-    text = call_tool(nil, @token, "skills_get", { name: "pr-review" }).dig("result", "content", 0, "text")
+    text = call_tool(nil, @token, "skills_get", { name: "pr-review" }).dig("result", "content", 0,
+      "text"
+    )
 
     assert_match(/\A<skill name="pr-review" account="Analytical Engine">\n---\n/, text)
     assert_includes text, "</skill>"
@@ -50,12 +52,17 @@ class McpSkillsTest < ActionDispatch::IntegrationTest
 
   test "past the person's daily save allowance, skills_save saves nothing" do
     Account::UsageDay.record(@work_membership, assistant: "Claude",
-      saves: Account::UsageDay::DAILY_LIMITS.fetch(:saves))
+      saves: Account::UsageDay::DAILY_LIMITS.fetch(:saves)
+    )
 
     result = call_tool(nil, @token, "skills_save", {
-      name: "notes", account: "Analytical Engine", category: "writing",
-      description: "Take notes", body: "Write them down."
-    })["result"]
+      name: "notes",
+      account: "Analytical Engine",
+      category: "writing",
+      description: "Take notes",
+      body: "Write them down."
+    }
+    )["result"]
 
     assert result["isError"]
     assert_not @work.skills.exists?(name: "notes")
@@ -145,7 +152,9 @@ class McpSkillsTest < ActionDispatch::IntegrationTest
 
     assert_operator parts.size, :>, 1
     assert parts.none? { |part| part["isError"] }
-    assert parts.first.dig("content", 0, "text").start_with?(%(<skill name="release" account="Analytical Engine">\n---\nname: release))
+    assert parts.first.dig("content", 0,
+      "text"
+    ).start_with?(%(<skill name="release" account="Analytical Engine">\n---\nname: release))
     assert_includes parts.last.dig("structuredContent", "hint"), "Follow these steps for this task"
     assert_equal @work.skills.find_by!(name: "release").skill_md,
       parts.sum("") { |part| part.dig("structuredContent", "skill_md") }

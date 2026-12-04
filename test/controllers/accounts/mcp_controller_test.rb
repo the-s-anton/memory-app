@@ -255,18 +255,28 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "a write-only token's save says where it went but shows no page contents" do
-    @account.memories.create!(creator: @membership, body: "---\ntitle: Acme\nkind: company\n---\nAcme is secret.\n")
+    @account.memories.create!(creator: @membership,
+      body: "---\ntitle: Acme\nkind: company\n---\nAcme is secret.\n"
+    )
     markdown = "---\ntitle: Jane Doe\nkind: person\n---\nJane is CTO at Acme.\n\n" \
       "## Relations\n- works_at [[acme]]\n"
     stub_replies({
-      decision: "create", target_slug: "", markdown:, reason: "Acme is secret, so a new page", confidence: 0.9
-    }.to_json)
+      decision: "create",
+      target_slug: "",
+      markdown:,
+      reason: "Acme is secret, so a new page",
+      confidence: 0.9
+    }.to_json
+                )
 
-    saved = call_tool(@account, connector_token(@membership, scopes: "memory:write"), "memories_save",
-      { markdown: })["result"]
+    write_only = connector_token(@membership, scopes: "memory:write")
+    saved = call_tool(@account, write_only, "memories_save",
+      { markdown: }
+    )["result"]
 
     assert_equal({ "status" => "applied", "change" => "create", "slug" => "jane-doe" },
-      saved["structuredContent"].slice("status", "change", "slug", "title", "related"))
+      saved["structuredContent"].slice("status", "change", "slug", "title", "related")
+    )
     assert_no_match(/secret|Acme \(/i, saved.dig("content", 0, "text"))
     assert_no_match(/secret/i, saved.dig("structuredContent", "reason"))
   end
@@ -276,8 +286,10 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
     @account.memories.create!(creator: @membership, body:)
     @account.memories.create!(creator: @membership, body: body.sub("Plans", "Other plans"))
 
-    forgot = call_tool(@account, connector_token(@membership, scopes: "memory:write"), "memories_forget",
-      { slug: "plans", fact: "The launch is in May." })["result"]
+    write_only = connector_token(@membership, scopes: "memory:write")
+    forgot = call_tool(@account, write_only, "memories_forget",
+      { slug: "plans", fact: "The launch is in May." }
+    )["result"]
 
     assert_equal "forgotten", forgot.dig("structuredContent", "status")
     assert_empty forgot.dig("structuredContent", "still_mentioned_on")
@@ -287,7 +299,8 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
   test "memories_save refuses an oversized target or source before any model call" do
     assert_no_difference -> { Memory::Change.count } do
       result = call_tool(@account, @token, "memories_save",
-        { markdown: "Jane is CTO at Acme.", target_slug: "a" * 10_000 })["result"]
+        { markdown: "Jane is CTO at Acme.", target_slug: "a" * 10_000 }
+      )["result"]
 
       assert result["isError"]
     end
@@ -296,7 +309,8 @@ class Accounts::McpControllerTest < ActionDispatch::IntegrationTest
   test "a token in a save's source link is rejected like one in the text" do
     result = call_tool(@account, @token, "memories_save", {
       markdown: "Jane is CTO at Acme.", source_url: "https://example.com/?key=sk-live-#{"a" * 32}"
-    })["result"]
+    }
+    )["result"]
 
     assert_equal "rejected", result.dig("structuredContent", "status")
     assert_match(/\Asecret: /, result.dig("structuredContent", "reason"))

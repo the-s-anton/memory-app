@@ -24,7 +24,8 @@ class OAuth::RegistrationsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "rejects a redirect URI longer than any real callback" do
-    register redirect_uris: [ "https://claude.ai/#{"a" * 5_000}" ], token_endpoint_auth_method: "none"
+    register redirect_uris: [ "https://claude.ai/#{"a" * 5_000}" ],
+      token_endpoint_auth_method: "none"
 
     assert_response :bad_request
     assert_not OAuth::Application.exists?

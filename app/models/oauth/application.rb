@@ -15,7 +15,9 @@ class OAuth::Application < ApplicationRecord
   METADATA_DOCUMENT_LIFETIME = 1.day
   InvalidMetadata = Class.new(StandardError)
 
-  scope :unused, -> { where(created_at: ...UNUSED_LIFETIME.ago).where.missing(:access_grants, :access_tokens) }
+  scope :unused, -> {
+    where(created_at: ...UNUSED_LIFETIME.ago).where.missing(:access_grants, :access_tokens)
+  }
 
   # Registers a client from RFC 7591 metadata. Returns the application, persisted or with errors.
   def self.register(metadata)

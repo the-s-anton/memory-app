@@ -131,14 +131,17 @@ class EmailAddressesTest < ActionDispatch::IntegrationTest
   test "changing the primary address needs a fresh sign-in through the current primary one" do
     work = @ada.email_addresses.create!(email_address: "ada@engines.example")
 
-    [ @ada.sessions.create!(email_address: "ada@engines.example"),
+    [
+      @ada.sessions.create!(email_address: "ada@engines.example"),
       @ada.sessions.create!(email_address: @ada.email_address, created_at: 2.hours.ago),
-      @ada.sessions.create! ].each do |session|
+      @ada.sessions.create!
+    ].each do |session|
       sign_in_as @ada, session: session
       post email_address_primacy_path(work)
 
       assert_equal "ada@example.com", @ada.reload.email_address
-      assert_equal "To change where emails go, sign in again with ada@example.com first.", flash[:alert]
+      assert_equal "To change where emails go, sign in again with ada@example.com first.",
+        flash[:alert]
     end
   end
 
@@ -178,7 +181,8 @@ class EmailAddressesTest < ActionDispatch::IntegrationTest
   test "one inbox gets a few confirmation links an hour, whoever asks and from wherever" do
     sign_in_as @ada
     User::EmailAddress::LINKS_PER_HOUR.times do |attempt|
-      post email_addresses_path, params: { email_address: { email_address: "target+#{attempt}@example.com" } },
+      post email_addresses_path,
+        params: { email_address: { email_address: "target+#{attempt}@example.com" } },
         env: { "REMOTE_ADDR" => "203.0.113.#{attempt}" }
     end
 

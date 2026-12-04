@@ -8,18 +8,6 @@ class User::EmailAddress < ApplicationRecord
   # Providers that ignore dots in the local part, mapped to one domain.
   DOTLESS_DOMAINS = { "gmail.com" => "gmail.com", "googlemail.com" => "gmail.com" }.freeze
 
-  # The inbox an address delivers to, for limits only: "Jo.Doe+x@googlemail.com" and
-  # "jodoe@gmail.com" are one inbox. Never stored or shown.
-  def self.inbox(email_address)
-    local, _, domain = email_address.to_s.strip.downcase.rpartition("@")
-    local = local.split("+").first.to_s
-    if (canonical = DOTLESS_DOMAINS[domain])
-      local = local.delete(".")
-      domain = canonical
-    end
-    "#{local}@#{domain}"
-  end
-
   normalizes :email_address, with: ->(email_address) { email_address.strip.downcase }
 
   belongs_to :user
@@ -32,6 +20,18 @@ class User::EmailAddress < ApplicationRecord
       :created_at
     )
   }
+
+  # The inbox an address delivers to, for limits only: "Jo.Doe+x@googlemail.com" and
+  # "jodoe@gmail.com" are one inbox. Never stored or shown.
+  def self.inbox(email_address)
+    local, _, domain = email_address.to_s.strip.downcase.rpartition("@")
+    local = local.split("+").first.to_s
+    if (canonical = DOTLESS_DOMAINS[domain])
+      local = local.delete(".")
+      domain = canonical
+    end
+    "#{local}@#{domain}"
+  end
 
   def primary?
     user.email_address == email_address

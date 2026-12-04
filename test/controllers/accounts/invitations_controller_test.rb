@@ -126,11 +126,13 @@ class Accounts::InvitationsControllerTest < ActionDispatch::IntegrationTest
     sign_in_as users(:ada)
     invitation = account_invitations(:grace_to_analytical_engine)
     User::EmailAddress::LINKS_PER_HOUR.times do |attempt|
-      post account_invitation_delivery_path(@account, invitation), env: { "REMOTE_ADDR" => "203.0.113.#{attempt}" }
+      post account_invitation_delivery_path(@account, invitation),
+        env: { "REMOTE_ADDR" => "203.0.113.#{attempt}" }
     end
 
     assert_no_enqueued_emails do
-      post account_invitation_delivery_path(@account, invitation), env: { "REMOTE_ADDR" => "198.51.100.7" }
+      post account_invitation_delivery_path(@account, invitation),
+        env: { "REMOTE_ADDR" => "198.51.100.7" }
     end
   end
 

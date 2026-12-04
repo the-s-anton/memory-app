@@ -9,8 +9,8 @@ class MemoriesController < ApplicationController
   rate_limit to: 30, within: 1.minute, only: :index, by: -> { Current.user.id },
     if: -> { params[:q].present? },
     with: -> { redirect_to account_memories_path(Current.account), alert: "Try again in a minute." }
-  rate_limit to: Account::UsageDay::DAILY_LIMITS.fetch(:searches), within: 1.day, name: "daily", only: :index,
-    by: -> { Current.user.id }, if: -> { params[:q].present? },
+  rate_limit to: Account::UsageDay::DAILY_LIMITS.fetch(:searches), within: 1.day, name: "daily",
+    only: :index, by: -> { Current.user.id }, if: -> { params[:q].present? },
     with: -> { redirect_to account_memories_path(Current.account), alert: "Try again tomorrow." }
 
   def index

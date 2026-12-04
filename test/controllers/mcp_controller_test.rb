@@ -26,13 +26,15 @@ class McpControllerTest < ActionDispatch::IntegrationTest
       %(resource_metadata="#{mcp_protected_resource_url}")
   end
 
-  test "tokenless requests are limited per address, so one client can't block discovery for everyone" do
+  test "tokenless requests are limited per address, so one client can't block discovery" do
     121.times do
-      post mcp_path, params: "{}", headers: { "Content-Type" => "application/json", "REMOTE_ADDR" => "203.0.113.9" }
+      post mcp_path, params: "{}",
+        headers: { "Content-Type" => "application/json", "REMOTE_ADDR" => "203.0.113.9" }
     end
     assert_response :too_many_requests
 
-    post mcp_path, params: "{}", headers: { "Content-Type" => "application/json", "REMOTE_ADDR" => "198.51.100.7" }
+    post mcp_path, params: "{}",
+      headers: { "Content-Type" => "application/json", "REMOTE_ADDR" => "198.51.100.7" }
 
     assert_response :unauthorized
   end

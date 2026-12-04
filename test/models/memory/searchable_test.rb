@@ -367,7 +367,7 @@ class Memory::SearchableTest < ActiveSupport::TestCase
     assert_requested(:post, RERANK_URL, times: 1)
   end
 
-  test "the query embedding cache is per account, so one account's searches can't be timed by another" do
+  test "the query embedding cache is per account, so another account can't time its searches" do
     stub_embeddings("deploy schedule" => synthetic_vector(1))
 
     with_cache do

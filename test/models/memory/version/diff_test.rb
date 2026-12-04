@@ -4,7 +4,13 @@ class Memory::Version::DiffTest < ActiveSupport::TestCase
   test "marks the lines that changed between two bodies" do
     diff = Memory::Version::Diff.new("one\ntwo\nthree", "one\n2\nthree").lines
 
-    assert_equal [ [ :unchanged, "one" ], [ :removed, "two" ], [ :added, "2" ], [ :unchanged, "three" ] ], diff
+    expected = [
+      [ :unchanged, "one" ],
+      [ :removed, "two" ],
+      [ :added, "2" ],
+      [ :unchanged, "three" ]
+    ]
+    assert_equal expected, diff
   end
 
   test "a huge rewrite falls back to a whole replacement instead of a quadratic table" do

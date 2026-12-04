@@ -67,7 +67,10 @@ class Memory::Version::Diff
     (before.size - 1).downto(0) do |i|
       (after.size - 1).downto(0) do |j|
         lengths[i][j] =
-          before[i] == after[j] ? lengths[i + 1][j + 1] + 1 : [ lengths[i + 1][j], lengths[i][j + 1] ].max
+          before[i] == after[j] ? lengths[i + 1][j + 1] + 1 : [
+            lengths[i + 1][j],
+            lengths[i][j + 1]
+          ].max
       end
     end
     lengths

@@ -21,7 +21,13 @@ module McpEndpoint
     # Assistants call from shared provider addresses, so the limit is per token; requests
     # without one (discovery, the first unauthorized call) are limited per address instead.
     rate_limit to: 120, within: 1.minute, only: :create,
-      by: -> { request.authorization.present? ? Digest::SHA256.hexdigest(request.authorization) : request.remote_ip },
+      by: -> {
+        if request.authorization.present?
+          Digest::SHA256.hexdigest(request.authorization)
+        else
+          request.remote_ip
+        end
+      },
       with: -> { head :too_many_requests }
     before_action :authenticate_token, only: :create
   end

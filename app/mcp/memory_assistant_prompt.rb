@@ -60,7 +60,8 @@ class MemoryAssistantPrompt < MCP::Prompt
           MCP::Prompt::Message.new(role: "user",
             content: MCP::Content::Text.new(text(server_context[:memberships],
               readable: server_context[:readable]
-            ))
+            )
+                                           )
           )
         ]
       )

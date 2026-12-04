@@ -72,9 +72,10 @@ class MemoriesHelperTest < ActionView::TestCase
     assert_equal [ "acme" ], segments.select { it[:highlight] }.pluck(:text)
   end
 
-  test "a change's source host is parsed here, so a link the browser can't parse never reaches it" do
+  test "a change's source host is parsed here, so the browser never parses the link" do
     change = accounts(:ada_personal).memory_changes.create!(origin: :mcp, status: :pending,
-      markdown: "Jane runs sales.", source_url: "https://www.example.com:99999/notes")
+      markdown: "Jane runs sales.", source_url: "https://www.example.com:99999/notes"
+    )
 
     assert_equal "example.com", change_props(change)[:source_host]
   end

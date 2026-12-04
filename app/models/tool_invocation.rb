@@ -34,7 +34,9 @@ class ToolInvocation < ApplicationRecord
     filters = Rails.application.config.filter_parameters + FILTERED_ARGUMENTS
     ActiveSupport::ParameterFilter.new(filters).filter(arguments)
       .merge(arguments.slice(*KEPT_ARGUMENTS.map(&:to_s)))
-      .transform_values { |value| value.is_a?(String) ? value.truncate(ARGUMENT_LENGTH_LIMIT) : value }
+      .transform_values do |value|
+        value.is_a?(String) ? value.truncate(ARGUMENT_LENGTH_LIMIT) : value
+      end
   end
   private_class_method :filter
 end

@@ -94,7 +94,12 @@ module MemoriesHelper
       # Changes stored before sources were checked strictly may hold one URI can't parse.
       sources: sources.filter_map do |url|
         host = link_host(url) or next
-        { url:, host:, path: URI(url).path.delete_prefix("/").presence, icon_path: site_icon_path(host) }
+        {
+          url:,
+          host:,
+          path: URI(url).path.delete_prefix("/").presence,
+          icon_path: site_icon_path(host)
+        }
       end
     )
   end

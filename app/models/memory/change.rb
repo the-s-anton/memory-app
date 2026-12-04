@@ -48,7 +48,8 @@ class Memory::Change < ApplicationRecord
   validates :markdown, presence: true
   validates :kind, presence: true, if: :pre_decided?
   validates :rejection_rule, presence: true, if: :rejected?
-  validates :source_url, format: { with: WEB_LINK }, length: { maximum: SOURCE_URL_LIMIT }, allow_nil: true
+  validates :source_url, format: { with: WEB_LINK }, length: { maximum: SOURCE_URL_LIMIT },
+    allow_nil: true
   validates :target_slug, length: { maximum: TARGET_SLUG_LIMIT }
 
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
